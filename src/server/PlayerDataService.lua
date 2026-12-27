@@ -90,7 +90,11 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	end
 
 	if player.Parent ~= Players then return false end
-	if typeof(result) ~= "table" or result.SessionGeneration ~= generation then return false end
+	if typeof(result) ~= "table" or result.SessionGeneration ~= generation then
+		player:SetAttribute("ProfileDataUnavailable", true)
+		warn("MYTHIC SUMMIT: profile generation mismatch after fenced load", player.UserId)
+		return false
+	end
 	profiles[player.UserId] = sanitize(result)
 	loaded[player.UserId] = true
 	player:SetAttribute("ProfileDataUnavailable", false)
