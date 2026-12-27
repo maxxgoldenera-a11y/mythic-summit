@@ -11,6 +11,7 @@ local flushers: {((Player) -> boolean)} = {}
 local flushing: {[number]: boolean} = {}
 -- Marks PlayerRemoving synchronously so a same-server rejoin cannot race the flush task.
 local departing: {[number]: boolean} = {}
+local SAME_SERVER_REJOIN_WAIT_SECONDS = 25
 
 type FenceTarget = {
 	store: GlobalDataStore,
@@ -74,7 +75,7 @@ local function preparePlayer(player: Player)
 
 	-- A PlayerRemoving flush from the previous Player instance must finish
 	-- before this server can acquire/reuse the same user's local lease.
-	local rejoinDeadline = os.clock() + SHUTDOWN_DEADLINE_SECONDS
+	local rejoinDeadline = os.clock() + SAME_SERVER_REJOIN_WAIT_SECONDS
 	while player.Parent == Players and departing[userId] and os.clock() < rejoinDeadline do
 		task.wait(0.05)
 	end
