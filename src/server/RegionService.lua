@@ -79,6 +79,12 @@ function RegionService.Init()
 		if region then
 			player:SetAttribute("RegionId", data.RegionId)
 			player:SetAttribute("RegionLabel", region.Label)
+			-- Reconcile a regional ranking after an interrupted post-summit update.
+			local summits = math.max(0, math.floor(tonumber(player:GetAttribute("Summits")) or 0))
+			if summits > 0 then
+				local RegionalLeaderboard = require(script.Parent.RegionLeaderboardService)
+				RegionalLeaderboard.SetSummits(player.UserId, data.RegionId, summits)
+			end
 		end
 	end
 	Players.PlayerAdded:Connect(function(player) task.spawn(loadRegion, player) end)
