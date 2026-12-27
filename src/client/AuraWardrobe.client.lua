@@ -126,12 +126,28 @@ local function applyLocalQuality(character: Model)
 		local auraFolder = characterModel and characterModel:FindFirstChild("MythicSummitAura")
 		local state = auraFolder and auraFolder:GetAttribute("AdaptiveState") or "Idle"
 		local stateMultiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
+		local zone = auraFolder and auraFolder:GetAttribute("EnvironmentZone") or "Base Camp"
+		local zoneMultipliers = {
+			["Whispering Forest"] = 0.92,
+			["Azure Falls"] = 0.9,
+			["Forgotten Ridge"] = 1,
+			["Frozen Reverie"] = 0.82,
+			["Heaven's Edge"] = 1.08,
+			["Celestial Summit"] = 1.15,
+			["Base Camp"] = 1,
+		}
+		local environmentMultiplier = zoneMultipliers[zone] or 1
 		if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
 			local baseRate = descendant:GetAttribute("BaseRate")
-			if typeof(baseRate) == "number" then descendant.Rate = math.max(1, math.floor(baseRate * multiplier * stateMultiplier)) end
+			if typeof(baseRate) == "number" then
+				descendant.Rate = math.max(1, math.floor(baseRate * multiplier * stateMultiplier * environmentMultiplier))
+			end
 		elseif descendant:IsA("PointLight") and descendant.Name == "AuraLight" then
 			local baseBrightness = descendant:GetAttribute("BaseBrightness")
-			if typeof(baseBrightness) == "number" then descendant.Brightness = baseBrightness * multiplier end
+			if typeof(baseBrightness) == "number" then
+				local landingBoost = if state == "Landing" then 1.2 else 1
+				descendant.Brightness = baseBrightness * multiplier * landingBoost
+			end
 		end
 	end
 end
