@@ -32,7 +32,10 @@ local function processReceipt(receiptInfo)
 	if typeof(receiptInfo) ~= "table"
 		or typeof(receiptInfo.PlayerId) ~= "number"
 		or receiptInfo.PlayerId <= 0
+		or receiptInfo.PlayerId ~= math.floor(receiptInfo.PlayerId)
 		or typeof(receiptInfo.ProductId) ~= "number"
+		or receiptInfo.ProductId <= 0
+		or receiptInfo.ProductId ~= math.floor(receiptInfo.ProductId)
 		or typeof(receiptInfo.PurchaseId) ~= "string"
 		or receiptInfo.PurchaseId == "" then
 		warn("MYTHIC SUMMIT: malformed Developer Product receipt")
