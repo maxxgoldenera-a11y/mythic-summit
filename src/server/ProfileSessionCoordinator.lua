@@ -11,6 +11,7 @@ local flushers: {((Player) -> boolean)} = {}
 local flushing: {[number]: boolean} = {}
 -- Marks PlayerRemoving synchronously so a same-server rejoin cannot race the flush task.
 local departing: {[number]: boolean} = {}
+local preparingPlayers: {[Player]: boolean} = {}
 local SAME_SERVER_REJOIN_WAIT_SECONDS = 25
 
 type FenceTarget = {
@@ -212,7 +213,22 @@ local function flushAndRelease(player: Player)
 	finishFlush()
 end
 function Coordinator.Init()
-	local function setup(player: Player) task.spawn(preparePlayer, player) end
+	local function setup(player: Player)
+		if preparingPlayers[player] then return end
+		preparingPlayers[player] = true
+		task.spawn(function()
+			local ok, err = pcall(preparePlayer, player)
+			preparingPlayers[player] = nil
+			if not ok then
+				Lease.Abandon(player)
+				ready[player.UserId] = nil
+				failed[player.UserId] = true
+				player:SetAttribute("ProfileSessionReady", false)
+				player:SetAttribute("ProfileSessionUnavailable", true)
+				warn("MYTHIC SUMMIT: unexpected profile preparation error", player.UserId, err)
+			end
+		end)
+	end
 	Players.PlayerAdded:Connect(setup)
 	for _, player in Players:GetPlayers() do setup(player) end
 	Players.PlayerRemoving:Connect(function(player)
