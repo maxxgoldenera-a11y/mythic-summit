@@ -14,6 +14,7 @@ local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate
 	emitter.LightEmission = 0.8
 	emitter.LightInfluence = 0
 	emitter.Rate = rate
+	emitter:SetAttribute("BaseRate", rate)
 	emitter.Lifetime = NumberRange.new(lifetime * 0.7, lifetime)
 	emitter.Speed = NumberRange.new(speed * 0.5, speed)
 	emitter.SpreadAngle = Vector2.new(180, 180)
@@ -78,6 +79,7 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	light.Name = "AuraLight"
 	light.Color = definition.Color
 	light.Brightness = if definition.Tier == "Mythic" then 1.1 else 0.55
+	light:SetAttribute("BaseBrightness", light.Brightness)
 	light.Range = if definition.Tier == "Mythic" then 9 else 6
 	light.Shadows = false
 	light.Parent = rootAttachment
