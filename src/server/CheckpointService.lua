@@ -97,6 +97,7 @@ local function loadPlayer(player: Player)
 		expeditionId = HttpService:GenerateGUID(false)
 		local migrated, saved = pcall(function()
 			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local currentId = if typeof(raw.ExpeditionId) == "string" then raw.ExpeditionId else expeditionId
 				return {SessionGeneration = generation, CheckpointId = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS), ExpeditionId = currentId}
@@ -131,6 +132,7 @@ local function persistCheckpoint(player: Player, targetId: number): (boolean, nu
 	for attempt = 1, SAVE_ATTEMPTS do
 		local ok, result = pcall(function()
 			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local current = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
 				return {SessionGeneration = generation, CheckpointId = math.max(current, targetId), ExpeditionId = raw.ExpeditionId}
@@ -239,6 +241,7 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	for attempt = 1, SAVE_ATTEMPTS do
 		local ok, result = pcall(function()
 			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation or raw.ExpeditionId ~= expeditionId or (tonumber(raw.CheckpointId) or 0) < TOTAL_CHECKPOINTS then return nil end
 				return {SessionGeneration = generation, CheckpointId = 0, ExpeditionId = HttpService:GenerateGUID(false)}
 			end)
