@@ -121,7 +121,7 @@ end
 
 local function refreshFreeUnlocks(player: Player)
 	local profile = profiles[player.UserId]
-	if not profile then return end
+	if not profile or not Session.IsReady(player) then return end
 	local summits = math.max(0, math.floor(player:GetAttribute("Summits") or 0))
 	local changedProfile = false
 	for _, definition in AuraConfig.Auras do
@@ -180,7 +180,7 @@ local function loadPlayer(player: Player)
 end
 
 local function invoke(player: Player, action: string, value: any?)
-	if not loaded[player.UserId] then return {ok = false, message = "Aura data belum siap."} end
+	if not loaded[player.UserId] or not Session.IsReady(player) then return {ok = false, message = "Aura data belum siap atau sesi tidak tersedia."} end
 	local now = os.clock()
 	if now - (lastRequest[player.UserId] or 0) < REQUEST_COOLDOWN then
 		return {ok = false, message = "Tunggu sebentar sebelum mencoba lagi."}
@@ -227,7 +227,7 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	-- Server-only reward hook. Never expose this function through a client RemoteEvent.
 	local definition = AuraConfig.Get(auraId)
 	local profile = profiles[player.UserId]
-	if not definition or not profile or not loaded[player.UserId] then return false end
+	if not definition or not profile or not loaded[player.UserId] or not Session.IsReady(player) then return false end
 	local wasOwned = profile.Owned[auraId] == true
 	profile.Owned[auraId] = true
 	local saved = save(player.UserId)
