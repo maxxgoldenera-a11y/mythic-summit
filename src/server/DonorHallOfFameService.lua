@@ -259,7 +259,6 @@ local function setupBoard(board: BasePart)
 				if child:IsA("Frame") then child:Destroy() end
 			end
 
-			local seen: {[number]: boolean} = {}
 			for rank, entry in page do
 				local userId = tonumber(entry.key)
 				local amount = math.max(0, math.floor(tonumber(entry.value) or 0))
@@ -310,10 +309,9 @@ local function setupBoard(board: BasePart)
 					totalLabel.TextXAlignment = Enum.TextXAlignment.Right
 					totalLabel.Parent = row
 
-					if rank <= 3 then seen[rank] = true end
 				end
 			end
-			rows.CanvasSize = UDim2.new(0, 0, 0, math.max(rows.AbsoluteSize.Y, layout.AbsoluteContentSize.Y + 10))
+			rows.CanvasSize = UDim2.new(0, 0, 0, math.max(rows.AbsoluteSize.Y, #page * 42 + 10))
 
 			for rank = 1, 3 do
 				local entry = page[rank]
