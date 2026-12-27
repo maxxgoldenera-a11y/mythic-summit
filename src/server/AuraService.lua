@@ -74,6 +74,7 @@ local function catalogFor(player: Player)
 			Owned = hasAccess(player, definition),
 			Equipped = profiles[player.UserId].Equipped == definition.Id,
 			Color = {definition.Color.R, definition.Color.G, definition.Color.B},
+			PurchasePassId = if definition.Tier == "Premium" then Config.GamePasses.Aura elseif definition.Acquisition == "MythicPass" then (Config.MythicGamePasses[AuraConfig.MythicPassKeys[definition.Id]] or 0) else 0,
 		})
 	end
 	return result
@@ -146,9 +147,10 @@ local function invoke(player: Player, action: string, value: any?)
 		if not definition or not hasAccess(player, definition) then
 			return {ok = false, message = "Aura belum dimiliki atau belum terbuka."}
 		end
+		local previousEquipped = profile.Equipped
 		profile.Equipped = value
 		if not save(player.UserId) then
-			profile.Equipped = nil
+			profile.Equipped = previousEquipped
 			return {ok = false, message = "Aura gagal disimpan. Coba lagi."}
 		end
 		applyEquipped(player)
@@ -175,7 +177,9 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	local profile = profiles[player.UserId]
 	if not definition or not profile or not loaded[player.UserId] then return false end
 	profile.Owned[auraId] = true
-	return save(player.UserId)
+	local saved = save(player.UserId)
+	if saved then changed:FireClient(player, "Updated") end
+	return saved
 end
 
 function AuraService.Init()
@@ -194,8 +198,18 @@ function AuraService.Init()
 	remote.OnServerInvoke = invoke
 
 	AuraPurchaseService.Init()
-	Players.PlayerAdded:Connect(function(player) task.spawn(loadPlayer, player) end)
-	for _, player in Players:GetPlayers() do task.spawn(loadPlayer, player) end
+	Players.PlayerAdded:Connect(function(player)
+		player:GetAttributeChangedSignal("Summits"):Connect(function()
+			if loaded[player.UserId] then refreshFreeUnlocks(player) end
+		end)
+		task.spawn(loadPlayer, player)
+	end)
+	for _, player in Players:GetPlayers() do
+		player:GetAttributeChangedSignal("Summits"):Connect(function()
+			if loaded[player.UserId] then refreshFreeUnlocks(player) end
+		end)
+		task.spawn(loadPlayer, player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		save(player.UserId)
 		if player.Character then AuraEffects.Clear(player.Character) end
