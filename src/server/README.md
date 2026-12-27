@@ -59,4 +59,4 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - `AuraService.GrantAura(player, "beyond_the_summit")` is a server-only reward hook. Never call it from a client remote.
 
 ## Studio validation still required
-This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` and `docs/studio-playtest-checklist.md` before any public release.
+This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
