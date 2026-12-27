@@ -13,6 +13,8 @@ local stores = {
  DataStoreService:GetDataStore(Config.DataStores.Checkpoints),
  DataStoreService:GetDataStore(Config.DataStores.AuraProfiles),
  DataStoreService:GetDataStore(Config.DataStores.MemoryFragments),
+ DataStoreService:GetDataStore(Config.DataStores.Regions),
+ DataStoreService:GetDataStore(Config.DataStores.DonationReceipts),
 }
 local function fenceStore(store: GlobalDataStore, userId: number, generation: number, isCheckpoint: boolean): boolean
  for attempt = 1, 3 do
