@@ -97,6 +97,7 @@ local function applyEquipped(player: Player)
 		return
 	end
 	AuraEffects.Apply(character, definition, "Idle")
+	AuraEffects.SetEnvironment(character, player:GetAttribute("CurrentMountainZone"), definition)
 end
 
 local function refreshFreeUnlocks(player: Player)
@@ -244,6 +245,15 @@ function AuraService.Init()
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if not humanoid or not humanoid:IsA("Humanoid") then return end
 		local lastState = ""
+		local function updateEnvironment()
+			local profile = profiles[player.UserId]
+			local definition = profile and profile.Equipped and AuraConfig.Get(profile.Equipped)
+			if definition and hasAccess(player, definition) then
+				AuraEffects.SetEnvironment(character, player:GetAttribute("CurrentMountainZone"), definition)
+			end
+		end
+		player:GetAttributeChangedSignal("CurrentMountainZone"):Connect(updateEnvironment)
+		updateEnvironment()
 		local function update(state: string)
 			local profile = profiles[player.UserId]
 			local definition = profile and profile.Equipped and AuraConfig.Get(profile.Equipped)
