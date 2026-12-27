@@ -41,7 +41,7 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [ ] Test cross-server ranking consistency.
 
 ## Phase 5 — Cosmetic passes
-- [x] Server ownership verification scaffold and VIP/Radio/Aura config slots.
+- [x] Server ownership verification scaffold and VIP/Aura config slots.
 - [ ] Configure actual Game Pass IDs in Creator Dashboard.
 - [ ] Implement VIP nameplate/lounge and Aura selection. (Radio gamepass has been removed from the current design.)
 - [ ] Profile Android performance and entitlement refresh.
