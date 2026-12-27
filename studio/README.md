@@ -19,13 +19,14 @@ Paste each source file's complete contents into its matching instance. Keep serv
 4. Keep the generator output as a first-pass greybox. It is not the final terrain or a release-ready map.
 5. Do not run the generator again after manually building inside `MYTHIC_SUMMIT_GENERATED` unless you intend to replace that generated folder.
 
-## Donor Hall of Fame (Top 3)
+## Donor Hall of Fame (Top 100 + Top 3 podium)
 
 1. The generator creates an anchored `DonorHallOfFameBoard` Part at Base Camp and applies the `DonorHallOfFame` tag. It also creates a separate `TopSummitsBoard` Part tagged `TopSummitsBoard` for the global summit leaderboard.
 2. Keep the floor area in front of the sign clear for three 5.5 × 5.5-stud podiums, arranged left-to-right as #2, #1, #3.
-3. The server creates podiums, loads the actual Roblox avatars for the global top three donor UserIds, and refreshes the display every 90 seconds.
-4. The donor ranking source is the server-only `DonorTotals` OrderedDataStore. Do not write to it from a LocalScript or client RemoteEvent.
-5. Avatar display requires a published staging experience and API/DataStore access enabled for Studio testing. Unconfigured donation products intentionally produce no donor rankings.
+3. The board lists global donor ranks #1–#100 in a scrollable panel. Only ranks #1, #2, and #3 appear as actual Roblox avatars on the physical podiums; #1 stands in the center, with #2 on the left and #3 on the right.
+4. The server uses the same global `DonorTotals` OrderedDataStore snapshot for the list and podium avatars, then refreshes both every 90 seconds.
+5. The donor ranking source is the server-only `DonorTotals` OrderedDataStore. Do not write to it from a LocalScript or client RemoteEvent.
+6. Avatar display requires a published staging experience and API/DataStore access enabled for Studio testing. Unconfigured donation products intentionally produce no donor rankings. Verify that the list scrolls through all 100 ranks and that only the first three donors have podium avatars.
 
 ## Playtest sequence
 
