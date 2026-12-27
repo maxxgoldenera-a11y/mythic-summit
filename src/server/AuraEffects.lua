@@ -6,7 +6,7 @@ local ACTIVE_FOLDER = "MythicSummitAura"
 local ROOT_ATTACHMENT = "AuraRootAttachment"
 local TORSO_ATTACHMENT = "AuraTorsoAttachment"
 
-local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate: number, size: number, speed: number, lifetime: number): ParticleEmitter
+local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate: number, size: number, speed: number, lifetime: number, style: string): ParticleEmitter
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = "AuraParticle"
 	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -18,6 +18,22 @@ local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate
 	emitter.Lifetime = NumberRange.new(lifetime * 0.7, lifetime)
 	emitter.Speed = NumberRange.new(speed * 0.5, speed)
 	emitter.SpreadAngle = Vector2.new(180, 180)
+	local styleShape = {
+		Cosmos = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
+		Seraphim = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
+		Genesis = {shape = Enum.ParticleEmitterShape.Box, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
+		Aurora = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
+		Eclipse = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
+		Solar = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
+		Frost = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
+		Ember = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
+	}
+	local shape = styleShape[style]
+	if shape then
+		emitter.Shape = shape.shape
+		emitter.ShapeStyle = shape.style
+		emitter.EmissionDirection = shape.direction
+	end
 	emitter.Rotation = NumberRange.new(0, 360)
 	emitter.RotSpeed = NumberRange.new(-45, 45)
 	emitter.Size = NumberSequence.new({
@@ -60,19 +76,33 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	folder:SetAttribute("AuraId", definition.Id)
 	folder:SetAttribute("Tier", definition.Tier)
 	folder:SetAttribute("AdaptiveState", adaptiveState or "Idle")
+	folder:SetAttribute("Style", definition.Style)
 	folder.Parent = character
 
 	local rootAttachment = Instance.new("Attachment")
 	rootAttachment.Name = ROOT_ATTACHMENT
 	rootAttachment.Parent = root
-	makeEmitter(rootAttachment, definition.Color, definition.Accent, definition.Rate, if definition.Tier == "Mythic" then 0.8 else 0.55, 1.2, 1.4)
+	makeEmitter(rootAttachment, definition.Color, definition.Accent, definition.Rate, if definition.Tier == "Mythic" then 0.8 else 0.55, 1.2, 1.4, definition.Style)
 
 	if torso and torso:IsA("BasePart") then
 		local torsoAttachment = Instance.new("Attachment")
 		torsoAttachment.Name = TORSO_ATTACHMENT
 		torsoAttachment.Position = Vector3.new(0, 0.2, 0)
 		torsoAttachment.Parent = torso
-		makeEmitter(torsoAttachment, definition.Accent, definition.Color, math.max(2, math.floor(definition.Rate * 0.55)), 0.35, 0.7, 1.1)
+		makeEmitter(torsoAttachment, definition.Accent, definition.Color, math.max(2, math.floor(definition.Rate * 0.55)), 0.35, 0.7, 1.1, definition.Style)
+	end
+
+	if definition.Tier == "Mythic" then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "AuraMythicHighlight"
+		highlight.Adornee = character
+		highlight.FillColor = definition.Color
+		highlight.OutlineColor = definition.Accent
+		highlight.FillTransparency = 0.94
+		highlight.OutlineTransparency = 0.58
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Parent = folder
+		makeEmitter(rootAttachment, definition.Accent, definition.Color, math.max(3, math.floor(definition.Rate * 0.35)), 0.28, 1.8, 1.7, definition.Style)
 	end
 
 	local light = Instance.new("PointLight")
