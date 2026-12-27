@@ -8,10 +8,12 @@ The server bootstrap now starts `ProfileSessionCoordinator` before any player-sc
 - `MythicSummit_Checkpoints_v1`
 - `MythicSummit_AuraProfiles_v1`
 - `MythicSummit_MemoryFragments_v1`
+- `MythicSummit_Regions_v1`
+- `MythicSummit_DonationReceipts_v1`
 
 Each record stores `SessionGeneration`. Player-scoped mutations in these services use `UpdateAsync` and reject a record whose generation does not match the active session. The checkpoint service migrates legacy numeric checkpoint values into a versioned record and persists an `ExpeditionId`.
 
-The lease record in `MythicSummit_ProfileSessions_v1` includes a unique token, JobId, PlaceId, expiry, and monotonically increasing generation. Renewal and release require matching token + generation. Lease renewal failure makes the local session unavailable; services fail closed.
+Region preferences and donation receipt ledgers are also fenced. Global, regional, and donor leaderboard indexes are derived data and now use monotonic maximum updates so a stale server cannot lower a score.\n\nThe lease record in `MythicSummit_ProfileSessions_v1` includes a unique token, JobId, PlaceId, expiry, and monotonically increasing generation. Renewal and release require matching token + generation. Lease renewal failure makes the local session unavailable; services fail closed.
 
 ## Summit award recovery
 
