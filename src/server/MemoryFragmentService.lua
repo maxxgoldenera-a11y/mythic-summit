@@ -242,6 +242,10 @@ local function register(instance: Instance, tag: string)
 	end
 end
 
+function Service.Flush(player: Player)
+	while busy[player.UserId] do task.wait(0.05) end
+end
+
 function Service.Init()
 	for _, tag in {"MemoryFragment", "LonelySoulEpilogue"} do
 		for _, instance in CollectionService:GetTagged(tag) do register(instance, tag) end
