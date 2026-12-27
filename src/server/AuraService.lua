@@ -256,7 +256,6 @@ function AuraService.Init()
 		profiles[player.UserId] = nil
 		loaded[player.UserId] = nil
 		lastRequest[player.UserId] = nil
-		saveLocks[player.UserId] = nil
 		local zoneConnection = zoneConnections[player.UserId]
 		if zoneConnection then zoneConnection:Disconnect() end
 		zoneConnections[player.UserId] = nil
