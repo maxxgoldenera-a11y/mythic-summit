@@ -121,26 +121,22 @@ local function setupBoard(board: BasePart)
 		folder.Name = "DonorHallOfFameDisplays"
 		folder.Parent = board
 	end
-	local sign = board:FindFirstChild("DonorHallOfFameSign") :: SurfaceGui?
+	local sign = board:FindFirstChildWhichIsA("SurfaceGui")
 	if not sign then
-		sign = Instance.new("SurfaceGui")
-		sign.Name = "DonorHallOfFameSign"
-		sign.Face = Enum.NormalId.Front
-		sign.CanvasSize = Vector2.new(900, 220)
-		sign.LightInfluence = 0
-		sign.Parent = board
-		local title = Instance.new("TextLabel")
-		title.Name = "Title"
-		title.Size = UDim2.fromScale(1, 1)
-		title.BackgroundColor3 = Color3.fromRGB(22, 31, 39)
-		title.BorderSizePixel = 0
-		title.Font = Enum.Font.GothamBlack
+		local newSign = Instance.new("SurfaceGui")
+		newSign.Name = "DonorHallOfFameSign"
+		newSign.Face = Enum.NormalId.Front
+		newSign.CanvasSize = Vector2.new(900, 220)
+		newSign.LightInfluence = 0
+		newSign.Parent = board
+		sign = newSign
+	end
+	local title = sign:FindFirstChildWhichIsA("TextLabel", true)
+	if title then
 		title.Text = "MYTHIC SUMMIT  •  DONOR HALL OF FAME"
 		title.TextColor3 = Color3.fromRGB(238, 219, 166)
-		title.TextScaled = true
-		title.Parent = sign
 	end
-	local base = board.Position - board.CFrame.UpVector * (board.Size.Y / 2 + 5)
+	local base = board.Position - board.CFrame.UpVector * (board.Size.Y / 2 + 3.5)
 	local states: {[number]: DisplayState} = {}
 	for rank, definition in RANKS do
 		local podium = folder:FindFirstChild("Podium" .. tostring(rank)) :: Part?
