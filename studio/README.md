@@ -38,3 +38,6 @@ This is a one-time Roblox Studio Command Bar script that generates the first pla
 ## Test plan
 
 Use the [Studio playtest checklist](../docs/studio-playtest-checklist.md) before treating the generated world or server systems as playable/release-ready.
+
+
+The generator also creates an anchored `DonorHallOfFameBoard` Part in Base Camp and applies the `DonorHallOfFame` tag. The donor service builds the three podiums and avatar displays in front of this sign. Leave that floor area clear.
