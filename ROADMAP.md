@@ -10,6 +10,13 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - Summit Memory Billboard for moderated player memories.
 - Android, PC, and console; low-end mobile performance is a release requirement.
 
+## Pre-Studio integration gate
+- [x] Cross-service player-data risk audit documented in `docs/pre-studio-integration-audit.md`.
+- [ ] Implement one shared cross-server session lease covering Player Profile, Checkpoints, Aura, and Memory Fragments.
+- [ ] Integrate session acquisition, renewal, mutation guards, save/flush registration, and token-checked release across all player-scoped services.
+- [ ] Add an idempotent summit-run receipt and recovery state machine across summit award and checkpoint reset.
+- [ ] Validate two-server contention, lease expiry/takeover, renewal outage, stale release, shutdown flush, and summit-award failure recovery in a private test universe.
+
 ## Phase 1 — Mountain route
 - [x] 18 checkpoint IDs, labels, ordered progression, session respawn code prepared.
 - [ ] Build Base Camp and six 3D zones in Studio.
