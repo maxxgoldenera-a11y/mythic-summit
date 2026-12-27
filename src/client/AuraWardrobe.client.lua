@@ -186,7 +186,7 @@ local function buildItem(item, order: number)
 	local name = Instance.new("TextLabel")
 	name.BackgroundTransparency = 1
 	name.Position = UDim2.fromScale(0.12, 0.1)
-	name.Size = UDim2.fromScale(0.5, 0.42)
+	name.Size = UDim2.fromScale(0.43, 0.42)
 	name.Text = item.Name
 	name.TextColor3 = Color3.fromRGB(240, 244, 252)
 	name.Font = Enum.Font.GothamBold
@@ -195,8 +195,8 @@ local function buildItem(item, order: number)
 	name.Parent = row
 
 	local preview = Instance.new("TextButton")
-	preview.Position = UDim2.fromScale(0.65, 0.2)
-	preview.Size = UDim2.fromScale(0.14, 0.6)
+	preview.Position = UDim2.fromScale(0.58, 0.2)
+	preview.Size = UDim2.fromScale(0.12, 0.6)
 	preview.BackgroundColor3 = Color3.fromRGB(65, 83, 108)
 	preview.TextColor3 = Color3.new(1, 1, 1)
 	preview.Font = Enum.Font.GothamBold
@@ -220,7 +220,7 @@ local function buildItem(item, order: number)
 	local action = Instance.new("TextButton")
 	action.AnchorPoint = Vector2.new(1, 0.5)
 	action.Position = UDim2.fromScale(0.97, 0.5)
-	action.Size = UDim2.fromScale(0.28, 0.66)
+	action.Size = UDim2.fromScale(0.25, 0.66)
 	action.BackgroundColor3 = Color3.fromRGB(105, 145, 175)
 	action.TextColor3 = Color3.new(1, 1, 1)
 	action.Font = Enum.Font.GothamBold
