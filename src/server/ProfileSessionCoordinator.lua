@@ -89,6 +89,14 @@ function Coordinator.RegisterFlush(callback: (Player) -> boolean)
 end
 
 local function flushAndRelease(player: Player)
+ local userId = player.UserId
+ if not ready[userId] or not Lease.IsActive(player) then
+  Lease.Abandon(player)
+  ready[userId] = nil
+  failed[userId] = true
+  generations[userId] = nil
+  return
+ end
  for _, callback in flushers do
   local ok, result = pcall(callback, player)
   if not ok or result == false then
@@ -100,11 +108,17 @@ local function flushAndRelease(player: Player)
    return
   end
  end
+ if not Lease.IsActive(player) then
+  Lease.Abandon(player)
+  ready[userId] = nil
+  failed[userId] = true
+  generations[userId] = nil
+  return
+ end
  local released = Lease.Release(player)
  if not released then
   warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", player.UserId)
  end
- local userId = player.UserId
  ready[userId] = nil
  failed[userId] = nil
  generations[userId] = nil
