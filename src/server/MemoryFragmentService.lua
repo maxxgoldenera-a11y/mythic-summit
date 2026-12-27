@@ -19,7 +19,7 @@ local profiles: {[number]: StoryProfile} = {}
 local loaded: {[number]: boolean} = {}
 local busy: {[number]: boolean} = {}
 local connections: {[Instance]: RBXScriptConnection} = {}
-type StoryMutator = (profile: StoryProfile) -> ()
+type StoryMutator = (StoryProfile) -> ()
 
 local FRAGMENTS: {[string]: boolean} = {
 	whispering_forest = true,
