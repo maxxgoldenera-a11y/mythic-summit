@@ -115,55 +115,78 @@ function Coordinator.RegisterFlush(callback: (Player) -> boolean)
 	table.insert(flushers, callback)
 end
 
+local DUPLICATE_FLUSH_WAIT_SECONDS = 20
+local PLAYER_FLUSH_DEADLINE_SECONDS = 22
+local SHUTDOWN_DEADLINE_SECONDS = 25
+
 local function flushAndRelease(player: Player)
 	local userId = player.UserId
 	-- PlayerRemoving and BindToClose can overlap. Only one path may flush/release.
 	if flushing[userId] then
-		while flushing[userId] do task.wait(0.05) end
+		local waitUntil = os.clock() + DUPLICATE_FLUSH_WAIT_SECONDS
+		while flushing[userId] and os.clock() < waitUntil do task.wait(0.05) end
+		if flushing[userId] then
+			warn("MYTHIC SUMMIT: duplicate flush wait expired; existing flush retains lease", userId)
+		end
 		return
 	end
+
 	flushing[userId] = true
 	local function finishFlush()
 		flushing[userId] = nil
 	end
-	if not ready[userId] or not Lease.IsActive(player) then
+	local function abandon(reason: string)
+		warn("MYTHIC SUMMIT: " .. reason .. "; profile lease will expire without renewal", userId)
 		Lease.Abandon(player)
 		ready[userId] = nil
 		failed[userId] = true
 		generations[userId] = nil
 		finishFlush()
+	end
+
+	if not ready[userId] or not Lease.IsActive(player) then
+		abandon("profile session unavailable during flush")
 		return
 	end
+
+	-- All registered flush barriers share one deadline. A stuck service must not
+	-- block shutdown forever or cause the lease to be released before its writes finish.
+	local deadline = os.clock() + PLAYER_FLUSH_DEADLINE_SECONDS
 	for _, callback in flushers do
-		local ok, result = pcall(callback, player)
-		if not ok or result ~= true then
-			warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", player.UserId, result)
-			Lease.Abandon(player)
-			ready[player.UserId] = nil
-			failed[player.UserId] = true
-			generations[player.UserId] = nil
-			finishFlush()
+		local completed = false
+		local callbackOk = false
+		local callbackResult: any = nil
+		local flushCallback = callback
+		task.spawn(function()
+			callbackOk, callbackResult = pcall(flushCallback, player)
+			completed = true
+		end)
+
+		while not completed and os.clock() < deadline do task.wait(0.05) end
+		if not completed then
+			abandon("player flush deadline exceeded")
+			return
+		end
+		if not callbackOk or callbackResult ~= true then
+			abandon("player flush failed")
 			return
 		end
 	end
+
 	if not Lease.IsActive(player) then
-		Lease.Abandon(player)
-		ready[userId] = nil
-		failed[userId] = true
-		generations[userId] = nil
-		finishFlush()
+		abandon("profile lease lost during flush")
 		return
 	end
+
 	local released = Lease.Release(player)
 	if not released then
-		warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", player.UserId)
+		warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", userId)
 	end
 	ready[userId] = nil
 	failed[userId] = nil
 	generations[userId] = nil
 	finishFlush()
 end
-
 function Coordinator.Init()
 	local function setup(player: Player) task.spawn(preparePlayer, player) end
 	Players.PlayerAdded:Connect(setup)
@@ -172,8 +195,26 @@ function Coordinator.Init()
 		task.spawn(flushAndRelease, player)
 	end)
 	game:BindToClose(function()
-		for _, player in Players:GetPlayers() do
-			flushAndRelease(player)
+		local players = Players:GetPlayers()
+		for _, player in players do
+			task.spawn(flushAndRelease, player)
+		end
+		local deadline = os.clock() + SHUTDOWN_DEADLINE_SECONDS
+		while os.clock() < deadline do
+			local pending = false
+			for _, player in players do
+				if flushing[player.UserId] then
+					pending = true
+					break
+				end
+			end
+			if not pending then return end
+			task.wait(0.05)
+		end
+		for _, player in players do
+			if flushing[player.UserId] then
+				warn("MYTHIC SUMMIT: shutdown deadline reached; active lease will expire safely", player.UserId)
+			end
 		end
 	end)
 	task.spawn(function()
