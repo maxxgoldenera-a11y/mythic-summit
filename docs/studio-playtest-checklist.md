@@ -41,6 +41,14 @@ Use a separate test universe/place and test accounts. Never use real player prog
 - Each Memory Fragment can be collected once and persists across rejoin.
 - Six fragments unlock the epilogue; Beyond the Summit reward persists and repairs if the Aura write was interrupted.
 
+## Interactive obstacle checks
+- Confirm the Whispering Root rotates without blocking the only safe route.
+- Confirm Azure Falls and Heaven's Edge moving platforms travel smoothly and remain reachable on touch controls.
+- Confirm Forgotten Ridge collapsing platforms warn before collision is disabled and restore reliably.
+- Confirm Frozen Reverie pendulums and Celestial Summit rotating bridges have readable timing and safe landing zones.
+- Test repeated touches, player death during an obstacle cycle, and multiple players using the same obstacle.
+- Verify every dynamic obstacle can be passed without paid items or frame-perfect timing.
+
 ## World and device checks
 - Complete the full route on keyboard, touch, and gamepad.
 - Check every landing from the previous platform; no invisible walls or unfair collision.
