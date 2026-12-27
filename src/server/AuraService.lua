@@ -5,6 +5,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local AuraConfig = require(script.Parent.AuraConfig)
 local AuraPurchaseService = require(script.Parent.AuraPurchaseService)
 local AuraEffects = require(script.Parent.AuraEffects)
@@ -43,33 +44,35 @@ local function sanitize(raw: any): AuraProfile
 end
 
 local function save(userId: number): boolean
-	-- Serialize writes per player so an older autosave snapshot cannot overwrite
-	-- a newer equip/unequip request from the same server.
 	while saveLocks[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile then return false end
+	local player = Players:GetPlayerByUserId(userId)
+	if not profile or not player or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
 	saveLocks[userId] = true
 	local snapshot = sanitize(profile)
-	local ok, err
+	local ok, result
 	for attempt = 1, 3 do
-		ok, err = pcall(function()
-			store:UpdateAsync(tostring(userId), function(raw)
+		ok, result = pcall(function()
+			return store:UpdateAsync(tostring(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local stored = sanitize(raw)
 				for auraId, owned in snapshot.Owned do
 					if owned then stored.Owned[auraId] = true end
 				end
 				stored.Equipped = snapshot.Equipped
+				stored.SessionGeneration = generation
 				return stored
 			end)
 		end)
-		if ok then
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation then
 			saveLocks[userId] = nil
 			return true
 		end
-		warn("MYTHIC SUMMIT: Aura save attempt failed", userId, attempt, err)
+		warn("MYTHIC SUMMIT: Aura save attempt failed or session fence rejected write", userId, attempt, result)
 		if attempt < 3 then task.wait(2 ^ attempt) end
 	end
-	warn("MYTHIC SUMMIT: Aura save failed after retries", userId, err)
 	saveLocks[userId] = nil
 	return false
 end
@@ -131,6 +134,9 @@ local function refreshFreeUnlocks(player: Player)
 end
 
 local function loadPlayer(player: Player)
+	if not Session.WaitForReady(player) then return end
+	local generation = Session.GetGeneration(player)
+	if not generation then return end
 	local ok, raw
 	local lastError
 	-- Retry transient DataStore failures. Never mark a failed load as an empty profile:
@@ -149,7 +155,7 @@ local function loadPlayer(player: Player)
 		warn("MYTHIC SUMMIT: Aura profile unavailable after retries", player.UserId, lastError)
 		return
 	end
-	if player.Parent ~= Players then return end
+	if player.Parent ~= Players or typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return end
 	player:SetAttribute("AuraDataUnavailable", false)
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
