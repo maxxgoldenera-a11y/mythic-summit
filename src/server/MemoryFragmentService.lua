@@ -294,8 +294,11 @@ function Service.Init()
 	end)
 	for _, player in Players:GetPlayers() do task.spawn(loadPlayer, player) end
 	Players.PlayerRemoving:Connect(function(player)
-		profiles[player.UserId] = nil
-		loaded[player.UserId] = nil
+		task.spawn(function()
+			while Session.IsReady(player) do task.wait(0.05) end
+			profiles[player.UserId] = nil
+			loaded[player.UserId] = nil
+		end)
 	end)
 end
 
