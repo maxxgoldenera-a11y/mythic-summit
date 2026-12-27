@@ -115,6 +115,7 @@ function PlayerDataService.AddSummit(player: Player): (boolean, number?)
 	if not generation then return false, nil end
 	local success, result = pcall(function()
 		return profileStore:UpdateAsync(key, function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
 			data.Summits += 1
@@ -142,6 +143,7 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 	local awardedNow = false
 	local ok, result = pcall(function()
 		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
 			awardedNow = false
@@ -179,6 +181,7 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 	local snapshot = sanitize(profile)
 	local success, result = pcall(function()
 		return profileStore:UpdateAsync(key, function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local stored = sanitize(raw)
 			-- Do not overwrite an increment that may have happened in another server.
