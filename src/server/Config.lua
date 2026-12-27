@@ -8,6 +8,7 @@ Config.DataStores = {
 	Regions = "MythicSummit_Regions_v1",
 	DonationReceipts = "MythicSummit_DonationReceipts_v1",
 	DonorTotals = "MythicSummit_DonorTotals_v1",
+	Checkpoints = "MythicSummit_Checkpoints_v1",
 }
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30
