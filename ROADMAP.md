@@ -46,10 +46,12 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [x] Hybrid ownership model and server-verified pass entitlement checks.
 - [x] Persistent free-Aura inventory and equipped selection.
 - [x] Adaptive Aura states: Idle, Movement, Jump, Landing.
+- [x] Six-zone environmental intensity bridge; map volume parts still need tagging in Studio.
 - [x] Full Visibility through server-created replicated effects.
 - [x] Touch-friendly wardrobe, local preview, and per-viewer quality controls.
 - [ ] Configure real Premium and Mythic Game Pass IDs in Creator Dashboard.
 - [ ] Build the physical Aura Sanctuary in Base Camp.
+- [ ] Place and tag the seven AuraZone volumes with their exact ZoneName attributes.
 - [ ] Connect Beyond the Summit reward to a server-verified story completion.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, and multi-player visibility.
 - [ ] Profile Android performance with several simultaneous Mythic Auras.
