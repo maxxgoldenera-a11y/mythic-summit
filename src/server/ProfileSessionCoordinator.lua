@@ -7,7 +7,7 @@ local Coordinator = {}
 local ready: {[number]: boolean} = {}
 local failed: {[number]: boolean} = {}
 local generations: {[number]: number} = {}
-local flushers: {((Player) -> ())} = {}
+local flushers: {((Player) -> boolean)} = {}
 local stores = {
  DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles),
  DataStoreService:GetDataStore(Config.DataStores.Checkpoints),
@@ -84,7 +84,7 @@ function Coordinator.WaitForReady(player: Player): boolean
  while player.Parent == Players and not ready[player.UserId] and not failed[player.UserId] do task.wait(0.1) end
  return player.Parent == Players and Coordinator.IsReady(player)
 end
-function Coordinator.RegisterFlush(callback: (Player) -> ())
+function Coordinator.RegisterFlush(callback: (Player) -> boolean)
  table.insert(flushers, callback)
 end
 
