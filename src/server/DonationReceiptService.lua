@@ -68,26 +68,30 @@ local function processReceipt(receiptInfo)
 	local rejectionReason: string? = nil
 	local ok, ledger = pcall(function()
 		return donorLedger:UpdateAsync(key, function(old)
-			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
-			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then
-				rejectionReason = "session generation mismatch"
+			-- The session generation fences this receipt attempt, not the durable
+			-- purchase history. A player's receipt ledger must survive every rejoin.
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				rejectionReason = "profile session changed during receipt update"
 				return nil
 			end
 
-			local oldReceipts = if typeof(old.Receipts) == "table" then old.Receipts else {}
+			local oldRecord = if typeof(old) == "table" then old else {}
+			local oldReceipts = if typeof(oldRecord.Receipts) == "table" then oldRecord.Receipts else {}
 			if oldReceipts[purchaseId] == true then
-				-- The receipt was already counted. Return the current record unchanged.
-				return old
+				-- A duplicate delivery is already durable; return the ledger so the
+				-- OrderedDataStore projection can be retried without adding the amount.
+				return oldRecord
 			end
 
 			-- Never mutate the value passed into UpdateAsync; Roblox may rerun
-			-- this callback after a concurrent write.
-			local updated = table.clone(old)
+			-- this callback after a concurrent write. A missing key is a valid
+			-- first purchase and starts with an empty receipt set and zero total.
+			local updated = table.clone(oldRecord)
 			local receipts = copyReceiptMap(oldReceipts)
 			receipts[purchaseId] = true
 			updated.Receipts = receipts
-			updated.Total = math.max(0, math.floor(tonumber(old.Total) or 0)) + amount
-			updated.SessionGeneration = generation
+			updated.Total = math.max(0, math.floor(tonumber(oldRecord.Total) or 0)) + amount
+			updated.SchemaVersion = 1
 
 			local encodedOk, serialized = pcall(function()
 				return HttpService:JSONEncode(updated)
@@ -100,8 +104,15 @@ local function processReceipt(receiptInfo)
 		end)
 	end)
 
-	if not ok or typeof(ledger) ~= "table" or ledger.SessionGeneration ~= generation then
+	if not ok or typeof(ledger) ~= "table" or typeof(ledger.Total) ~= "number" then
 		warn("MYTHIC SUMMIT: donation ledger update failed", receiptInfo.PlayerId, rejectionReason or ledger)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	-- A receipt can commit just as a player leaves. Do not project or grant it
+	-- from an obsolete server session; Roblox will retry and the duplicate path
+	-- will safely rebuild the ranking projection on the next delivery.
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
