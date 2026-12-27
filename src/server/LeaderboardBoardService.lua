@@ -1,15 +1,16 @@
 --!strict
--- Physical global Top 100 summit board.
+-- Physical Top Summits board.
 -- Tag a Workspace BasePart with CollectionService tag "TopSummitsBoard".
+-- The board is generated on the server; no client RemoteEvent is required.
 
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+
 local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local BoardService = {}
 local REFRESH_SECONDS = 60
-local MAX_ROWS = 100
-local ROW_HEIGHT = 42
+local MAX_ROWS = 10
 local nameCache: {[number]: string} = {}
 
 local function getName(userId: number): string
@@ -39,16 +40,16 @@ local function makeLabel(parent: Instance, name: string, text: string, size: UDi
 	return label
 end
 
-local function buildGui(part: BasePart): (SurfaceGui, ScrollingFrame, UIListLayout)
+local function buildGui(part: BasePart): SurfaceGui
 	local old = part:FindFirstChild("MythicSummitLeaderboard")
 	if old then old:Destroy() end
 
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "MythicSummitLeaderboard"
 	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(1600, 900)
+	gui.CanvasSize = Vector2.new(900, 1100)
 	gui.LightInfluence = 0
-	gui.PixelsPerStud = 55
+	gui.PixelsPerStud = 50
 	gui.Parent = part
 
 	local root = Instance.new("Frame")
@@ -59,92 +60,72 @@ local function buildGui(part: BasePart): (SurfaceGui, ScrollingFrame, UIListLayo
 	root.Parent = gui
 
 	local accent = Instance.new("Frame")
-	accent.Size = UDim2.new(1, 0, 0, 10)
+	accent.Size = UDim2.new(1, 0, 0, 12)
 	accent.BackgroundColor3 = Color3.fromRGB(232, 201, 157)
 	accent.BorderSizePixel = 0
 	accent.Parent = root
 
-	makeLabel(root, "Title", "MYTHIC SUMMIT", UDim2.new(1, -70, 0, 76), UDim2.fromOffset(35, 24), Enum.Font.GothamBlack, 48, Color3.fromRGB(233, 244, 241))
-	makeLabel(root, "Subtitle", "TOP 100 SUMMITS  •  GLOBAL", UDim2.new(1, -70, 0, 42), UDim2.fromOffset(35, 105), Enum.Font.GothamBold, 27, Color3.fromRGB(169, 200, 200))
-	makeLabel(root, "ColumnRank", "RANK", UDim2.fromOffset(130, 34), UDim2.fromOffset(42, 160), Enum.Font.GothamBold, 19, Color3.fromRGB(232, 201, 157))
-	makeLabel(root, "ColumnPlayer", "PLAYER", UDim2.new(1, -390, 0, 34), UDim2.fromOffset(190, 160), Enum.Font.GothamBold, 19, Color3.fromRGB(232, 201, 157))
-	local scoreHeader = makeLabel(root, "ColumnSummits", "SUMMITS", UDim2.fromOffset(170, 34), UDim2.new(1, -210, 0, 160), Enum.Font.GothamBold, 19, Color3.fromRGB(232, 201, 157))
-	scoreHeader.TextXAlignment = Enum.TextXAlignment.Right
+	makeLabel(root, "Title", "MYTHIC SUMMIT", UDim2.new(1, -70, 0, 90), UDim2.fromOffset(35, 35), Enum.Font.GothamBlack, 48, Color3.fromRGB(233, 244, 241))
+	makeLabel(root, "Subtitle", "TOP SUMMITS  •  GLOBAL", UDim2.new(1, -70, 0, 55), UDim2.fromOffset(35, 125), Enum.Font.GothamBold, 28, Color3.fromRGB(169, 200, 200))
 
-	local list = Instance.new("ScrollingFrame")
+	local list = Instance.new("Frame")
 	list.Name = "Rows"
 	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(35, 200)
-	list.Size = UDim2.new(1, -70, 1, -225)
-	list.CanvasSize = UDim2.new(0, 0, 0, 0)
-	list.ScrollBarThickness = 14
-	list.ScrollBarImageColor3 = Color3.fromRGB(232, 201, 157)
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.Active = true
+	list.Position = UDim2.fromOffset(35, 215)
+	list.Size = UDim2.new(1, -70, 1, -245)
 	list.Parent = root
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 
-	return gui, list, layout
+	return gui
 end
 
 local function refresh(part: BasePart)
 	if not part.Parent then return end
 	local gui = part:FindFirstChild("MythicSummitLeaderboard") :: SurfaceGui?
-	local list: ScrollingFrame?
-	local layout: UIListLayout?
-	if not gui then
-		gui, list, layout = buildGui(part)
-	else
-		local root = gui:FindFirstChild("Root")
-		list = root and root:FindFirstChild("Rows") :: ScrollingFrame?
-		layout = list and list:FindFirstChildOfClass("UIListLayout")
-	end
-	if not list or not layout then return end
+	if not gui then gui = buildGui(part) end
+	local root = gui:FindFirstChild("Root")
+	local list = root and root:FindFirstChild("Rows")
+	if not list then return end
 
 	for _, child in list:GetChildren() do
-		if child:IsA("Frame") or child:IsA("TextLabel") then child:Destroy() end
+		if child:IsA("Frame") then child:Destroy() end
 	end
 
 	local entries, err = LeaderboardService.GetTopSummits(MAX_ROWS)
 	if not entries then
 		makeLabel(list, "Unavailable", err or "Leaderboard unavailable", UDim2.new(1, 0, 0, 65), UDim2.new(), Enum.Font.Gotham, 24, Color3.fromRGB(255, 190, 150))
-		list.CanvasSize = UDim2.new(0, 0, 0, 80)
 		return
 	end
 
 	if #entries == 0 then
 		makeLabel(list, "Empty", "No summit records yet. Be the first!", UDim2.new(1, 0, 0, 65), UDim2.new(), Enum.Font.Gotham, 24, Color3.fromRGB(233, 244, 241))
-		list.CanvasSize = UDim2.new(0, 0, 0, 80)
 		return
 	end
 
 	for rank, entry in entries do
 		local row = Instance.new("Frame")
 		row.Name = "Rank" .. tostring(rank)
-		row.Size = UDim2.new(1, -8, 0, ROW_HEIGHT)
-		row.BackgroundColor3 = if rank <= 3 then Color3.fromRGB(58, 67, 69) else Color3.fromRGB(43, 57, 66)
-		row.BackgroundTransparency = 0.08
+		row.Size = UDim2.new(1, 0, 0, 68)
+		row.BackgroundColor3 = Color3.fromRGB(43, 57, 66)
+		row.BackgroundTransparency = 0.12
 		row.BorderSizePixel = 0
 		row.LayoutOrder = rank
 		row.Parent = list
 
-		local rankColor = if rank == 1 then Color3.fromRGB(255, 211, 105) elseif rank == 2 then Color3.fromRGB(205, 216, 225) elseif rank == 3 then Color3.fromRGB(210, 151, 112) else Color3.fromRGB(232, 201, 157)
-		makeLabel(row, "Rank", string.format("#%03d", rank), UDim2.fromOffset(125, ROW_HEIGHT), UDim2.fromOffset(16, 0), Enum.Font.GothamBlack, 20, rankColor)
-		makeLabel(row, "Player", getName(entry.UserId), UDim2.new(1, -360, 1, 0), UDim2.fromOffset(155, 0), Enum.Font.GothamBold, 19, Color3.fromRGB(233, 244, 241))
-		local score = makeLabel(row, "Summits", tostring(entry.Summits), UDim2.fromOffset(160, ROW_HEIGHT), UDim2.new(1, -185, 0, 0), Enum.Font.GothamBlack, 20, Color3.fromRGB(185, 217, 208))
+		makeLabel(row, "Rank", string.format("%02d", rank), UDim2.fromOffset(75, 68), UDim2.fromOffset(14, 0), Enum.Font.GothamBlack, 27, Color3.fromRGB(232, 201, 157))
+		makeLabel(row, "Player", getName(entry.UserId), UDim2.new(1, -260, 1, 0), UDim2.fromOffset(100, 0), Enum.Font.GothamBold, 25, Color3.fromRGB(233, 244, 241))
+		local score = makeLabel(row, "Summits", tostring(entry.Summits), UDim2.fromOffset(120, 68), UDim2.new(1, -135, 0, 0), Enum.Font.GothamBlack, 27, Color3.fromRGB(185, 217, 208))
 		score.TextXAlignment = Enum.TextXAlignment.Right
 	end
-
-	list.CanvasSize = UDim2.new(0, 0, 0, math.max(list.AbsoluteSize.Y, layout.AbsoluteContentSize.Y + 12))
 end
 
 function BoardService.Init()
 	local boards: {[Instance]: boolean} = {}
+
 	local function register(instance: Instance)
 		if boards[instance] then return end
 		if not instance:IsA("BasePart") then
@@ -161,7 +142,9 @@ function BoardService.Init()
 		end)
 	end
 
-	for _, instance in CollectionService:GetTagged("TopSummitsBoard") do register(instance) end
+	for _, instance in CollectionService:GetTagged("TopSummitsBoard") do
+		register(instance)
+	end
 	CollectionService:GetInstanceAddedSignal("TopSummitsBoard"):Connect(register)
 end
 
