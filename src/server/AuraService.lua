@@ -1,0 +1,297 @@
+--!strict
+-- Persistent Aura inventory, server-side unlock/equip validation, and adaptive visuals.
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(script.Parent.Config)
+local AuraConfig = require(script.Parent.AuraConfig)
+local AuraPurchaseService = require(script.Parent.AuraPurchaseService)
+local AuraEffects = require(script.Parent.AuraEffects)
+
+type AuraProfile = {Owned: {[string]: boolean}, Equipped: string?}
+
+local AuraService = {}
+local store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)
+local profiles: {[number]: AuraProfile} = {}
+local loaded: {[number]: boolean} = {}
+local lastRequest: {[number]: number} = {}
+local zoneConnections: {[number]: RBXScriptConnection} = {}
+local remote: RemoteFunction
+local changed: RemoteEvent
+local REQUEST_COOLDOWN = 0.35
+
+local function newProfile(): AuraProfile
+	return {Owned = {}, Equipped = nil}
+end
+
+local function sanitize(raw: any): AuraProfile
+	local profile = newProfile()
+	if typeof(raw) ~= "table" then return profile end
+	if typeof(raw.Owned) == "table" then
+		for id, owned in raw.Owned do
+			if typeof(id) == "string" and owned == true and AuraConfig.Get(id) then
+				profile.Owned[id] = true
+			end
+		end
+	end
+	if typeof(raw.Equipped) == "string" and AuraConfig.Get(raw.Equipped) then
+		profile.Equipped = raw.Equipped
+	end
+	return profile
+end
+
+local function save(userId: number): boolean
+	local profile = profiles[userId]
+	if not profile then return false end
+	local snapshot = sanitize(profile)
+	local ok, err = pcall(function()
+		store:UpdateAsync(tostring(userId), function(raw)
+			local stored = sanitize(raw)
+			for auraId, owned in snapshot.Owned do
+				if owned then stored.Owned[auraId] = true end
+			end
+			stored.Equipped = snapshot.Equipped
+			return stored
+		end)
+	end)
+	if not ok then warn("MYTHIC SUMMIT: Aura save failed", userId, err) end
+	return ok
+end
+
+local function hasAccess(player: Player, definition): boolean
+	local profile = profiles[player.UserId]
+	if not profile then return false end
+	if definition.Tier == "Free" then
+		return profile.Owned[definition.Id] == true
+	end
+	if definition.Tier == "Premium" or (definition.Tier == "Mythic" and definition.Acquisition == "MythicPass") then
+		return AuraPurchaseService.HasAura(player, definition)
+	end
+	return profile.Owned[definition.Id] == true
+end
+
+local function catalogFor(player: Player)
+	local result = {}
+	for _, definition in AuraConfig.Auras do
+		table.insert(result, {
+			Id = definition.Id,
+			Name = definition.Name,
+			Tier = definition.Tier,
+			Acquisition = definition.Acquisition,
+			Owned = hasAccess(player, definition),
+			Equipped = profiles[player.UserId].Equipped == definition.Id,
+			Color = {definition.Color.R, definition.Color.G, definition.Color.B},
+			PurchasePassId = if definition.Tier == "Premium" then Config.GamePasses.Aura elseif definition.Acquisition == "MythicPass" then (Config.MythicGamePasses[AuraConfig.MythicPassKeys[definition.Id]] or 0) else 0,
+		})
+	end
+	return result
+end
+
+local function applyEquipped(player: Player)
+	local profile = profiles[player.UserId]
+	local character = player.Character
+	if not profile or not character then return end
+	local definition = profile.Equipped and AuraConfig.Get(profile.Equipped)
+	if not definition or not hasAccess(player, definition) then
+		AuraEffects.Clear(character)
+		return
+	end
+	AuraEffects.Apply(character, definition, "Idle")
+	AuraEffects.SetEnvironment(character, player:GetAttribute("CurrentMountainZone"), definition)
+end
+
+local function refreshFreeUnlocks(player: Player)
+	local profile = profiles[player.UserId]
+	if not profile then return end
+	local summits = math.max(0, math.floor(player:GetAttribute("Summits") or 0))
+	local changedProfile = false
+	for _, definition in AuraConfig.Auras do
+		if definition.Tier == "Free" and summits >= (definition.SummitsRequired or 0) and not profile.Owned[definition.Id] then
+			profile.Owned[definition.Id] = true
+			changedProfile = true
+		end
+	end
+	if changedProfile then save(player.UserId) end
+end
+
+local function loadPlayer(player: Player)
+	local ok, raw = pcall(function()
+		return store:GetAsync(tostring(player.UserId))
+	end)
+	if not ok then
+		warn("MYTHIC SUMMIT: Aura profile load failed", player.UserId, raw)
+		return
+	end
+	if player.Parent ~= Players then return end
+	profiles[player.UserId] = sanitize(raw)
+	loaded[player.UserId] = true
+	AuraPurchaseService.Refresh(player)
+	refreshFreeUnlocks(player)
+	if profiles[player.UserId].Equipped and not hasAccess(player, AuraConfig.Get(profiles[player.UserId].Equipped)) then
+		profiles[player.UserId].Equipped = nil
+	end
+	player.CharacterAdded:Connect(function()
+		task.wait(0.5)
+		applyEquipped(player)
+	end)
+	if player.Character then task.defer(applyEquipped, player) end
+end
+
+local function invoke(player: Player, action: string, value: any?)
+	if not loaded[player.UserId] then return {ok = false, message = "Aura data belum siap."} end
+	local now = os.clock()
+	if now - (lastRequest[player.UserId] or 0) < REQUEST_COOLDOWN then
+		return {ok = false, message = "Tunggu sebentar sebelum mencoba lagi."}
+	end
+	lastRequest[player.UserId] = now
+
+	local profile = profiles[player.UserId]
+	if action == "GetState" then
+		refreshFreeUnlocks(player)
+		return {ok = true, catalog = catalogFor(player), equipped = profile.Equipped}
+	elseif action == "Equip" then
+		if typeof(value) ~= "string" then return {ok = false, message = "Aura tidak valid."} end
+		local definition = AuraConfig.Get(value)
+		if not definition or not hasAccess(player, definition) then
+			return {ok = false, message = "Aura belum dimiliki atau belum terbuka."}
+		end
+		local previousEquipped = profile.Equipped
+		profile.Equipped = value
+		if not save(player.UserId) then
+			profile.Equipped = previousEquipped
+			return {ok = false, message = "Aura gagal disimpan. Coba lagi."}
+		end
+		applyEquipped(player)
+		changed:FireClient(player, "Updated")
+		return {ok = true, equipped = value}
+	elseif action == "Unequip" then
+		local previousEquipped = profile.Equipped
+		profile.Equipped = nil
+		if not save(player.UserId) then
+			profile.Equipped = previousEquipped
+			return {ok = false, message = "Perubahan gagal disimpan. Coba lagi."}
+		end
+		if player.Character then AuraEffects.Clear(player.Character) end
+		changed:FireClient(player, "Updated")
+		return {ok = true, equipped = nil}
+	elseif action == "RefreshEntitlements" then
+		AuraPurchaseService.Refresh(player)
+		return {ok = true, catalog = catalogFor(player), equipped = profile.Equipped}
+	end
+	return {ok = false, message = "Permintaan tidak dikenal."}
+end
+
+function AuraService.GrantAura(player: Player, auraId: string): boolean
+	-- Server-only reward hook. Never expose this function through a client RemoteEvent.
+	local definition = AuraConfig.Get(auraId)
+	local profile = profiles[player.UserId]
+	if not definition or not profile or not loaded[player.UserId] then return false end
+	local wasOwned = profile.Owned[auraId] == true
+	profile.Owned[auraId] = true
+	local saved = save(player.UserId)
+	if not saved and not wasOwned then profile.Owned[auraId] = nil end
+	if saved then changed:FireClient(player, "Updated") end
+	return saved
+end
+
+function AuraService.Init()
+	local folder = ReplicatedStorage:FindFirstChild("AuraRemotes")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "AuraRemotes"
+		folder.Parent = ReplicatedStorage
+	end
+	remote = Instance.new("RemoteFunction")
+	remote.Name = "AuraRequest"
+	remote.Parent = folder
+	changed = Instance.new("RemoteEvent")
+	changed.Name = "AuraChanged"
+	changed.Parent = folder
+	remote.OnServerInvoke = invoke
+
+	AuraPurchaseService.Init()
+	Players.PlayerAdded:Connect(function(player)
+		player:GetAttributeChangedSignal("Summits"):Connect(function()
+			if loaded[player.UserId] then refreshFreeUnlocks(player) end
+		end)
+		task.spawn(loadPlayer, player)
+	end)
+	for _, player in Players:GetPlayers() do
+		player:GetAttributeChangedSignal("Summits"):Connect(function()
+			if loaded[player.UserId] then refreshFreeUnlocks(player) end
+		end)
+		task.spawn(loadPlayer, player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		save(player.UserId)
+		if player.Character then AuraEffects.Clear(player.Character) end
+		profiles[player.UserId] = nil
+		loaded[player.UserId] = nil
+		lastRequest[player.UserId] = nil
+		local zoneConnection = zoneConnections[player.UserId]
+		if zoneConnection then zoneConnection:Disconnect() end
+		zoneConnections[player.UserId] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(Config.AutosaveIntervalSeconds)
+			for userId in profiles do task.spawn(save, userId) end
+		end
+	end)
+	game:BindToClose(function()
+		for userId in profiles do save(userId) end
+	end)
+
+	-- Adaptive state is observed on the server so effects replicate to every client.
+	local function bindCharacter(player: Player, character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not humanoid or not humanoid:IsA("Humanoid") then return end
+		local lastState = ""
+		local function updateEnvironment()
+			local profile = profiles[player.UserId]
+			local definition = profile and profile.Equipped and AuraConfig.Get(profile.Equipped)
+			if definition and hasAccess(player, definition) then
+				AuraEffects.SetEnvironment(character, player:GetAttribute("CurrentMountainZone"), definition)
+			end
+		end
+		local previousZoneConnection = zoneConnections[player.UserId]
+		if previousZoneConnection then previousZoneConnection:Disconnect() end
+		zoneConnections[player.UserId] = player:GetAttributeChangedSignal("CurrentMountainZone"):Connect(updateEnvironment)
+		updateEnvironment()
+		local function update(state: string)
+			local profile = profiles[player.UserId]
+			local definition = profile and profile.Equipped and AuraConfig.Get(profile.Equipped)
+			if definition and hasAccess(player, definition) and state ~= lastState then
+				lastState = state
+				AuraEffects.SetAdaptiveState(character, state, definition)
+			end
+		end
+		humanoid.Running:Connect(function(speed)
+			if humanoid:GetState() == Enum.HumanoidStateType.Jumping or humanoid:GetState() == Enum.HumanoidStateType.Freefall then return end
+			update(if speed > 1 then "Movement" else "Idle")
+		end)
+		humanoid.StateChanged:Connect(function(_, newState)
+			if newState == Enum.HumanoidStateType.Jumping or newState == Enum.HumanoidStateType.Freefall then
+				update("Jump")
+			elseif newState == Enum.HumanoidStateType.Landed then
+				update("Landing")
+				task.delay(0.35, function()
+					if humanoid.Parent then update(if humanoid.MoveDirection.Magnitude > 0.1 then "Movement" else "Idle") end
+				end)
+			end
+		end)
+	end
+
+	Players.PlayerAdded:Connect(function(player)
+		player.CharacterAdded:Connect(function(character) bindCharacter(player, character) end)
+		if player.Character then task.defer(bindCharacter, player, player.Character) end
+	end)
+	for _, player in Players:GetPlayers() do
+		player.CharacterAdded:Connect(function(character) bindCharacter(player, character) end)
+		if player.Character then task.defer(bindCharacter, player, player.Character) end
+	end
+end
+
+return AuraService
