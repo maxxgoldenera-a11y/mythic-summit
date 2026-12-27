@@ -372,6 +372,8 @@ function Service.Init()
 		end
 		local folder = instance:FindFirstChild("DonorHallOfFameDisplays")
 		if folder then folder:Destroy() end
+		local sign = instance:FindFirstChild("DonorHallOfFameSign")
+		if sign then sign:Destroy() end
 	end)
 end
 
