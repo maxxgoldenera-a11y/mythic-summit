@@ -158,7 +158,7 @@ end
 
 local function collectFragment(player: Player, fragmentId: string, part: BasePart, prompt: ProximityPrompt)
 	local userId = player.UserId
-	if not loaded[userId] or busy[userId] or not FRAGMENTS[fragmentId] then return end
+	if not loaded[userId] or busy[userId] or not Session.IsReady(player) or not FRAGMENTS[fragmentId] then return end
 	if not isNearPrompt(player, part, prompt) then return end
 	local profile = profiles[userId]
 	if not profile or profile.Collected[fragmentId] then return end
@@ -176,7 +176,7 @@ end
 
 local function completeEpilogue(player: Player, part: BasePart, prompt: ProximityPrompt)
 	local userId = player.UserId
-	if not loaded[userId] or busy[userId] or not isNearPrompt(player, part, prompt) then return end
+	if not loaded[userId] or busy[userId] or not Session.IsReady(player) or not isNearPrompt(player, part, prompt) then return end
 	local profile = profiles[userId]
 	if not profile or countCollected(profile) ~= FRAGMENT_COUNT then return end
 
