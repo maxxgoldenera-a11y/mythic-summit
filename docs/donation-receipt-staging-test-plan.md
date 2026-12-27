@@ -23,10 +23,12 @@ Applies to: `feat/donation-receipt-hardening` / PR #15.
 
 | Case | Action | Expected result |
 |---|---|---|
-| Allowlisted product | Purchase a staging donation product | Receipt is recorded once; total increases by actual `CurrencySpent`; donor ranking catches up |
+| First-ever donation | Purchase an allowlisted staging product with no existing `DonationReceipts` key | Missing ledger is initialized; receipt is recorded once; total increases by actual `CurrencySpent`; donor ranking catches up |
+| Returning donor | Rejoin with a new profile session generation, then purchase another allowlisted product | Existing durable receipt ledger is accepted across sessions; lifetime total increases exactly once |
 | Unconfigured product | Deliver a receipt for a product ID absent from the allowlist through Roblox's supported staging setup | `NotProcessedYet`; no total or ranking increase |
 | Invalid allowlist value | Configure a staging product value other than boolean `true` | Product is rejected |
-| Duplicate delivery | Allow Roblox to redeliver an unresolved staging receipt | Same `PurchaseId` is not added twice; callback can complete after ranking projection succeeds |
+| Duplicate delivery | Allow Roblox to redeliver an unresolved staging receipt, including after the player rejoins with a new session generation | Same `PurchaseId` is not added twice; callback can complete after ranking projection succeeds |
+| Session changes after ledger commit | Cause the player session to end after the receipt ledger commits but before ranking projection | Callback returns `NotProcessedYet`; a later retry recognizes the durable receipt and repairs the ranking projection without another increment |
 | Ranking write interruption | Cause a controlled staging-only ranking write failure after ledger commit | Callback returns `NotProcessedYet`; retry updates ranking from durable ledger total without adding the receipt again |
 | Player not ready | Deliver while profile session is unavailable | `NotProcessedYet`; no receipt is granted |
 | Lease lost during ledger mutation | Force a controlled session-loss race in staging | Old generation cannot mutate a newer ledger generation |
@@ -46,6 +48,8 @@ Applies to: `feat/donation-receipt-hardening` / PR #15.
 
 - Every test above passes in staging.
 - No client-controlled path can grant donation credit.
+- A first-ever donation succeeds with a missing ledger key.
+- Receipt history remains valid across profile session generations.
 - A duplicate receipt never increases the ledger total twice.
 - A ranking projection failure never causes a second ledger increment.
 - Product IDs remain unset in production configuration until the owner intentionally configures them.
