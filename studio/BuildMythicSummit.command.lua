@@ -147,6 +147,7 @@ for i = 1, 8 do
  local z = math.sin(i * 0.8) * 115
  local rock = makePart("MountainMass_" .. i, Vector3.new(300, 220 + (i % 3) * 45, 330), CFrame.new(x, y, z), palette.Stone, Enum.Material.Rock, decor, Enum.PartType.Ball)
  rock.Transparency = 0.08
+ rock.CanCollide = false
 end
 
 -- Base Camp.
@@ -313,7 +314,7 @@ end
 -- Summit arrival, finish trigger, and the two-seat Waiting Place.
 local summitPoint = points[18]
 local summitPlatform = makePart("CelestialSummitPlatform", Vector3.new(90, 6, 90), CFrame.new(summitPoint + Vector3.new(0, 4, 0)), palette.Celestial, Enum.Material.Slate, world)
-local finish = makePart("SummitFinish", Vector3.new(22, 2, 22), CFrame.new(summitPoint + Vector3.new(0, 8, 0)), palette.Gold, Enum.Material.Neon, triggers)
+local finish = makePart("SummitFinish", Vector3.new(22, 2, 22), CFrame.new(summitPoint + Vector3.new(24, 8, 0)), palette.Gold, Enum.Material.Neon, triggers)
 CollectionService:AddTag(finish, "SummitFinish")
 makeSign("SummitArrivalSign", "BEYOND THE SUMMIT\nYOU MADE IT.", CFrame.new(summitPoint + Vector3.new(0, 22, -35)), signs)
 
