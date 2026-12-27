@@ -319,7 +319,8 @@ local function watchAuraFolder(folder: Instance)
 	folder:GetAttributeChangedSignal("EnvironmentZone"):Connect(refreshCharacterQuality)
 end
 workspace.DescendantAdded:Connect(function(descendant)
-	if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
+	if (descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle")
+		or (descendant:IsA("PointLight") and descendant.Name == "AuraLight") then
 		task.defer(function()
 			local character = descendant:FindFirstAncestorOfClass("Model")
 			if character then applyLocalQuality(character) end
