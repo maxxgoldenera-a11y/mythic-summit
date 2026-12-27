@@ -2,8 +2,10 @@
 
 Install `AuraWardrobe.client.lua` as a LocalScript in StarterPlayer > StarterPlayerScripts.
 
-The script creates a responsive, touch-friendly MYTHIC WARDROBE panel and a persistent on-screen open button. Press K on PC to toggle it. The UI asks the server for the catalog and sends equip/unequip requests; it never decides ownership.
+The script creates a responsive, touch-friendly MYTHIC WARDROBE panel and an on-screen open button. Press K on PC to toggle it; mobile players use the button. Each Aura has a private four-second particle preview. Preview does not equip the Aura or reveal an unowned Aura to other players.
 
-Before testing paid purchase prompts, update the pass IDs in the script's `PASS_IDS` table to match `src/server/Config.lua`. The server remains authoritative and will reject equip requests without verified ownership.
+The panel includes a local Full / Balanced / Performance quality selector. It scales particle and light rendering only on the local client; the server remains authoritative and other players continue to see the complete Aura identity. The selection is session-only.
 
-The 3D Aura Sanctuary and live viewport preview are map/Studio tasks and are not created by this script.
+Purchase prompts use the pass IDs sent by the server catalog. Configure the pass IDs in `src/server/Config.lua`; do not duplicate IDs in the client script.
+
+The 3D Aura Sanctuary is still a map/Studio task. The wardrobe preview is implemented, but the physical showcase platform and environmental staging are not.
