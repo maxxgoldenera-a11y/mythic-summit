@@ -11,10 +11,12 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - Android, PC, and console; low-end mobile performance is a release requirement.
 
 ## Phase 1 — Mountain route
-- [x] 18 checkpoint IDs, labels, ordered progression, session respawn code prepared.
+- [x] 18 checkpoint IDs, labels, and sequential progression code prepared.
+- [x] Persistent checkpoint DataStore load/save and rejoin restoration code prepared (Studio test pending).
+- [x] Completed summit consumes the saved route and resets the next expedition to Base Camp.
 - [ ] Build Base Camp and six 3D zones in Studio.
 - [ ] Place exactly 18 checkpoint parts tagged Checkpoint with CheckpointId 1–18.
-- [ ] Verify respawn, checkpoint order, touch controls, and route readability.
+- [ ] Verify respawn, checkpoint order, persistence, touch controls, and route readability.
 - [ ] Tune obstacles using real playtests.
 
 ## Phase 2 — Progression and summit
@@ -22,7 +24,6 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [x] Global Top Summits and physical board starter.
 - [x] Summit story requires a recent server-awarded summit; Duo requires both recent awards, proximity, and acceptance (Studio test pending).
 - [ ] Cross-server profile session locking before public launch.
-- [ ] Persistent checkpoint progression before public launch.
 - [ ] Route-completion validation and anti-teleport checks before competitive ranking.
 - [ ] Summit badge and measured best-time pipeline.
 
@@ -41,7 +42,7 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [ ] Test cross-server ranking consistency.
 
 ## Phase 5 — Cosmetic passes
-- [x] Server ownership verification scaffold and VIP/Radio/Aura config slots.
+- [x] Server ownership verification scaffold and VIP/Aura config slots.
 - [ ] Configure actual Game Pass IDs in Creator Dashboard.
 - [ ] Implement VIP nameplate/lounge and Aura selection. (Radio gamepass has been removed from the current design.)
 - [ ] Profile Android performance and entitlement refresh.
@@ -58,6 +59,6 @@ No code here is confirmed Roblox Studio engine-tested. Before public launch:
 1. Assemble the map and tagged parts in a private test experience.
 2. Install server modules and client LocalScript in documented locations.
 3. Enable API Services only in private test; configure pass/product/badge IDs.
-4. Test solo, two-client Duo, all 18 checkpoints, respawns, DataStore failures, purchases, and mobile controls.
-5. Implement session locking, persistent checkpoints, route validation, content moderation, and recovery handling.
+4. Test solo, two-client Duo, all 18 checkpoints, rejoin restoration, DataStore failures, purchases, and mobile controls.
+5. Implement session locking, route validation, content moderation, and recovery handling.
 6. Profile low-end Android and target PC before publishing.
