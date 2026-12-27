@@ -246,6 +246,19 @@ for checkpointId = 1, 18 do
   local width = if zoneIndex == 5 then 13 else 17
   local stone = makePart("FairLanding_" .. n, Vector3.new(width, 2, 17), CFrame.new(p), color, material, obstacleFolder)
   stone:SetAttribute("ObstacleZone", zoneNames[zoneIndex])
+  if n == 3 and zoneIndex == 2 then
+   stone:SetAttribute("TravelOffset", Vector3.new(0, 0, 14))
+   stone:SetAttribute("TravelTime", 5)
+   CollectionService:AddTag(stone, "MovingObstacle")
+  elseif n == 3 and zoneIndex == 3 then
+   stone:SetAttribute("CollapseDelay", 1.35)
+   stone:SetAttribute("ResetDelay", 4.5)
+   CollectionService:AddTag(stone, "CollapsingObstacle")
+  elseif n == 3 and zoneIndex == 5 then
+   stone:SetAttribute("TravelOffset", Vector3.new(0, 0, 12))
+   stone:SetAttribute("TravelTime", 5.5)
+   CollectionService:AddTag(stone, "MovingObstacle")
+  end
  end
 
  local mid = startPoint:Lerp(endPoint, 0.5)
@@ -253,6 +266,10 @@ for checkpointId = 1, 18 do
   -- Fallen timber: a low, broad balance log beside the safe stepping line.
   local log = makePart("WhisperingRoot", Vector3.new(28, 5, 5), CFrame.new(mid + side * 25) * CFrame.Angles(0, math.rad(90), math.rad(12)), palette.Forest, Enum.Material.Wood, obstacleFolder, Enum.PartType.Cylinder)
   log.CanCollide = true
+  log:SetAttribute("RotationAxis", "Z")
+  log:SetAttribute("RotationDegrees", 90)
+  log:SetAttribute("RotationTime", 6)
+  CollectionService:AddTag(log, "RotatingObstacle")
  elseif zoneIndex == 2 then
   -- Waterfall basin is visual only; stepping stones remain the playable route.
   local water = makePart("AzurePool", Vector3.new(90, 1, 60), CFrame.new(mid - Vector3.new(0, 13, 0)), palette.Water, Enum.Material.Glass, obstacleFolder)
@@ -268,6 +285,12 @@ for checkpointId = 1, 18 do
    pillar.CanCollide = true
   end
  elseif zoneIndex == 4 then
+  -- A slow pendulum crosses the visible lane; the player can time a safe passage.
+  local pendulum = makePart("FrostedPendulum", Vector3.new(3, 3, 30), CFrame.new(mid + Vector3.new(0, 12, 0)), palette.Ice, Enum.Material.Ice, obstacleFolder)
+  pendulum:SetAttribute("RotationAxis", "Y")
+  pendulum:SetAttribute("RotationDegrees", 65)
+  pendulum:SetAttribute("RotationTime", 4.5)
+  CollectionService:AddTag(pendulum, "RotatingObstacle")
   -- Crystal fins are decorative lane markers, leaving the center route clear.
   for n = 1, 4 do
    local fin = makePart("FrostCrystal_" .. n, Vector3.new(4, 18 + n * 2, 4), CFrame.new(mid + side * (24 + n * 4) + Vector3.new(0, 5, 0)), palette.Frost, Enum.Material.Glass, obstacleFolder)
@@ -284,6 +307,11 @@ for checkpointId = 1, 18 do
   -- Celestial rings frame the final approach without becoming collision traps.
   local ring = makePart("CelestialFrame", Vector3.new(3, 24, 24), CFrame.new(mid + Vector3.new(0, 11, 24)), palette.Gold, Enum.Material.Neon, obstacleFolder, Enum.PartType.Cylinder)
   ring.CanCollide = false
+  local orbitBridge = makePart("OrbitingFragmentBridge", Vector3.new(4, 2, 26), CFrame.new(mid + Vector3.new(0, 8, -18)), palette.Celestial, Enum.Material.Neon, obstacleFolder)
+  orbitBridge:SetAttribute("RotationAxis", "Y")
+  orbitBridge:SetAttribute("RotationDegrees", 55)
+  orbitBridge:SetAttribute("RotationTime", 6)
+  CollectionService:AddTag(orbitBridge, "RotatingObstacle")
  end
 end
 
