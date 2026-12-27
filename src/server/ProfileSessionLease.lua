@@ -181,6 +181,17 @@ function ProfileSessionLease.Release(player: Player): boolean
  return released or (typeof(result) == "table" and result.Token == "")
 end
 
+function ProfileSessionLease.Abandon(player: Player)
+	local userId = player.UserId
+	local session = sessions[userId]
+	if not session then return end
+	-- Stop renewal without releasing the durable lease. It will expire naturally,
+	-- allowing another server to take over without risking overlapping writers.
+	session.Active = false
+	session.Lost = true
+	sessions[userId] = nil
+end
+
 function ProfileSessionLease.Init()
  -- Lifecycle orchestration stays in Bootstrap until all player-scoped
  -- services expose a coordinated load/flush contract.
