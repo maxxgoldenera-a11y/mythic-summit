@@ -43,10 +43,10 @@ local function sanitize(raw: any): AuraProfile
 	return profile
 end
 
-local function save(userId: number): boolean
+local function save(userId: number, playerOverride: Player?): boolean
 	while saveLocks[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	local player = Players:GetPlayerByUserId(userId)
+	local player = playerOverride or Players:GetPlayerByUserId(userId)
 	if not profile or not player or not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
@@ -243,7 +243,7 @@ end
 
 function AuraService.Flush(player: Player): boolean
 	if not profiles[player.UserId] then return true end
-	return save(player.UserId)
+	return save(player.UserId, player)
 end
 
 function AuraService.Init()
