@@ -5,6 +5,7 @@
 -- their checkpoint record has loaded successfully.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(script.Parent.Config)
@@ -15,6 +16,7 @@ local CheckpointService = {}
 local checkpointCFrames: {[number]: CFrame} = {}
 local checkpointParts: {[number]: BasePart} = {}
 local playerCheckpoint: {[number]: number} = {}
+local playerExpeditionId: {[number]: string} = {}
 local playerReady: {[number]: boolean} = {}
 local playerLoadFailed: {[number]: boolean} = {}
 local touchDebounce: {[number]: number} = {}
@@ -57,6 +59,7 @@ local function loadPlayer(player: Player)
 	local userId = player.UserId
 	local success = false
 	local loadedId = 0
+	local expeditionId = ""
 
 	for attempt = 1, LOAD_ATTEMPTS do
 		local ok, result = pcall(function()
@@ -66,6 +69,7 @@ local function loadPlayer(player: Player)
 			success = true
 			if typeof(result) == "table" and result.SessionGeneration == generation then
 				loadedId = math.clamp(math.floor(tonumber(result.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
+				expeditionId = if typeof(result.ExpeditionId) == "string" then result.ExpeditionId else ""
 			elseif result ~= nil then
 				warn("MYTHIC SUMMIT: invalid checkpoint data for", userId)
 			end
@@ -83,7 +87,25 @@ local function loadPlayer(player: Player)
 		return
 	end
 
+	if expeditionId == "" then
+		expeditionId = HttpService:GenerateGUID(false)
+		local migrated, saved = pcall(function()
+			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+				local currentId = if typeof(raw.ExpeditionId) == "string" then raw.ExpeditionId else expeditionId
+				return {SessionGeneration = generation, CheckpointId = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS), ExpeditionId = currentId}
+			end)
+		end)
+		if not migrated or typeof(saved) ~= "table" or saved.SessionGeneration ~= generation then
+			playerLoadFailed[userId] = true
+			player:SetAttribute("CheckpointDataReady", false)
+			player:SetAttribute("CheckpointStatus", "Expedition data unavailable. Please rejoin and try again.")
+			return
+		end
+		expeditionId = saved.ExpeditionId
+	end
 	playerCheckpoint[userId] = loadedId
+	playerExpeditionId[userId] = expeditionId
 	playerReady[userId] = true
 	player:SetAttribute("CheckpointId", loadedId)
 	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
@@ -105,7 +127,7 @@ local function persistCheckpoint(player: Player, targetId: number): (boolean, nu
 			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local current = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
-				return {SessionGeneration = generation, CheckpointId = math.max(current, targetId)}
+				return {SessionGeneration = generation, CheckpointId = math.max(current, targetId), ExpeditionId = raw.ExpeditionId}
 			end)
 		end)
 		if ok then
@@ -195,7 +217,12 @@ function CheckpointService.GetCheckpointId(player: Player): number
 	return playerCheckpoint[player.UserId] or 0
 end
 
-function CheckpointService.ResetAfterSummit(player: Player): boolean
+function CheckpointService.GetExpeditionId(player: Player): string?
+	if not playerReady[player.UserId] or not Session.IsReady(player) then return nil end
+	return playerExpeditionId[player.UserId]
+end
+
+function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string): boolean
 	local userId = player.UserId
 	if not playerReady[userId] or saving[userId] or not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
@@ -206,11 +233,12 @@ function CheckpointService.ResetAfterSummit(player: Player): boolean
 	for attempt = 1, SAVE_ATTEMPTS do
 		local ok, result = pcall(function()
 			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
-				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
-				return {SessionGeneration = generation, CheckpointId = 0}
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation or raw.ExpeditionId ~= expeditionId or (tonumber(raw.CheckpointId) or 0) < TOTAL_CHECKPOINTS then return nil end
+				return {SessionGeneration = generation, CheckpointId = 0, ExpeditionId = HttpService:GenerateGUID(false)}
 			end)
 		end)
-		if ok and typeof(result) == "table" and result.SessionGeneration == generation and result.CheckpointId == 0 then
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation and result.CheckpointId == 0 and typeof(result.ExpeditionId) == "string" then
+			playerExpeditionId[userId] = result.ExpeditionId
 			reset = true
 			break
 		end
@@ -263,6 +291,7 @@ function CheckpointService.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		local userId = player.UserId
 		playerCheckpoint[userId] = nil
+		playerExpeditionId[userId] = nil
 		playerReady[userId] = nil
 		playerLoadFailed[userId] = nil
 		touchDebounce[userId] = nil
