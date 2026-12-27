@@ -1,0 +1,37 @@
+# MYTHIC SUMMIT — Code Audit Report
+
+Audit scope: repository Luau modules and current route/story design. This is a static source review only; Roblox Studio execution, physics, DataStore behavior, and multiplayer behavior have not been tested.
+
+## Corrections committed in this audit
+- CheckpointService now defines 18 unique checkpoint IDs and descriptive labels across six zones.
+- Checkpoints must be touched in sequence; later IDs cannot be used to skip route sections.
+- Checkpoint respawn is session-only and handles players already present when the service initializes.
+- SummitService now requires checkpoint 18 before awarding a summit.
+- Summit story no longer launches Solo automatically. The server presents a story choice after a successful summit award.
+- Solo start is server-validated; Duo requires a nearby player, an invitation, acceptance, and both players remaining near the summit.
+- Client finish detection uses CollectionService tags rather than scanning every Workspace descendant every second.
+- README, game design, map layout, obstacle rules, story guide, and roadmap now agree on the 18-checkpoint / six-zone target.
+
+## Remaining blockers before public release
+1. **Profile session locking:** PlayerDataService can still be loaded by two concurrent servers for one user. Add a lease/lock strategy and safe release before public launch.
+2. **Checkpoint persistence:** checkpoints currently reset when a player leaves the server. This is intentional for the first test pass, but must be decided before release.
+3. **Route anti-cheat:** requiring checkpoint 18 prevents direct finish touches, but does not prove legitimate movement between checkpoints. Add server-side movement/route validation before competitive speedrun rankings.
+4. **Region initialization race:** RegionService loads asynchronously on PlayerAdded. A player may summit before their saved region attribute is restored; add a profile-ready gate or unified profile load.
+5. **Regional write load:** regional OrderedDataStore writes are synchronous and not coalesced like the global board writer. Add throttling/retry and verify the user's current region before indexing.
+6. **Donation ledger growth:** receipt IDs are stored in one per-user table that grows indefinitely. Design a bounded idempotency ledger or separate receipt-key records before scale.
+7. **Donation ranking behavior:** donor board, weekly totals, anonymous preference, and kiosk UI are not implemented yet.
+8. **Best-time / speedrun:** BestTimeMs exists in profile shape but no trusted route timer or validated speedrun pipeline is complete.
+9. **Memory billboard:** player text requires TextService filtering, rate limits, reporting, persistence, and moderator removal before display. Not implemented yet.
+10. **Pass entitlements:** ownership verification scaffold exists, but VIP/Radio/Aura effects and their UI are not implemented; real IDs must be configured.
+11. **Engine validation:** no module has been run in Roblox Studio in this workflow. Static review cannot certify Luau runtime behavior or performance.
+
+## Required Studio test matrix
+- Private test place with API Services enabled only for that test.
+- One player: checkpoint sequence 1–18, death/respawn after each milestone, summit choice, skip.
+- Two clients: Duo invite, accept, decline, expiry, leaving, moving away, and simultaneous summit arrivals.
+- Invalid route: attempt to touch checkpoint 5 before 1–4 and summit finish before 18; no progression or summit award should occur.
+- DataStore outage/retry, rejoin behavior, and two-server concurrent login.
+- Android touch, low graphics, camera clearance, UI scale, and memory/performance profiling.
+
+## Status
+The repository is still a development kit, not a finished or published experience. The code changes in this audit are committed, but the remaining blockers above must be resolved and all systems must pass Studio tests before public release.
