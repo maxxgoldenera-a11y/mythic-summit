@@ -191,6 +191,37 @@ function CheckpointService.GetCheckpointId(player: Player): number
 	return playerCheckpoint[player.UserId] or 0
 end
 
+function CheckpointService.ResetAfterSummit(player: Player): boolean
+	local userId = player.UserId
+	if not playerReady[userId] or saving[userId] then return false end
+	saving[userId] = true
+
+	local reset = false
+	for attempt = 1, SAVE_ATTEMPTS do
+		local ok, result = pcall(function()
+			return checkpointStore:UpdateAsync(dataKey(userId), function(_raw)
+				return 0
+			end)
+		end)
+		if ok and result == 0 then
+			reset = true
+			break
+		end
+		warn("MYTHIC SUMMIT: checkpoint reset attempt failed for", userId, result)
+		task.wait(attempt)
+	end
+
+	saving[userId] = nil
+	if not reset or player.Parent ~= Players then return false end
+
+	playerCheckpoint[userId] = 0
+	player:SetAttribute("CheckpointId", 0)
+	player:SetAttribute("CheckpointName", "Base Camp")
+	player:SetAttribute("CheckpointNotice", "New expedition ready")
+	player:SetAttribute("CheckpointStatus", "Ready")
+	return true
+end
+
 function CheckpointService.IsReady(player: Player): boolean
 	return playerReady[player.UserId] == true
 end
