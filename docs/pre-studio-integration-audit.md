@@ -45,11 +45,21 @@ A safe design should use one lease key per UserId in a dedicated session-lock Da
 
 Acquire and renew through UpdateAsync. Never overwrite a still-valid lease owned by another token. A server may take over only after the lease has expired according to the agreed clock/TTL policy. A lease acquisition timeout must fail closed: do not load player-scoped data, award progress, collect story rewards, or accept purchases that mutate profile state.
 
-### 2. Lease renewal and loss must be treated as a state transition
+### 2. A lease needs fencing, not only a heartbeat
+
+A TTL lease by itself is not a complete stale-writer defense. A server can pause, lose its lease, resume later, and still have an already-started DataStore operation attempt to write. Checking the lease immediately before a write narrows the race but does not atomically couple the lease check to writes in other DataStores.
+
+For strict stale-writer protection, issue a monotonically increasing fencing generation on each successful lease acquisition and persist that generation in every player-scoped record. Each store's UpdateAsync callback must reject an incoming write whose generation is older than the generation already stored. The migration must preserve existing records as generation zero and must not discard existing player progress.
+
+This affects the current checkpoint format: PR #3 stores a bare number, so it cannot carry a fencing generation or expedition run ID. Convert it through a backward-compatible reader that accepts both the legacy number and the new versioned table, then writes the new shape only after a successful, validated session acquisition. Aura and Memory Fragment records also need versioned session metadata.
+
+If the implementation cannot enforce fencing consistently across all player-scoped stores, describe it as a best-effort lease and keep it a release blocker rather than claiming strict cross-server protection.
+
+### 3. Lease renewal and loss must be treated as a state transition
 
 Renew well before expiry with jitter. If renewal fails transiently, retry while the current lease remains valid. If ownership is lost, the server must mark the session unavailable, stop accepting profile mutations, and avoid saving stale snapshots. Do not silently continue in a degraded writable state.
 
-### 3. Release must be token-checked and happen after all profile saves
+### 4. Release must be token-checked and happen after all profile saves
 
 Release with UpdateAsync only when the stored token still matches this session. Never blindly delete a lock key.
 
@@ -61,7 +71,7 @@ PlayerRemoving and BindToClose must:
 
 A central coordinator or explicit service registration is preferable to independent service locks. An early release by PlayerDataService while Aura/Checkpoint/Memory Fragment saves are still running would reopen the duplicate-session race.
 
-### 4. Checkpoint persistence requires special handling
+### 5. Checkpoint persistence requires special handling
 
 PR #3 persists the checkpoint ID and applies it only after a successful DataStore update. Its reset-after-summit operation intentionally writes zero, so the ordinary monotonic `max(current, target)` rule must not be applied to resets. Keep reset and progression as distinct validated operations. Ensure a checkpoint save cannot race a reset, and ensure failed persistence does not advance the player's local checkpoint.
 
@@ -81,7 +91,7 @@ Before release, introduce a durable, idempotent route-completion receipt:
 
 Do not implement a quick call-order swap. This needs an explicit recovery state machine and failure-injection tests.
 
-### 6. Aura and Memory Fragment services need the same session readiness contract
+### 7. Aura and Memory Fragment services need the same session readiness contract
 
 PR #6 serializes Aura saves only within one server. That protects against stale local writes but not two different servers. Memory Fragment updates merge unique IDs, which helps idempotency, but epilogue completion and the Aura reward grant can still be interrupted between stores.
 
