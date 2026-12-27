@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local profileStore = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)
 
 local PlayerDataService = {}
@@ -60,6 +61,9 @@ function PlayerDataService.GetProfile(player: Player): Profile?
 end
 
 function PlayerDataService.LoadPlayer(player: Player): boolean
+	if not Session.WaitForReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
 	local key = tostring(player.UserId)
 	local success, result
 	local lastError
@@ -80,6 +84,7 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	end
 
 	if player.Parent ~= Players then return false end
+	if typeof(result) ~= "table" or result.SessionGeneration ~= generation then return false end
 	profiles[player.UserId] = sanitize(result)
 	loaded[player.UserId] = true
 	player:SetAttribute("ProfileDataUnavailable", false)
@@ -88,13 +93,16 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 end
 
 function PlayerDataService.AddSummit(player: Player): (boolean, number?)
-	if not PlayerDataService.IsLoaded(player) then
+	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) then
 		return false, nil
 	end
 
 	local key = tostring(player.UserId)
+	local generation = Session.GetGeneration(player)
+	if not generation then return false, nil end
 	local success, result = pcall(function()
 		return profileStore:UpdateAsync(key, function(raw)
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
 			data.Summits += 1
 			data.UpdatedAt = os.time()
@@ -102,7 +110,7 @@ function PlayerDataService.AddSummit(player: Player): (boolean, number?)
 		end)
 	end)
 
-	if not success then
+	if not success or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
 		warn("MYTHIC SUMMIT: summit save failed for", player.UserId, result)
 		return false, nil
 	end
@@ -118,13 +126,16 @@ function PlayerDataService.SavePlayer(player: Player)
 	-- Wait for an in-flight autosave instead of silently skipping the leave/shutdown save.
 	while saving[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile then return end
+	if not profile or not Session.IsReady(player) then return end
+	local generation = Session.GetGeneration(player)
+	if not generation then return end
 
 	saving[userId] = true
 	local key = tostring(userId)
 	local snapshot = sanitize(profile)
 	local success, err = pcall(function()
 		profileStore:UpdateAsync(key, function(raw)
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local stored = sanitize(raw)
 			-- Do not overwrite an increment that may have happened in another server.
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
@@ -133,7 +144,7 @@ function PlayerDataService.SavePlayer(player: Player)
 			return stored
 		end)
 	end)
-	if not success then
+	if not success or typeof(err) == "table" then
 		warn("MYTHIC SUMMIT: profile save failed for", userId, err)
 	end
 	saving[userId] = nil
