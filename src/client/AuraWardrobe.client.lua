@@ -11,13 +11,6 @@ local remotes = ReplicatedStorage:WaitForChild("AuraRemotes")
 local request = remotes:WaitForChild("AuraRequest") :: RemoteFunction
 local changed = remotes:WaitForChild("AuraChanged") :: RemoteEvent
 
-local PASS_IDS = {
-	Premium = 0, -- Replace with Config.GamePasses.Aura.
-	eternal_cosmos = 0,
-	seraphim_requiem = 0,
-	genesis_overlord = 0,
-}
-
 local gui = Instance.new("ScreenGui")
 gui.Name = "MythicWardrobe"
 gui.ResetOnSpawn = false
@@ -110,8 +103,8 @@ local function colorFrom(data): Color3
 end
 
 local function promptPurchase(item)
-	local passId = if item.Tier == "Premium" then PASS_IDS.Premium else PASS_IDS[item.Id]
-	if passId and passId > 0 then
+	local passId = tonumber(item.PurchasePassId) or 0
+	if passId > 0 then
 		MarketplaceService:PromptGamePassPurchase(player, passId)
 	else
 		status.Text = "Purchase ID belum dikonfigurasi oleh Creator."
