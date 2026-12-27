@@ -1,0 +1,64 @@
+# Profile Session and Recovery Staging Test Plan
+
+Status: planned; not executed.
+Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coordinator dependency.
+
+## Safety boundary
+
+- Run only in a separate staging experience/universe with isolated DataStores.
+- Do not test destructive reset, lease takeover, or forced DataStore failures against production player records.
+- Keep at least two test servers available for cross-server ownership tests.
+- Preserve a copy of staging records before fault-injection tests.
+
+## Preconditions
+
+- The complete server module set is installed in ServerScriptService.
+- `Bootstrap.server.lua` initializes the session coordinator before player data services.
+- DataStore API access is enabled only for the staging universe.
+- Test account starts with known profile, checkpoint, aura, memory-fragment, region, and donation-ledger records.
+- Server logs capture UserId, JobId, lease generation, and each store-fencing result.
+
+## Test matrix
+
+| Case | Action | Expected result |
+|---|---|---|
+| Fresh join | Join with no existing profile records | Lease acquired; all six stores fenced to the same generation; services become ready only afterward |
+| Existing profile | Join with populated legacy/current records | Existing data is preserved while generation is advanced |
+| Legacy checkpoint | Join with numeric checkpoint record | Checkpoint value is migrated and preserved in the fenced record |
+| Concurrent join | Join the same account on a second server while first lease is active | Second server fails closed; no profile services load there |
+| Expired lease takeover | In isolated staging, stop first server renewal and wait for expiry | Second server acquires a higher generation and fences all player-scoped stores |
+| Stale write | After takeover, allow a delayed old-generation mutation to resume | Old-generation mutation is rejected; new-generation data remains intact |
+| Renewal transient failure | Inject transient staging-only renewal errors below the retry limit | Lease remains active if a later retry succeeds |
+| Renewal ownership mismatch | Replace/expire the lease in a controlled staging test | Old session becomes unavailable and stops accepting profile mutations |
+| Checkpoint persistence | Advance through checkpoints, leave, and rejoin | Highest durable checkpoint and expedition ID are restored |
+| Summit completion | Complete a summit and rejoin | Summit award is not duplicated for the same expedition; checkpoint reset is durable |
+| Aura persistence | Unlock/equip an earned aura, leave, and rejoin | Owned and equipped state is restored |
+| Memory Fragment persistence | Collect fragments and complete epilogue, then rejoin | Fragment state and story reward recover without duplicate grants |
+| Region preference | Set a region, leave, and rejoin | Voluntary region preference is restored and cooldown remains enforced |
+| DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
+| Flush success | Leave normally | Registered flushers complete before lease release |
+| Flush failure | Cause one flusher to fail | Lease is abandoned and expires naturally; it is not released as if data were saved |
+| Flush timeout | Hold a staging flusher beyond the deadline | Coordinator stops waiting, abandons lease, and stale writes remain generation-fenced |
+| Fast rejoin | Rejoin while previous server is still flushing | New session waits for safe ownership or fails closed; no overlapping writers |
+| Shutdown with multiple players | Shut down a staging server with multiple test players | Flushes run concurrently within shutdown deadline; unfinished leases expire for recovery |
+
+## Evidence to collect
+
+- Before/after values for each of the six fenced DataStores.
+- Lease token (redacted in shared evidence), JobId, expiry, and generation.
+- Logs showing which server was allowed to mutate each profile generation.
+- Checkpoint, summit, aura, memory fragment, and region values before and after rejoin.
+- Confirmation that no stale server mutation changed records after a higher generation was installed.
+
+## Exit criteria
+
+- A single account never has two active writers.
+- Every player-scoped mutation is rejected after lease loss or generation change.
+- A failed/unfinished flush never releases the durable lease early.
+- A new server can recover after lease expiry without losing already committed data.
+- All six stores are fenced before any player-facing service reports ready.
+- No data is silently replaced with defaults after a load failure.
+
+## Static-review caveat
+
+A timeout does not cancel a yielded Roblox task. Safety therefore depends on each durable mutation rechecking the local session state inside its `UpdateAsync` callback and on the stored `SessionGeneration` fence. This plan must verify those assumptions under real staging races; it is not an executed test report.
