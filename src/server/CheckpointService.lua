@@ -260,6 +260,7 @@ end
 function CheckpointService.Flush(player: Player)
 	local userId = player.UserId
 	while saving[userId] do task.wait(0.05) end
+	return true
 end
 
 function CheckpointService.IsReady(player: Player): boolean
