@@ -264,7 +264,7 @@ for checkpointId = 1, 18 do
  local mid = startPoint:Lerp(endPoint, 0.5)
  if zoneIndex == 1 then
   -- Fallen timber: a low, broad balance log beside the safe stepping line.
-  local log = makePart("WhisperingRoot", Vector3.new(28, 5, 5), CFrame.new(mid + side * 25) * CFrame.Angles(0, math.rad(90), math.rad(12)), palette.Forest, Enum.Material.Wood, obstacleFolder, Enum.PartType.Cylinder)
+  local log = makePart("WhisperingRoot", Vector3.new(28, 5, 5), CFrame.new(mid + Vector3.new(0, 4, 0)) * CFrame.Angles(0, math.rad(90), math.rad(12)), palette.Forest, Enum.Material.Wood, obstacleFolder, Enum.PartType.Cylinder)
   log.CanCollide = true
   log:SetAttribute("RotationAxis", "Z")
   log:SetAttribute("RotationDegrees", 90)
