@@ -34,3 +34,7 @@ This is a one-time Roblox Studio Command Bar script that generates the first pla
 - Existing server services must be installed separately in their documented Roblox service locations.
 - Do not publish based on the generated blockout alone. Verify every checkpoint, finish trigger, prompt, Aura zone, mobile collision, performance, and multiplayer behavior in Studio.
 - Rerunning the script replaces the generated folder. Keep custom work outside that folder or it will be deleted on regeneration.
+
+## Test plan
+
+Use the [Studio playtest checklist](../docs/studio-playtest-checklist.md) before treating the generated world or server systems as playable/release-ready.
