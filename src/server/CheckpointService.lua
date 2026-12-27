@@ -211,7 +211,7 @@ local function registerCheckpoint(instance: Instance)
 		touchDebounce[userId] = now
 		task.spawn(function()
 			local saved, persistedId = persistCheckpoint(player, id)
-			if not saved or not persistedId or player.Parent ~= Players then
+			if not saved or not persistedId or player.Parent ~= Players or not Session.IsReady(player) then
 				player:SetAttribute("CheckpointStatus", "Checkpoint save failed. Please retry this checkpoint.")
 				return
 			end
@@ -306,11 +306,14 @@ function CheckpointService.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		local userId = player.UserId
-		playerCheckpoint[userId] = nil
-		playerExpeditionId[userId] = nil
-		playerReady[userId] = nil
-		playerLoadFailed[userId] = nil
-		touchDebounce[userId] = nil
+		task.spawn(function()
+			while Session.IsReady(player) do task.wait(0.05) end
+			playerCheckpoint[userId] = nil
+			playerExpeditionId[userId] = nil
+			playerReady[userId] = nil
+			playerLoadFailed[userId] = nil
+			touchDebounce[userId] = nil
+		end)
 	end)
 end
 
