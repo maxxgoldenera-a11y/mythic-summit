@@ -92,7 +92,11 @@ local function flushAndRelease(player: Player)
  for _, callback in flushers do
   local ok, result = pcall(callback, player)
   if not ok or result == false then
-   warn("MYTHIC SUMMIT: player flush failed; keeping session lease until expiry", player.UserId, result)
+   warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", player.UserId, result)
+   Lease.Abandon(player)
+   ready[player.UserId] = nil
+   failed[player.UserId] = true
+   generations[player.UserId] = nil
    return
   end
  end
