@@ -228,6 +228,10 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	return saved
 end
 
+function AuraService.Flush(player: Player)
+	save(player.UserId)
+end
+
 function AuraService.Init()
 	local folder = ReplicatedStorage:FindFirstChild("AuraRemotes")
 	if not folder then
