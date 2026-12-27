@@ -9,6 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local RegionLeaderboardService = require(script.Parent.RegionLeaderboardService)
+local SummitStoryService = require(script.Parent.SummitStoryService)
 
 local SummitService = {}
 local connected: {[Instance]: boolean} = {}
@@ -44,6 +45,7 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 		RegionLeaderboardService.SetSummits(player.UserId, regionId, total)
 	end
 	player:SetAttribute("LastSummitAt", os.time())
+	SummitStoryService.OnSummitReached(player)
 end
 
 local function register(instance: Instance)
