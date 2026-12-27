@@ -12,7 +12,7 @@
 ## Files
 - `AuraConfig.lua`: 24-item catalog, tier, color, effect style, and progression requirements.
 - `AuraPurchaseService.lua`: server-side Game Pass ownership verification.
-- `AuraEffects.lua`: replicated particle/light presentation. No physics changes.
+- `AuraEffects.lua`: replicated particle/light presentation, Mythic highlight signatures, and adaptive effect budgets. No physics changes.
 - `AuraService.lua`: DataStore persistence, free unlocks, equip validation, adaptive state.
 - `AuraWardrobe.client.lua`: touch-friendly collection UI and purchase prompts.
 - `Config.lua`: Aura DataStore and Game Pass ID slots.
@@ -39,6 +39,6 @@ Create ModuleScripts under ServerScriptService with the exact names matching `sr
 ## Important limits / follow-up work
 - The Aura Sanctuary requires map geometry and spawn/preview staging in Studio; this code supplies the wardrobe and aura presentation foundation, not the physical sanctuary build.
 - The story reward grant is not wired to the current cinematic because the client cinematic has no server-verified completion signal.
-- The wardrobe shows color swatches rather than a live 3D viewport preview. A safe preview stage can be added after the map's Base Camp geometry exists.
-- Server-created effects are visible to everyone. Player Roblox graphics settings and the client's quality selection can affect rendering; a per-player custom Aura quality slider is not yet implemented.
+- The wardrobe includes a private four-second particle preview on the player's own avatar. A polished 3D viewport preview and physical Aura Sanctuary remain Studio/map tasks.
+- Server-created effects are visible to everyone. The wardrobe includes a local Full / Balanced / Performance selector that reduces particle rates and light brightness for that viewer only; the setting is session-only.
 - Static source review is not Roblox Studio runtime validation. Test respawn/rejoin, purchases, multiple simultaneous Auras, mobile UI, and DataStore failures in a private place.
