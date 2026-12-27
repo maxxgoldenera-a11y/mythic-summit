@@ -24,7 +24,7 @@ Config.MythicGamePasses = {
 	GenesisOverlord = 0,
 }
 Config.DonationProducts = {
-	-- [PRODUCT_ID] = confirmed Robux value, e.g. [123456] = 10
+	-- [PRODUCT_ID] = true (server-side allowlist; receipt CurrencySpent is authoritative)
 }
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
 
