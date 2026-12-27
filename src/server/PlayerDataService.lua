@@ -102,6 +102,10 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	loaded[player.UserId] = true
 	player:SetAttribute("ProfileDataUnavailable", false)
 	player:SetAttribute("Summits", profiles[player.UserId].Summits)
+	-- Repair the global ranking if a prior server shut down after committing
+	-- the profile award but before completing its leaderboard side effect.
+	local LeaderboardService = require(script.Parent.LeaderboardService)
+	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
 	return true
 end
 
