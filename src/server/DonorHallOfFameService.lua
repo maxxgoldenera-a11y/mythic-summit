@@ -14,8 +14,8 @@ local Service = {}
 local REFRESH_SECONDS = 90
 local ANIMATION_ID = "rbxassetid://507766666"
 local RANKS = {
-	{Offset = -8, Height = 2.2, Color = Color3.fromRGB(185, 195, 205), Name = "SILVER HORIZON"},
 	{Offset = 0, Height = 3.1, Color = Color3.fromRGB(238, 195, 91), Name = "GOLDEN SUMMIT"},
+	{Offset = -8, Height = 2.2, Color = Color3.fromRGB(185, 195, 205), Name = "SILVER HORIZON"},
 	{Offset = 8, Height = 1.6, Color = Color3.fromRGB(190, 125, 82), Name = "BRONZE TRAIL"},
 }
 
@@ -119,6 +119,25 @@ local function setupBoard(board: BasePart)
 		folder = Instance.new("Folder")
 		folder.Name = "DonorHallOfFameDisplays"
 		folder.Parent = board
+	end
+	local sign = board:FindFirstChild("DonorHallOfFameSign") :: SurfaceGui?
+	if not sign then
+		sign = Instance.new("SurfaceGui")
+		sign.Name = "DonorHallOfFameSign"
+		sign.Face = Enum.NormalId.Front
+		sign.CanvasSize = Vector2.new(900, 220)
+		sign.LightInfluence = 0
+		sign.Parent = board
+		local title = Instance.new("TextLabel")
+		title.Name = "Title"
+		title.Size = UDim2.fromScale(1, 1)
+		title.BackgroundColor3 = Color3.fromRGB(22, 31, 39)
+		title.BorderSizePixel = 0
+		title.Font = Enum.Font.GothamBlack
+		title.Text = "MYTHIC SUMMIT  •  DONOR HALL OF FAME"
+		title.TextColor3 = Color3.fromRGB(238, 219, 166)
+		title.TextScaled = true
+		title.Parent = sign
 	end
 	local base = board.Position - board.CFrame.UpVector * (board.Size.Y / 2 + 5)
 	local states: {[number]: DisplayState} = {}
