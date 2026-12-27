@@ -6,11 +6,13 @@ local DataStoreService = game:GetService("DataStoreService")
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local AuraService = require(script.Parent.AuraService)
 
 type StoryProfile = {
 	Collected: {[string]: boolean},
 	EpilogueCompleted: boolean,
+	SessionGeneration: number,
 }
 
 local Service = {}
@@ -32,7 +34,7 @@ local FRAGMENTS: {[string]: boolean} = {
 local FRAGMENT_COUNT = 6
 
 local function newProfile(): StoryProfile
-	return {Collected = {}, EpilogueCompleted = false}
+	return {Collected = {}, EpilogueCompleted = false, SessionGeneration = 0}
 end
 
 local function sanitize(raw: any): StoryProfile
@@ -46,6 +48,7 @@ local function sanitize(raw: any): StoryProfile
 		end
 	end
 	profile.EpilogueCompleted = raw.EpilogueCompleted == true
+	if typeof(raw.SessionGeneration) == "number" then profile.SessionGeneration = raw.SessionGeneration end
 	return profile
 end
 
@@ -66,17 +69,22 @@ local function publish(player: Player)
 end
 
 local function updateStored(userId: number, transform: StoryMutator): (boolean, StoryProfile?)
+	local player = Players:GetPlayerByUserId(userId)
+	local generation = player and Session.GetGeneration(player)
+	if not generation then return false, nil end
 	local ok, result
 	local lastError
 	for attempt = 1, 3 do
 		ok, result = pcall(function()
 			return store:UpdateAsync(tostring(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local profile = sanitize(raw)
 				transform(profile)
+				profile.SessionGeneration = generation
 				return profile
 			end)
 		end)
-		if ok then return true, sanitize(result) end
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation then return true, sanitize(result) end
 		lastError = result
 		warn("MYTHIC SUMMIT: Memory Fragment save attempt failed", userId, attempt, result)
 		if attempt < 3 then task.wait(2 ^ attempt) end
@@ -86,6 +94,9 @@ local function updateStored(userId: number, transform: StoryMutator): (boolean, 
 end
 
 local function loadPlayer(player: Player)
+	if not Session.WaitForReady(player) then return end
+	local generation = Session.GetGeneration(player)
+	if not generation then return end
 	local ok, raw
 	local lastError
 	for attempt = 1, 3 do
@@ -102,7 +113,7 @@ local function loadPlayer(player: Player)
 		warn("MYTHIC SUMMIT: Memory Fragment profile unavailable", player.UserId, lastError)
 		return
 	end
-	if player.Parent ~= Players then return end
+	if player.Parent ~= Players or typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return end
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
 	player:SetAttribute("MemoryFragmentDataUnavailable", false)
