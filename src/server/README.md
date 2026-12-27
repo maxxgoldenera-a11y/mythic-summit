@@ -17,6 +17,7 @@ Place ModuleScripts and the bootstrap Script in ServerScriptService. The reposit
 - AuraPurchaseService
 - AuraEffects
 - AuraService
+- AuraZoneService
 - Bootstrap.server.lua (Script)
 
 ## Required tags and attributes
@@ -38,6 +39,7 @@ Place ModuleScripts and the bootstrap Script in ServerScriptService. The reposit
 - Premium Game Pass unlocks all eight Premium Auras. Three individual Mythic Game Passes unlock the first three Mythics. Beyond the Summit is a server-only story reward.
 - Free Aura milestones are based on lifetime Summits; exact values are in AuraConfig.
 - The DataStore name is `MythicSummit_AuraProfiles_v1`. Keep it stable after release.
+- For zone adaptation, tag each invisible zone-volume BasePart with `AuraZone` and set `ZoneName` to exactly one of: Base Camp, Whispering Forest, Azure Falls, Forgotten Ridge, Frozen Reverie, Heaven's Edge, Celestial Summit. Set `CanTouch = true`; use anchored, non-collidable volumes. The zone bridge sets the server-owned `CurrentMountainZone` player attribute.
 - `AuraService.GrantAura(player, "beyond_the_summit")` is a server-only reward hook. Do not call it from a client remote. The current story prototype does not yet have a server-verified completion callback.
 
 ## Important limitations
