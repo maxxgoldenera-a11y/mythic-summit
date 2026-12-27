@@ -115,53 +115,66 @@ function Coordinator.RegisterFlush(callback: (Player) -> boolean)
 	table.insert(flushers, callback)
 end
 
+local function clearSessionState(userId: number)
+	ready[userId] = nil
+	failed[userId] = true
+	generations[userId] = nil
+end
+
 local function flushAndRelease(player: Player)
 	local userId = player.UserId
-	-- PlayerRemoving and BindToClose can overlap. Only one path may flush/release.
+	-- PlayerRemoving and BindToClose may overlap. Wait for the first flush,
+	-- but never let a duplicate shutdown path wait beyond the close budget.
 	if flushing[userId] then
-		while flushing[userId] do task.wait(0.05) end
+		local deadline = os.clock() + 20
+		while flushing[userId] and os.clock() < deadline do task.wait(0.05) end
+		if flushing[userId] then
+			warn("MYTHIC SUMMIT: duplicate flush wait reached shutdown deadline", userId)
+		end
 		return
 	end
+
 	flushing[userId] = true
-	local function finishFlush()
-		flushing[userId] = nil
-	end
-	if not ready[userId] or not Lease.IsActive(player) then
-		Lease.Abandon(player)
-		ready[userId] = nil
-		failed[userId] = true
-		generations[userId] = nil
-		finishFlush()
-		return
-	end
-	for _, callback in flushers do
-		local ok, result = pcall(callback, player)
-		if not ok or result ~= true then
-			warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", player.UserId, result)
+	local ok, err = pcall(function()
+		if not ready[userId] or not Lease.IsActive(player) then
 			Lease.Abandon(player)
-			ready[player.UserId] = nil
-			failed[player.UserId] = true
-			generations[player.UserId] = nil
-			finishFlush()
+			clearSessionState(userId)
 			return
 		end
-	end
-	if not Lease.IsActive(player) then
-		Lease.Abandon(player)
+
+		for _, callback in flushers do
+			local callbackOk, result = pcall(callback, player)
+			if not callbackOk or result ~= true then
+				warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", userId, result)
+				Lease.Abandon(player)
+				clearSessionState(userId)
+				return
+			end
+		end
+
+		if not Lease.IsActive(player) then
+			Lease.Abandon(player)
+			clearSessionState(userId)
+			return
+		end
+
+		local released = Lease.Release(player)
+		if not released then
+			warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", userId)
+		end
 		ready[userId] = nil
-		failed[userId] = true
+		failed[userId] = nil
 		generations[userId] = nil
-		finishFlush()
-		return
+	end)
+
+	-- Always clear the in-memory guard, even if a future service callback or
+	-- lease operation unexpectedly throws.
+	flushing[userId] = nil
+	if not ok then
+		warn("MYTHIC SUMMIT: unexpected player flush error; abandoning lease", userId, err)
+		Lease.Abandon(player)
+		clearSessionState(userId)
 	end
-	local released = Lease.Release(player)
-	if not released then
-		warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", player.UserId)
-	end
-	ready[userId] = nil
-	failed[userId] = nil
-	generations[userId] = nil
-	finishFlush()
 end
 
 function Coordinator.Init()
