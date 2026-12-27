@@ -243,7 +243,7 @@ function AuraService.Init()
 	local function bindCharacter(player: Player, character: Model)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if not humanoid or not humanoid:IsA("Humanoid") then return end
-		local lastState = "Idle"
+		local lastState = ""
 		local function update(state: string)
 			local profile = profiles[player.UserId]
 			local definition = profile and profile.Equipped and AuraConfig.Get(profile.Equipped)
