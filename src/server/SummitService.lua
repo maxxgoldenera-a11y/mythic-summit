@@ -44,7 +44,7 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 
 	-- Persist an idempotent award receipt first. If checkpoint reset is interrupted,
 	-- this expedition can retry without granting a second Summit.
-	local success, total, newlyAwarded = PlayerDataService.AwardSummitForExpedition(player, expeditionId)
+	local success, total = PlayerDataService.AwardSummitForExpedition(player, expeditionId)
 	if not success or not total then
 		awardedCharacters[character] = nil
 		return
@@ -54,15 +54,16 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 		return
 	end
 
-	if newlyAwarded then
-		LeaderboardService.SetSummits(player.UserId, total)
-		local regionId = player:GetAttribute("RegionId")
-		if typeof(regionId) == "string" then
-			RegionLeaderboardService.SetSummits(player.UserId, regionId, total)
-		end
-		player:SetAttribute("LastSummitAt", os.time())
-		SummitStoryService.OnSummitReached(player)
+	-- Run post-award effects only after route reset succeeds. If the server
+	-- previously committed the receipt but failed before reset, this retry still
+	-- reaches the same post-reset effects without awarding another Summit.
+	LeaderboardService.SetSummits(player.UserId, total)
+	local regionId = player:GetAttribute("RegionId")
+	if typeof(regionId) == "string" then
+		RegionLeaderboardService.SetSummits(player.UserId, regionId, total)
 	end
+	player:SetAttribute("LastSummitAt", os.time())
+	SummitStoryService.OnSummitReached(player)
 end
 
 local function register(instance: Instance)
