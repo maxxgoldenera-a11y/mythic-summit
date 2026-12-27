@@ -157,8 +157,10 @@ local function invoke(player: Player, action: string, value: any?)
 		changed:FireClient(player, "Updated")
 		return {ok = true, equipped = value}
 	elseif action == "Unequip" then
+		local previousEquipped = profile.Equipped
 		profile.Equipped = nil
 		if not save(player.UserId) then
+			profile.Equipped = previousEquipped
 			return {ok = false, message = "Perubahan gagal disimpan. Coba lagi."}
 		end
 		if player.Character then AuraEffects.Clear(player.Character) end
@@ -176,8 +178,10 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	local definition = AuraConfig.Get(auraId)
 	local profile = profiles[player.UserId]
 	if not definition or not profile or not loaded[player.UserId] then return false end
+	local wasOwned = profile.Owned[auraId] == true
 	profile.Owned[auraId] = true
 	local saved = save(player.UserId)
+	if not saved and not wasOwned then profile.Owned[auraId] = nil end
 	if saved then changed:FireClient(player, "Updated") end
 	return saved
 end
