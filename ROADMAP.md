@@ -13,6 +13,7 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 ## Phase 1 — Mountain route
 - [x] 18 checkpoint IDs, labels, and sequential progression code prepared.
 - [x] Persistent checkpoint DataStore load/save and rejoin restoration code prepared (Studio test pending).
+- [x] Completed summit consumes the saved route and resets the next expedition to Base Camp.
 - [ ] Build Base Camp and six 3D zones in Studio.
 - [ ] Place exactly 18 checkpoint parts tagged Checkpoint with CheckpointId 1–18.
 - [ ] Verify respawn, checkpoint order, persistence, touch controls, and route readability.
