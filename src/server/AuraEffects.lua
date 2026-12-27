@@ -3,6 +3,8 @@
 -- Visuals are cosmetic only and never modify character physics.
 local AuraEffects = {}
 local ACTIVE_FOLDER = "MythicSummitAura"
+local ROOT_ATTACHMENT = "AuraRootAttachment"
+local TORSO_ATTACHMENT = "AuraTorsoAttachment"
 
 local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate: number, size: number, speed: number, lifetime: number): ParticleEmitter
 	local emitter = Instance.new("ParticleEmitter")
@@ -30,9 +32,20 @@ local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate
 	return emitter
 end
 
+local function getAttachments(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	local rootAttachment = root and root:FindFirstChild(ROOT_ATTACHMENT)
+	local torsoAttachment = torso and torso:FindFirstChild(TORSO_ATTACHMENT)
+	return rootAttachment, torsoAttachment
+end
+
 function AuraEffects.Clear(character: Model)
-	local existing = character:FindFirstChild(ACTIVE_FOLDER)
-	if existing then existing:Destroy() end
+	local rootAttachment, torsoAttachment = getAttachments(character)
+	if rootAttachment then rootAttachment:Destroy() end
+	if torsoAttachment then torsoAttachment:Destroy() end
+	local folder = character:FindFirstChild(ACTIVE_FOLDER)
+	if folder then folder:Destroy() end
 end
 
 function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
@@ -45,16 +58,17 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	folder.Name = ACTIVE_FOLDER
 	folder:SetAttribute("AuraId", definition.Id)
 	folder:SetAttribute("Tier", definition.Tier)
+	folder:SetAttribute("AdaptiveState", adaptiveState or "Idle")
 	folder.Parent = character
 
 	local rootAttachment = Instance.new("Attachment")
-	rootAttachment.Name = "AuraRootAttachment"
+	rootAttachment.Name = ROOT_ATTACHMENT
 	rootAttachment.Parent = root
 	makeEmitter(rootAttachment, definition.Color, definition.Accent, definition.Rate, if definition.Tier == "Mythic" then 0.8 else 0.55, 1.2, 1.4)
 
 	if torso and torso:IsA("BasePart") then
 		local torsoAttachment = Instance.new("Attachment")
-		torsoAttachment.Name = "AuraTorsoAttachment"
+		torsoAttachment.Name = TORSO_ATTACHMENT
 		torsoAttachment.Position = Vector3.new(0, 0.2, 0)
 		torsoAttachment.Parent = torso
 		makeEmitter(torsoAttachment, definition.Accent, definition.Color, math.max(2, math.floor(definition.Rate * 0.55)), 0.35, 0.7, 1.1)
@@ -67,8 +81,6 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	light.Range = if definition.Tier == "Mythic" then 9 else 6
 	light.Shadows = false
 	light.Parent = rootAttachment
-
-	folder:SetAttribute("AdaptiveState", adaptiveState or "Idle")
 end
 
 function AuraEffects.SetAdaptiveState(character: Model, state: string, definition)
@@ -76,11 +88,17 @@ function AuraEffects.SetAdaptiveState(character: Model, state: string, definitio
 	if not folder then return end
 	folder:SetAttribute("AdaptiveState", state)
 	local multiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
-	for _, descendant in folder:GetDescendants() do
-		if descendant:IsA("ParticleEmitter") then
-			descendant.Rate = math.max(1, math.floor(definition.Rate * multiplier))
-		elseif descendant:IsA("PointLight") then
-			descendant.Brightness = (if definition.Tier == "Mythic" then 1.1 else 0.55) * (if state == "Landing" then 1.2 else 1)
+	local rootAttachment, torsoAttachment = getAttachments(character)
+	for _, attachment in {rootAttachment, torsoAttachment} do
+		if attachment then
+			for _, descendant in attachment:GetDescendants() do
+				if descendant:IsA("ParticleEmitter") then
+					local baseRate = if attachment.Name == ROOT_ATTACHMENT then definition.Rate else math.max(2, math.floor(definition.Rate * 0.55))
+					descendant.Rate = math.max(1, math.floor(baseRate * multiplier))
+				elseif descendant:IsA("PointLight") then
+					descendant.Brightness = (if definition.Tier == "Mythic" then 1.1 else 0.55) * (if state == "Landing" then 1.2 else 1)
+				end
+			end
 		end
 	end
 end
