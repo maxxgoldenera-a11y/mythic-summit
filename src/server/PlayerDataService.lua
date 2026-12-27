@@ -18,6 +18,7 @@ export type Profile = {
 	CreatedAt: number,
 	UpdatedAt: number,
 	LastAwardedExpeditionId: string?,
+	SessionGeneration: number,
 }
 
 local profiles: {[number]: Profile} = {}
@@ -32,6 +33,7 @@ local function newProfile(): Profile
 		CreatedAt = now,
 		UpdatedAt = now,
 		LastAwardedExpeditionId = nil,
+		SessionGeneration = 0,
 }
 end
 
@@ -52,6 +54,7 @@ local function sanitize(raw: any): Profile
 		profile.UpdatedAt = math.max(0, math.floor(raw.UpdatedAt))
 	end
 	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
+	if typeof(raw.SessionGeneration) == "number" then profile.SessionGeneration = raw.SessionGeneration end
 	return profile
 end
 
@@ -108,6 +111,7 @@ function PlayerDataService.AddSummit(player: Player): (boolean, number?)
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
 			data.Summits += 1
+			data.SessionGeneration = generation
 			data.UpdatedAt = os.time()
 			return data
 		end)
@@ -137,6 +141,7 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 			if data.LastAwardedExpeditionId == expeditionId then return data end
 			data.Summits += 1
 			data.LastAwardedExpeditionId = expeditionId
+			data.SessionGeneration = generation
 			data.UpdatedAt = os.time()
 			awardedNow = true
 			return data
@@ -173,6 +178,7 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
 			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
 			if snapshot.LastAwardedExpeditionId then stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId end
+			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
 		end)
