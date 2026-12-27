@@ -44,7 +44,7 @@ local function fenceStore(store: GlobalDataStore, key: string, generation: numbe
 					return nil
 				end
 				if currentGeneration > generation then return nil end
-				if typeof(payload) ~= "table" then payload = {} end
+				if typeof(payload) ~= "table" then payload = {} else payload = table.clone(payload) end
 				payload.SessionGeneration = generation
 				return payload
 			end)
