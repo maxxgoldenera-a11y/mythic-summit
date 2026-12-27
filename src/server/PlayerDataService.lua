@@ -9,6 +9,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Config = require(script.Parent.Config)
 local Session = require(script.Parent.ProfileSessionCoordinator)
 local profileStore = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local PlayerDataService = {}
 
@@ -102,6 +103,9 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	loaded[player.UserId] = true
 	player:SetAttribute("ProfileDataUnavailable", false)
 	player:SetAttribute("Summits", profiles[player.UserId].Summits)
+	-- Reconcile the derived global ranking from the durable profile on every join.
+	-- This repairs a leaderboard projection missed during a previous server outage.
+	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
 	return true
 end
 
