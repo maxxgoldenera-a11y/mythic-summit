@@ -28,7 +28,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Concurrent join | Join the same account on a second server while first lease is active | Second server fails closed; no profile services load there |
 | Expired lease takeover | In isolated staging, stop first server renewal and wait for expiry | Second server acquires a higher generation and fences all player-scoped stores |
 | Stale write | After takeover, allow a delayed old-generation mutation to resume | Old-generation mutation is rejected; new-generation data remains intact |
-| Lease loss during load | Expire or replace the lease while profile/checkpoint/Aura GetAsync is yielding | Load completion rechecks the active generation and does not publish stale loaded state |
+| Lease loss during load | Expire or replace the lease while profile/checkpoint/Aura/Memory Fragment GetAsync is yielding | Load completion rechecks the active generation and does not publish stale loaded state |
 | Renewal transient failure | Inject transient staging-only renewal errors below the retry limit | Lease remains active if a later retry succeeds |
 | Renewal ownership mismatch | Replace/expire the lease in a controlled staging test | Old session becomes unavailable and stops accepting profile mutations |
 | Checkpoint persistence | Advance through checkpoints, leave, and rejoin | Highest durable checkpoint and expedition ID are restored |
