@@ -64,3 +64,11 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 
 ## Studio validation still required
 This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
+
+
+### Interactive obstacle attributes
+- `MovingObstacle`: set Vector3 `TravelOffset`; optional `TravelTime` (seconds).
+- `RotatingObstacle`: optional string `RotationAxis` (X/Y/Z), numeric `RotationDegrees`, and `RotationTime`.
+- `CollapsingObstacle`: optional numeric `CollapseDelay` and `ResetDelay`; a player touch triggers a warning, temporary collision disable, and restoration.
+
+The server controller clamps timing and angle values to safe ranges. The generator's values are first-pass tuning and must be playtested.
