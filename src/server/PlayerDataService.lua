@@ -115,8 +115,10 @@ end
 
 function PlayerDataService.SavePlayer(player: Player)
 	local userId = player.UserId
+	-- Wait for an in-flight autosave instead of silently skipping the leave/shutdown save.
+	while saving[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile or saving[userId] then return end
+	if not profile then return end
 
 	saving[userId] = true
 	local key = tostring(userId)
