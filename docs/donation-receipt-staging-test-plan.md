@@ -1,0 +1,56 @@
+# Donation Receipt Staging Test Plan
+
+Status: planned; not executed.
+Applies to: `feat/donation-receipt-hardening` / PR #15.
+
+## Safety boundary
+
+- Use a separate, published staging experience/universe and staging-only Developer Product IDs.
+- Never configure production product IDs or test purchases in the live experience while validating this plan.
+- Enable Studio access to API services only for the staging universe and use its own DataStore namespace.
+- Do not fabricate receipts from a client, RemoteEvent, or arbitrary server command. Only Roblox MarketplaceService receipt delivery is authoritative.
+- Keep donations disabled until every required test passes and the product IDs are explicitly configured.
+
+## Preconditions
+
+- Each staging Developer Product ID maps to exactly `true` in `Config.DonationProducts`.
+- `ProcessReceipt` is assigned once by `DonationReceiptService.Init()`.
+- DataStore access is enabled only in the staging universe.
+- A clean test donor account has no prior staging receipt ledger or donor ranking entry.
+- Record the initial `LifetimeDonatedRobux`, the per-user ledger `Total`, and OrderedDataStore donor total.
+
+## Test matrix
+
+| Case | Action | Expected result |
+|---|---|---|
+| Allowlisted product | Purchase a staging donation product | Receipt is recorded once; total increases by actual `CurrencySpent`; donor ranking catches up |
+| Unconfigured product | Deliver a receipt for a product ID absent from the allowlist through Roblox's supported staging setup | `NotProcessedYet`; no total or ranking increase |
+| Invalid allowlist value | Configure a staging product value other than boolean `true` | Product is rejected |
+| Duplicate delivery | Allow Roblox to redeliver an unresolved staging receipt | Same `PurchaseId` is not added twice; callback can complete after ranking projection succeeds |
+| Ranking write interruption | Cause a controlled staging-only ranking write failure after ledger commit | Callback returns `NotProcessedYet`; retry updates ranking from durable ledger total without adding the receipt again |
+| Player not ready | Deliver while profile session is unavailable | `NotProcessedYet`; no receipt is granted |
+| Lease lost during ledger mutation | Force a controlled session-loss race in staging | Old generation cannot mutate a newer ledger generation |
+| Ledger near size ceiling | Exercise a disposable staging ledger near the configured cap | New receipt fails closed; no receipt is silently discarded and no duplicate grant occurs |
+| Concurrent duplicate processing | Exercise Roblox receipt redelivery across two staging servers | Exactly one ledger increment for a given `PurchaseId`; both callbacks converge to the durable result |
+| Rejoin recovery | Leave with an unresolved receipt and rejoin | Roblox redelivery is handled idempotently; no duplicate lifetime total |
+
+## Evidence to collect
+
+- Server output around each receipt attempt, including the receipt ID in staging-only diagnostics if added.
+- Before/after durable ledger total and receipt membership.
+- Before/after OrderedDataStore donor total.
+- Server JobIds and profile session generations for cross-server cases.
+- Confirmation that the donor board reflects the persisted top three after its refresh interval.
+
+## Exit criteria
+
+- Every test above passes in staging.
+- No client-controlled path can grant donation credit.
+- A duplicate receipt never increases the ledger total twice.
+- A ranking projection failure never causes a second ledger increment.
+- Product IDs remain unset in production configuration until the owner intentionally configures them.
+- Review the receipt ledger capacity strategy before launch: the current single-key ledger deliberately fails closed at its safety ceiling and is not an unlimited-retention design.
+
+## Important limitation
+
+This plan is not proof of correctness until it is executed in the staging experience. Do not mark PR #15 production-ready based on static review alone.
