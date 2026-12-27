@@ -67,7 +67,10 @@ function PlayerDataService.GetProfile(player: Player): Profile?
 end
 
 function PlayerDataService.LoadPlayer(player: Player): boolean
-	if not Session.WaitForReady(player) then return false end
+	if not Session.WaitForReady(player) then
+		player:SetAttribute("ProfileDataUnavailable", true)
+		return false
+	end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
 	local key = tostring(player.UserId)
