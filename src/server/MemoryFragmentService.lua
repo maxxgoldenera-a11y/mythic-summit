@@ -106,6 +106,26 @@ local function loadPlayer(player: Player)
 	loaded[player.UserId] = true
 	player:SetAttribute("MemoryFragmentDataUnavailable", false)
 	publish(player)
+
+	-- If the epilogue was completed previously but the Aura save was interrupted,
+	-- restore the story reward once AuraService has finished loading this player.
+	if profiles[player.UserId].EpilogueCompleted then
+		task.spawn(function()
+			for _ = 1, 30 do
+				if player.Parent ~= Players then return end
+				local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
+				if auraDataUnavailable == false then
+					if AuraService.GrantAura(player, "beyond_the_summit") then
+						player:SetAttribute("BeyondTheSummitUnlocked", true)
+					end
+					return
+				elseif auraDataUnavailable == true then
+					return
+				end
+				task.wait(1)
+			end
+		end)
+	end
 end
 
 local function isNearPrompt(player: Player, part: BasePart, prompt: ProximityPrompt): boolean
