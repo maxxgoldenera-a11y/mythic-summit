@@ -55,7 +55,7 @@ The Mythic tier now has lightweight, server-created Beam geometry in addition to
 
 These signatures are cosmetic, attached to the Aura root attachment, and removed with the Aura. They do not alter character physics or collision. The geometry is intentionally low-segment (eight segments per ring) to limit replicated instances on mobile. This is a first implementation pass, not a final art pass; proportions, readability, and performance still require Studio testing on Android and multiplayer.
 
-The client quality selector now reads the replicated Aura state from the character model. The Aura profile loader retries transient DataStore read failures three times and leaves the profile unavailable if all attempts fail; it does not silently initialize a blank profile after a failed read.
+The client quality selector now reads the replicated Aura state from the character model. The Aura profile loader retries transient DataStore read failures three times and leaves the profile unavailable if all attempts fail; it does not silently initialize a blank profile after a failed read. Aura profile writes also retry transient UpdateAsync failures up to three times before reporting failure.
 
 ## Story reward safety
 
