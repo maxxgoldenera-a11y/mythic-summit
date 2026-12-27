@@ -4,24 +4,17 @@
 A challenging mountain-climbing obby with cinematic atmosphere, clear obstacle language, and reliable checkpoints. Players spawn directly into the world; UI stays minimal and the mountain remains the focus.
 
 ## Visual direction
-Dreamy Cinematic: misty distance, soft dawn/late-afternoon light, natural rock and forest silhouettes, restrained magical details. Keep the play surface readable; effects must not hide edges or landing targets.
+Dreamy Cinematic: misty distance, soft dawn/late-afternoon light, natural rock and forest silhouettes, restrained magical details. Keep play surfaces readable; effects must not hide edges or landing targets.
 
-### Palette
-| Role | Color |
-|---|---|
-| Misty Sky | #A9C8C8 |
-| Soft Sage | #B9D9D0 |
-| Glacier Blue | #7EACB8 |
-| Golden Dawn | #E8C99D |
-| Mountain Slate | #536B78 |
+## Zones and checkpoints
+1. **Whispering Forest (1–3)** — forest trail, fallen timber, river stones.
+2. **Azure Falls (4–6)** — waterfall, wet rocks, hanging bridge, moving platforms.
+3. **Forgotten Ridge (7–9)** — ruins, pillar jumps, collapsing platforms.
+4. **Frozen Reverie (10–12)** — ice cave, controlled slippery sections, timed platforms.
+5. **Heaven's Edge (13–16)** — exposed ridge, precision sequences, moving ledges; hardest zone.
+6. **Celestial Summit (17–18)** — floating stone accents, Eternal Echo, final ascent.
 
-## Zones
-1. **Whispering Forest** — forest trail, fallen timber, river stones.
-2. **Azure Falls** — waterfall, wet rocks, hanging bridge, moving platforms.
-3. **Forgotten Ridge** — ruins, pillar jumps, collapsing platforms.
-4. **Frozen Reverie** — ice cave, slippery sections, timed platforms.
-5. **Heaven's Edge** — exposed ridge, precision sequences, moving ledges.
-6. **Celestial Summit** — floating stone accents and final ascent.
+Base Camp is the spawn and is not counted as a checkpoint. The first-clear duration target is 45–60 minutes and must be measured in playtests.
 
 ## Difficulty contract
 Extreme means demanding execution, not arbitrary punishment:
@@ -29,10 +22,15 @@ Extreme means demanding execution, not arbitrary punishment:
 - Use consistent collision and timing.
 - Preserve camera clearance and touch-control reach.
 - Avoid invisible hazards and random unavoidable failures.
-- Checkpoints provide fast recovery.
+- Place checkpoints sequentially after meaningful sections.
+- Make failure recovery reasonable; Heaven's Edge must not require replaying several cleared sections.
 
-## Game modes
-Solo and multiplayer share the same route. Summit cinematics are local to the player who completes the climb; other players continue normally. The sequence is skippable.
+## Story modes
+- **Solo — The Last Light:** reflective adventure, mystery, and self-discovery.
+- **Duo — Two Souls, One Horizon:** warm romantic-dreamy story for two consenting players; friends or partners may choose it.
+- Both stories connect to the shared Eternal Echo lore.
+- Duo is opt-in and requires both players to accept. Other players continue normally.
+- Both stories are skippable and local to participants.
 
 ## Summit moment
-Reveal panorama, short camera transition, optional music, “SUMMIT REACHED”, completion time, and badge. Do not interrupt players with purchase prompts during the sequence.
+After server-confirmed route completion, present a story choice. Reveal the panorama, play the selected cinematic, then show completion time and summit statistics. The Summit Memory Billboard is a separate moderated social feature. Do not interrupt players with purchase prompts during the sequence.
