@@ -1,59 +1,60 @@
 # Roadmap & Delivery Status
 
-Status legend: **Code prepared** means committed to GitHub but not engine-tested. **Studio required** means it must be assembled or verified in Roblox Studio / Creator Dashboard.
+Status: **development kit only**. "Code prepared" means committed, not Roblox-engine tested. "Studio required" means map assembly, asset setup, or live validation remains.
 
-## Phase 1 — Vertical slice
-- [ ] Base Camp — Studio required
-- [ ] Forest Trail — Studio required
-- [ ] Fallen Timber — Studio required
-- [ ] River Crossing — Studio required
-- [ ] Cliffside Path — Studio required
-- [x] Checkpoint service scaffold — code prepared; session-only
-- [ ] Build and touch-control playtest — Studio required
+## Locked experience target
+- Six zones; Dreamy Cinematic visual direction; Extreme but fair difficulty.
+- Base Camp plus 18 sequential checkpoint milestones.
+- First-clear target: approximately 45–60 minutes; design target, not measured.
+- Solo story: The Last Light. Duo story: Two Souls, One Horizon. Both connect to Eternal Echo.
+- Summit Memory Billboard for moderated player memories.
+- Android, PC, and console; low-end mobile performance is a release requirement.
 
-## Phase 2 — Core progression
-- [x] Persistent player profile and summit statistics — code prepared
-- [x] Server-side summit award pipeline — code prepared; touch trigger only, anti-cheat incomplete
-- [x] Session checkpoint tracking and respawn — code prepared; requires Studio integration and testing
-- [ ] Cross-server profile session locking — required before public launch
-- [ ] Summit badge — requires badge ID and Studio/Creator Dashboard setup
-- [ ] Skippable local summit cinematic — client implementation and Studio testing required
+## Phase 1 — Mountain route
+- [x] 18 checkpoint IDs, labels, ordered progression, session respawn code prepared.
+- [ ] Build Base Camp and six 3D zones in Studio.
+- [ ] Place exactly 18 checkpoint parts tagged Checkpoint with CheckpointId 1–18.
+- [ ] Verify respawn, checkpoint order, touch controls, and route readability.
+- [ ] Tune obstacles using real playtests.
 
-## Phase 3 — Global rankings
-- [x] Top Summits OrderedDataStore — code prepared
-- [x] Physical Top Summits board generator — code prepared
-- [ ] Top Speedrun — intentionally deferred until route validation and timing rules are implemented
-- [ ] DataStore failure/retry and multiplayer load testing — Studio required
+## Phase 2 — Progression and summit
+- [x] Player profile and summit award starter.
+- [x] Global Top Summits and physical board starter.
+- [ ] Cross-server profile session locking before public launch.
+- [ ] Route-completion validation and anti-teleport checks before competitive ranking.
+- [ ] Summit badge and measured best-time pipeline.
 
-## Phase 4 — Voluntary regional rankings
-- [x] Curated region IDs: Indonesia, Jawa Barat, Bandung, DKI Jakarta, Jawa Timur, Surabaya, Global
-- [x] Voluntary region persistence and server-side allowlist validation
-- [x] Region-change cooldown (30 days)
-- [x] Regional summit OrderedDataStore indexes
-- [ ] Region selection UI and regional physical boards — client/Studio integration required
-- [ ] Verify public-region disclosure and hidden/global-only UX — Studio required
+## Phase 3 — Summit story
+- [x] Server-controlled Solo/Duo story selection scaffold.
+- [x] Duo invitation requires acceptance from both players.
+- [x] Local camera, subtitle, skip, and atmosphere prototype.
+- [ ] Final camera staging, avatar blocking, scene props, music, Eternal Echo crystal in Studio.
+- [ ] Test camera cleanup on respawn, disconnect, and mobile skip.
+- [ ] Integrate moderated Summit Memory Billboard and reporting.
 
-## Phase 5 — Cosmetic monetization
-- [x] Server-side Game Pass ownership verification scaffold
-- [x] VIP / Radio / Aura pass configuration slots
-- [ ] Configure real Game Pass IDs in Creator Dashboard
-- [ ] VIP nameplate/lounge behavior — requires UI/world integration
-- [ ] Radio UI and curated audio assets — requires approved asset IDs and client UI
-- [ ] Aura selection/effects — requires client/world integration and mobile profiling
+## Phase 4 — Regional rankings
+- [x] Voluntary broad region IDs and server allowlist scaffold.
+- [x] Region-change cooldown and regional summit index scaffold.
+- [ ] Region selection UI, privacy disclosure, hide-region option, and physical boards.
+- [ ] Test cross-server ranking consistency.
 
-## Phase 6 — Social and donations
-- [x] Developer Product receipt handler scaffold
-- [x] Per-user receipt idempotency ledger and donor totals
-- [ ] Configure Developer Product IDs and values in Creator Dashboard
-- [ ] Weekly donor ranking (lifetime total foundation exists; weekly ledger not yet implemented)
-- [ ] Anonymous donor display preference and donor board UI
-- [ ] Base Camp purchase/donation kiosks — Studio required
+## Phase 5 — Cosmetic passes
+- [x] Server ownership verification scaffold and VIP/Radio/Aura config slots.
+- [ ] Configure actual Game Pass IDs in Creator Dashboard.
+- [ ] Implement VIP nameplate/lounge, curated Radio UI/audio, Aura selection.
+- [ ] Profile Android performance and entitlement refresh.
+
+## Phase 6 — Donations and community
+- [x] Developer Product receipt/idempotency starter and lifetime donor total.
+- [ ] Configure real product IDs and confirmed Robux values.
+- [ ] Weekly donor ranking, anonymous display, donor board, and kiosks.
+- [ ] Add rate limits, moderation, and privacy UX for public content.
 
 ## Release gate
-The repository is a development kit, not a published playable experience. None of the Luau modules are confirmed engine-tested. Before public launch:
-1. Install all modules under ServerScriptService and run the Bootstrap script.
-2. Enable API Services only in a private test place first.
-3. Configure pass/product/badge IDs; keep server config authoritative.
-4. Build the six zones and tagged checkpoint/summit/board parts.
-5. Test solo, multiple clients, mobile touch, respawn, DataStore outages, purchase retries, and exploit attempts.
-6. Add profile session locking and stronger route/movement validation before competitive rankings.
+No code here is confirmed Roblox Studio engine-tested. Before public launch:
+1. Assemble the map and tagged parts in a private test experience.
+2. Install server modules and client LocalScript in documented locations.
+3. Enable API Services only in private test; configure pass/product/badge IDs.
+4. Test solo, two-client Duo, all 18 checkpoints, respawns, DataStore failures, purchases, and mobile controls.
+5. Implement session locking, route validation, content moderation, and recovery handling.
+6. Profile low-end Android and target PC before publishing.
