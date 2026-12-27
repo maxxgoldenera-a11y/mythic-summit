@@ -10,6 +10,7 @@ Config.DataStores = {
 	DonorTotals = "MythicSummit_DonorTotals_v1",
 	AuraProfiles = "MythicSummit_AuraProfiles_v1",
 	MemoryFragments = "MythicSummit_MemoryFragments_v1",
+	Checkpoints = "MythicSummit_Checkpoints_v1",
 	ProfileSessions = "MythicSummit_ProfileSessions_v1",
 }
 Config.AutosaveIntervalSeconds = 120
