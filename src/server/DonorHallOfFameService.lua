@@ -98,7 +98,6 @@ local function createAvatar(board: BasePart, folder: Folder, rank: number, userI
 		end
 	end
 	root.Anchored = true
-	local definition = RANKS[rank]
 	local podium = folder:FindFirstChild("Podium" .. tostring(rank)) :: BasePart?
 	if podium then
 		local standPosition = podium.Position + Vector3.new(0, podium.Size.Y / 2 + 3, 0)
