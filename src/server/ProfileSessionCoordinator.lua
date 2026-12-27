@@ -49,7 +49,9 @@ local function preparePlayer(player: Player)
  player:SetAttribute("ProfileSessionUnavailable", false)
  local acquired, generation = Lease.Acquire(player)
  if not acquired or not generation then
-  failPreparation(player, userId, "lease acquired but player left or lease expired during setup")
+  failed[userId] = true
+  player:SetAttribute("ProfileSessionUnavailable", true)
+  warn("MYTHIC SUMMIT: profile session lease could not be acquired", userId)
    return
   end
   for index, store in stores do
@@ -90,7 +92,7 @@ local function flushAndRelease(player: Player)
  for _, callback in flushers do
   local ok, result = pcall(callback, player)
   if not ok or result == false then
-   warn("MYTHIC SUMMIT: player flush failed; keeping session lease until expiry", player.UserId, err)
+   warn("MYTHIC SUMMIT: player flush failed; keeping session lease until expiry", player.UserId, result)
    return
   end
  end
