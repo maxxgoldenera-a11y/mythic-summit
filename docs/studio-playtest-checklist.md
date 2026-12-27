@@ -14,7 +14,7 @@ Run this only after the server modules and the generated greybox have both been 
 
 ## Session and DataStore checks
 Use a separate test universe/place and test accounts. Never use real player progress as a test fixture.
-- First join creates session lease and fences all four player stores.
+- First join creates session lease and fences all six player-scoped stores.
 - Second server cannot acquire the same player's active lease.
 - Leaving flushes each service before releasing the lease.
 - Rejoining after clean leave acquires a higher generation.
