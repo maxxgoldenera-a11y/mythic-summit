@@ -7,6 +7,7 @@ local Coordinator = {}
 local ready: {[number]: boolean} = {}
 local failed: {[number]: boolean} = {}
 local generations: {[number]: number} = {}
+local flushers: {((Player) -> ())} = {}
 local stores = {
  DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles),
  DataStoreService:GetDataStore(Config.DataStores.Checkpoints),
@@ -78,16 +79,39 @@ function Coordinator.WaitForReady(player: Player): boolean
  while player.Parent == Players and not ready[player.UserId] and not failed[player.UserId] do task.wait(0.1) end
  return player.Parent == Players and Coordinator.IsReady(player)
 end
+function Coordinator.RegisterFlush(callback: (Player) -> ())
+ table.insert(flushers, callback)
+end
+
+local function flushAndRelease(player: Player)
+ for _, callback in flushers do
+  local ok, err = pcall(callback, player)
+  if not ok then
+   warn("MYTHIC SUMMIT: player flush failed; keeping session lease until expiry", player.UserId, err)
+   return
+  end
+ end
+ local released = Lease.Release(player)
+ if not released then
+  warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", player.UserId)
+ end
+ local userId = player.UserId
+ ready[userId] = nil
+ failed[userId] = nil
+ generations[userId] = nil
+end
+
 function Coordinator.Init()
  local function setup(player: Player) task.spawn(preparePlayer, player) end
  Players.PlayerAdded:Connect(setup)
  for _, player in Players:GetPlayers() do setup(player) end
  Players.PlayerRemoving:Connect(function(player)
-  local userId = player.UserId
-  ready[userId] = nil
-  failed[userId] = nil
-  generations[userId] = nil
-  -- Release is deferred until coordinated service flush exists; expiry is the safe fallback.
+  task.spawn(flushAndRelease, player)
+ end)
+ game:BindToClose(function()
+  for _, player in Players:GetPlayers() do
+   flushAndRelease(player)
+  end
  end)
  task.spawn(function()
   while true do
