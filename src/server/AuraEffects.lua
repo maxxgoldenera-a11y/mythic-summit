@@ -125,7 +125,8 @@ function AuraEffects.SetAdaptiveState(character: Model, state: string, definitio
 		if attachment then
 			for _, descendant in attachment:GetDescendants() do
 				if descendant:IsA("ParticleEmitter") then
-					local baseRate = if attachment.Name == ROOT_ATTACHMENT then definition.Rate else math.max(2, math.floor(definition.Rate * 0.55))
+					local configuredRate = descendant:GetAttribute("BaseRate")
+					local baseRate = if typeof(configuredRate) == "number" then configuredRate else if attachment.Name == ROOT_ATTACHMENT then definition.Rate else math.max(2, math.floor(definition.Rate * 0.55))
 					descendant.Rate = math.max(1, math.floor(baseRate * multiplier))
 				elseif descendant:IsA("PointLight") then
 					descendant.Brightness = (if definition.Tier == "Mythic" then 1.1 else 0.55) * (if state == "Landing" then 1.2 else 1)
