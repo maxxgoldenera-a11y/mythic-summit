@@ -164,7 +164,7 @@ spawn.Color = palette.Gold
 spawn.Material = Enum.Material.Neon
 spawn.Parent = world
 makeSign("BaseCampSign", "MYTHIC SUMMIT\nBEYOND THE SUMMIT", CFrame.new(base + Vector3.new(0, 12, -36)), signs)
-local donorBoard = makeSign("DonorHallOfFameBoard", "DONOR HALL OF FAME\\nTOP 3 SUPPORTERS", CFrame.new(base + Vector3.new(0, 12, 44)), signs)
+local donorBoard = makeSign("DonorHallOfFameBoard", "DONOR HALL OF FAME\nTOP 3 SUPPORTERS", CFrame.new(base + Vector3.new(0, 12, 44)), signs)
 CollectionService:AddTag(donorBoard, "DonorHallOfFame")
 makePart("CampfireStone", Vector3.new(12, 2, 12), CFrame.new(base + Vector3.new(30, 1, 12)), palette.Stone, Enum.Material.Rock, decor, Enum.PartType.Cylinder)
 local fire = makePart("CampfireGlow", Vector3.new(4, 4, 4), CFrame.new(base + Vector3.new(30, 4, 12)), palette.Gold, Enum.Material.Neon, decor, Enum.PartType.Ball)
@@ -263,7 +263,7 @@ for checkpointId = 1, 18 do
 
  local mid = startPoint:Lerp(endPoint, 0.5)
  if zoneIndex == 1 then
-  -- Fallen timber: a low, broad balance log beside the safe stepping line.
+  -- Fallen timber: a broad rotating balance log across the route.
   local log = makePart("WhisperingRoot", Vector3.new(28, 5, 5), CFrame.new(mid + Vector3.new(0, 4, 0)) * CFrame.Angles(0, math.rad(90), math.rad(12)), palette.Forest, Enum.Material.Wood, obstacleFolder, Enum.PartType.Cylinder)
   log.CanCollide = true
   log:SetAttribute("RotationAxis", "Z")
