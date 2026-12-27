@@ -228,8 +228,9 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	return saved
 end
 
-function AuraService.Flush(player: Player)
-	save(player.UserId)
+function AuraService.Flush(player: Player): boolean
+	if not profiles[player.UserId] then return true end
+	return save(player.UserId)
 end
 
 function AuraService.Init()
