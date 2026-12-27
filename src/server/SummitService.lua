@@ -36,19 +36,33 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 	if (root.Position - finishPart.Position).Magnitude > maxDistance then return end
 
 	awardedCharacters[character] = true
-	local success, total = PlayerDataService.AddSummit(player)
-	if not success or not total then
+	local expeditionId = CheckpointService.GetExpeditionId(player)
+	if not expeditionId then
 		awardedCharacters[character] = nil
 		return
 	end
 
-	LeaderboardService.SetSummits(player.UserId, total)
-	local regionId = player:GetAttribute("RegionId")
-	if typeof(regionId) == "string" then
-		RegionLeaderboardService.SetSummits(player.UserId, regionId, total)
+	-- Persist an idempotent award receipt first. If checkpoint reset is interrupted,
+	-- this expedition can retry without granting a second Summit.
+	local success, total, newlyAwarded = PlayerDataService.AwardSummitForExpedition(player, expeditionId)
+	if not success or not total then
+		awardedCharacters[character] = nil
+		return
 	end
-	player:SetAttribute("LastSummitAt", os.time())
-	SummitStoryService.OnSummitReached(player)
+	if not CheckpointService.ResetAfterSummit(player, expeditionId) then
+		awardedCharacters[character] = nil
+		return
+	end
+
+	if newlyAwarded then
+		LeaderboardService.SetSummits(player.UserId, total)
+		local regionId = player:GetAttribute("RegionId")
+		if typeof(regionId) == "string" then
+			RegionLeaderboardService.SetSummits(player.UserId, regionId, total)
+		end
+		player:SetAttribute("LastSummitAt", os.time())
+		SummitStoryService.OnSummitReached(player)
+	end
 end
 
 local function register(instance: Instance)
