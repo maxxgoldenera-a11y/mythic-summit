@@ -60,3 +60,15 @@ The client quality selector now reads the replicated Aura state from the charact
 ## Story reward safety
 
 The generic Solo/Duo summit cinematic is not the secret Lonely Soul epilogue. Do not grant Beyond the Summit merely because a player completes that generic cinematic. The reward must be connected only after the optional secret epilogue has a server-verifiable completion condition (for example, server-recorded Memory Fragment progression plus a server-issued epilogue session). Until that system exists, the reward remains intentionally ungranted by the current cinematic prototype.
+
+## Secret epilogue reward integration
+
+The optional story reward now has a server-authoritative progression service:
+- MemoryFragmentService.lua persists six unique Memory Fragments per player.
+- Each fragment trigger must be a tagged BasePart (MemoryFragment) with a ProximityPrompt and a FragmentId attribute.
+- Supported FragmentId values: whispering_forest, azure_falls, forgotten_ridge, frozen_reverie, heavens_edge, and celestial_summit.
+- After all six fragments are collected, a separate epilogue completion trigger tagged LonelySoulEpilogue becomes eligible. It must also be a BasePart with a ProximityPrompt.
+- Only the server handles prompt completion, checks the persisted six-fragment requirement, and calls AuraService.GrantAura(player, "beyond_the_summit"). There is no client-callable reward remote.
+- Story progress and Aura ownership use separate DataStores. If the epilogue completion is saved but the Aura save is temporarily unavailable, the service retries during the session and repairs the reward on a later join.
+
+Studio setup is still required: place six fragment objects in their intended zones, add their prompts and exact attributes, then place the epilogue completion prompt at the end of the optional Lonely Soul epilogue and tag it LonelySoulEpilogue. Do not place that completion trigger at the generic summit cinematic.
