@@ -13,12 +13,9 @@ Config.DataStores = {
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30
 -- Replace zero values with IDs created in the Roblox Creator Dashboard.
-Config.GamePasses = { VIP = 0, Radio = 0, Aura = 0 }
+Config.GamePasses = { VIP = 0, Aura = 0 }
 Config.DonationProducts = {
 	-- [PRODUCT_ID] = confirmed Robux value, e.g. [123456] = 10
-}
-Config.RadioSoundIds = {
-	-- Add only audio assets permitted for this experience.
 }
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
 
