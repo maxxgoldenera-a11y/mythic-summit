@@ -69,9 +69,28 @@ function RegionService.Init()
 		end
 		local generation = Session.GetGeneration(player)
 		if not generation then return end
-		local ok, data = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
-		if not ok or typeof(data) ~= "table" or data.SessionGeneration ~= generation then
+
+		local data = nil
+		local loadedSuccessfully = false
+		local lastError = nil
+		for attempt = 1, 3 do
+			local ok, result = pcall(function()
+				return store:GetAsync(tostring(player.UserId))
+			end)
+			if ok then
+				data = result
+				loadedSuccessfully = true
+				break
+			end
+			lastError = result
+			warn("MYTHIC SUMMIT: region preference load attempt failed", player.UserId, attempt, result)
+			if attempt < 3 then task.wait(2 ^ attempt) end
+		end
+
+		if player.Parent ~= Players or not Session.IsReady(player) then return end
+		if not loadedSuccessfully or typeof(data) ~= "table" or data.SessionGeneration ~= generation then
 			player:SetAttribute("RegionDataUnavailable", true)
+			if lastError then warn("MYTHIC SUMMIT: region preference unavailable after retries", player.UserId, lastError) end
 			return
 		end
 		player:SetAttribute("RegionDataUnavailable", false)
