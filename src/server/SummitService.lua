@@ -36,6 +36,12 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 	if (root.Position - finishPart.Position).Magnitude > maxDistance then return end
 
 	awardedCharacters[character] = true
+	-- Consume the completed route before granting the summit. This prevents
+	-- rejoining at checkpoint 18 and repeatedly farming summit awards.
+	if not CheckpointService.ResetAfterSummit(player) then
+		awardedCharacters[character] = nil
+		return
+	end
 	local success, total = PlayerDataService.AddSummit(player)
 	if not success or not total then
 		awardedCharacters[character] = nil
