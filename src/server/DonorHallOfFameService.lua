@@ -24,7 +24,9 @@ type DisplayState = {UserId: number, Model: Model, Amount: number}
 local activeBoards: {[Instance]: boolean} = {}
 local boardThreads: {[Instance]: thread} = {}
 local nameCache: {[number]: string} = {}
-local nameResolving: {[number]: boolean} = {}
+local nameWaiters: {[number]: {TextLabel}} = {}
+local nameQueue: {number} = {}
+local nameWorkerRunning = false
 
 local function resolveName(userId: number, label: TextLabel)
 	if nameCache[userId] then
@@ -32,16 +34,28 @@ local function resolveName(userId: number, label: TextLabel)
 		return
 	end
 	label.Text = "Player " .. tostring(userId)
-	if nameResolving[userId] then return end
-	nameResolving[userId] = true
+	if not nameWaiters[userId] then
+		nameWaiters[userId] = {}
+		table.insert(nameQueue, userId)
+	end
+	table.insert(nameWaiters[userId], label)
+	if nameWorkerRunning then return end
+	nameWorkerRunning = true
 	task.spawn(function()
-		local ok, result = pcall(function()
-			return Players:GetNameFromUserIdAsync(userId)
-		end)
-		local name = if ok and typeof(result) == "string" then result else ("Player " .. tostring(userId))
-		nameCache[userId] = name
-		nameResolving[userId] = nil
-		if label.Parent then label.Text = name end
+		while #nameQueue > 0 do
+			local nextUserId = table.remove(nameQueue, 1)
+			local ok, result = pcall(function()
+				return Players:GetNameFromUserIdAsync(nextUserId)
+			end)
+			local resolvedName = if ok and typeof(result) == "string" then result else ("Player " .. tostring(nextUserId))
+			if ok and typeof(result) == "string" then nameCache[nextUserId] = result end
+			for _, waitingLabel in nameWaiters[nextUserId] or {} do
+				if waitingLabel.Parent then waitingLabel.Text = resolvedName end
+			end
+			nameWaiters[nextUserId] = nil
+			task.wait(0.1)
+		end
+		nameWorkerRunning = false
 	end)
 end
 
@@ -150,6 +164,7 @@ local function setupBoard(board: BasePart)
 	sign.Face = Enum.NormalId.Front
 	sign.CanvasSize = Vector2.new(1600, 900)
 	sign.LightInfluence = 0
+	sign.Active = true
 	sign.PixelsPerStud = 55
 	sign.Parent = board
 
