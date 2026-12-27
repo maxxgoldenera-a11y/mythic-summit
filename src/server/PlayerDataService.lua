@@ -1,7 +1,7 @@
 --!strict
 -- Persistent player profile service.
--- Summit increments are atomic via UpdateAsync. This starter does not implement
--- cross-server session locking; add that before a large public launch.
+-- Profile mutations are fenced by the shared cross-server session coordinator.
+-- Summit awards use an idempotent receipt keyed to the active expedition.
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
