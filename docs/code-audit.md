@@ -3,14 +3,15 @@
 Audit scope: repository Luau modules and current route/story design. This is a static source review only; Roblox Studio execution, physics, DataStore behavior, and multiplayer behavior have not been tested.
 
 ## Corrections committed in this audit
-- CheckpointService now defines 18 unique checkpoint IDs and descriptive labels across six zones.
+- CheckpointService defines 18 unique checkpoint IDs and descriptive labels across six zones.
 - Checkpoints must be touched in sequence; later IDs cannot be used to skip route sections.
 - Checkpoint respawn is session-only and handles players already present when the service initializes.
-- SummitService now requires checkpoint 18 before awarding a summit.
+- SummitService requires checkpoint 18 before awarding a summit.
 - Summit story no longer launches Solo automatically. The server presents a story choice after a successful summit award.
-- Solo start is server-validated; Duo requires a nearby player, an invitation, acceptance, and both players remaining near the summit.
+- Solo story now requires a recent server-recorded summit award, not merely proximity to the summit finish.
+- Duo invitations now require both players to have a recent server-recorded summit award, be present at the summit, and accept the invitation. The award eligibility is consumed when a story starts.
 - Client finish detection uses CollectionService tags rather than scanning every Workspace descendant every second.
-- README, game design, map layout, obstacle rules, story guide, and roadmap now agree on the 18-checkpoint / six-zone target.
+- README, game design, map layout, obstacle rules, story guide, and roadmap agree on the 18-checkpoint / six-zone target.
 
 ## Remaining blockers before public release
 1. **Profile session locking:** PlayerDataService can still be loaded by two concurrent servers for one user. Add a lease/lock strategy and safe release before public launch.
@@ -34,4 +35,4 @@ Audit scope: repository Luau modules and current route/story design. This is a s
 - Android touch, low graphics, camera clearance, UI scale, and memory/performance profiling.
 
 ## Status
-The repository is still a development kit, not a finished or published experience. The code changes in this audit are committed, but the remaining blockers above must be resolved and all systems must pass Studio tests before public release.
+The repository remains a development kit, not a finished or published experience. The recent summit-story eligibility correction is committed as source code, but it still requires Roblox Studio engine testing. All remaining blockers above must be resolved and the release test matrix must pass before public launch.
