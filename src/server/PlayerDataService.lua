@@ -1,0 +1,161 @@
+--!strict
+-- Persistent player profile service.
+-- Summit increments are atomic via UpdateAsync. This starter does not implement
+-- cross-server session locking; add that before a large public launch.
+
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+
+local Config = require(script.Parent.Config)
+local profileStore = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)
+
+local PlayerDataService = {}
+
+export type Profile = {
+	Summits: number,
+	BestTimeMs: number,
+	CreatedAt: number,
+	UpdatedAt: number,
+}
+
+local profiles: {[number]: Profile} = {}
+local loaded: {[number]: boolean} = {}
+local saving: {[number]: boolean} = {}
+
+local function newProfile(): Profile
+	local now = os.time()
+	return {
+		Summits = 0,
+		BestTimeMs = 0,
+		CreatedAt = now,
+		UpdatedAt = now,
+	}
+end
+
+local function sanitize(raw: any): Profile
+	local profile = newProfile()
+	if typeof(raw) ~= "table" then return profile end
+
+	if typeof(raw.Summits) == "number" then
+		profile.Summits = math.max(0, math.floor(raw.Summits))
+	end
+	if typeof(raw.BestTimeMs) == "number" then
+		profile.BestTimeMs = math.max(0, math.floor(raw.BestTimeMs))
+	end
+	if typeof(raw.CreatedAt) == "number" then
+		profile.CreatedAt = math.max(0, math.floor(raw.CreatedAt))
+	end
+	if typeof(raw.UpdatedAt) == "number" then
+		profile.UpdatedAt = math.max(0, math.floor(raw.UpdatedAt))
+	end
+	return profile
+end
+
+function PlayerDataService.IsLoaded(player: Player): boolean
+	return loaded[player.UserId] == true
+end
+
+function PlayerDataService.GetProfile(player: Player): Profile?
+	return profiles[player.UserId]
+end
+
+function PlayerDataService.LoadPlayer(player: Player): boolean
+	local key = tostring(player.UserId)
+	local success, result = pcall(function()
+		return profileStore:GetAsync(key)
+	end)
+
+	if not success then
+		warn("MYTHIC SUMMIT: profile load failed for", player.UserId, result)
+		return false
+	end
+
+	if player.Parent ~= Players then return false end
+	profiles[player.UserId] = sanitize(result)
+	loaded[player.UserId] = true
+	player:SetAttribute("Summits", profiles[player.UserId].Summits)
+	return true
+end
+
+function PlayerDataService.AddSummit(player: Player): (boolean, number?)
+	if not PlayerDataService.IsLoaded(player) then
+		return false, nil
+	end
+
+	local key = tostring(player.UserId)
+	local success, result = pcall(function()
+		return profileStore:UpdateAsync(key, function(raw)
+			local data = sanitize(raw)
+			data.Summits += 1
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+
+	if not success then
+		warn("MYTHIC SUMMIT: summit save failed for", player.UserId, result)
+		return false, nil
+	end
+
+	local profile = sanitize(result)
+	profiles[player.UserId] = profile
+	player:SetAttribute("Summits", profile.Summits)
+	return true, profile.Summits
+end
+
+function PlayerDataService.SavePlayer(player: Player)
+	local userId = player.UserId
+	local profile = profiles[userId]
+	if not profile or saving[userId] then return end
+
+	saving[userId] = true
+	local key = tostring(userId)
+	local snapshot = sanitize(profile)
+	local success, err = pcall(function()
+		profileStore:UpdateAsync(key, function(raw)
+			local stored = sanitize(raw)
+			-- Do not overwrite an increment that may have happened in another server.
+			stored.Summits = math.max(stored.Summits, snapshot.Summits)
+			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
+			stored.UpdatedAt = os.time()
+			return stored
+		end)
+	end)
+	if not success then
+		warn("MYTHIC SUMMIT: profile save failed for", userId, err)
+	end
+	saving[userId] = nil
+end
+
+function PlayerDataService.Init()
+	Players.PlayerAdded:Connect(function(player)
+		PlayerDataService.LoadPlayer(player)
+	end)
+
+	for _, player in Players:GetPlayers() do
+		task.spawn(PlayerDataService.LoadPlayer, player)
+	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		PlayerDataService.SavePlayer(player)
+		profiles[player.UserId] = nil
+		loaded[player.UserId] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(Config.AutosaveIntervalSeconds)
+			for _, player in Players:GetPlayers() do
+				task.spawn(PlayerDataService.SavePlayer, player)
+			end
+		end
+	end)
+
+	game:BindToClose(function()
+		for _, player in Players:GetPlayers() do
+			PlayerDataService.SavePlayer(player)
+		end
+	end)
+end
+
+return PlayerDataService
