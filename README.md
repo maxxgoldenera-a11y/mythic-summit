@@ -25,7 +25,7 @@ Base Camp → Forest Trail → Fallen Timber → River Crossing → Cliffside Pa
 
 ## Repository map
 - `docs/`: design, level layout, obstacles, optimization, Studio workflow, monetization and rankings.
-- `src/server/`: server-side Luau starter modules.
+- `src/server/`: server-side Luau starter modules for profiles, checkpoints, summit awards, rankings, regions, passes, and donation receipts.
 - `src/client/`: client implementation notes.
 - `studio/`: Roblox Studio assembly notes.
 - `assets/`: asset sourcing and licensing notes.
