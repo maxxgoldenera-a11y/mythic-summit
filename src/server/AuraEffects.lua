@@ -19,14 +19,14 @@ local function makeEmitter(parent: Instance, color: Color3, accent: Color3, rate
 	emitter.Speed = NumberRange.new(speed * 0.5, speed)
 	emitter.SpreadAngle = Vector2.new(180, 180)
 	local styleShape = {
-		Cosmos = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
+		Cosmos = {shape = Enum.ParticleEmitterShape.Box, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
 		Seraphim = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
 		Genesis = {shape = Enum.ParticleEmitterShape.Box, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
 		Aurora = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
-		Eclipse = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
-		Solar = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
+		Eclipse = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
+		Solar = {shape = Enum.ParticleEmitterShape.Box, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
 		Frost = {shape = Enum.ParticleEmitterShape.Disc, style = Enum.ParticleEmitterShapeStyle.Volume, direction = Enum.NormalId.Top},
-		Ember = {shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
+		Ember = {shape = Enum.ParticleEmitterShape.Box, style = Enum.ParticleEmitterShapeStyle.Surface, direction = Enum.NormalId.Top},
 	}
 	local shape = styleShape[style]
 	if shape then
