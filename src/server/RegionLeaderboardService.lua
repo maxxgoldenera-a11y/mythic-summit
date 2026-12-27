@@ -23,6 +23,15 @@ function RegionLeaderboardService.SetSummits(userId: number, regionId: string, t
 	if not ok then warn("MYTHIC SUMMIT: regional ranking write failed", regionId, err) end
 	return ok
 end
+function RegionLeaderboardService.RemoveSummits(userId: number, regionId: string): boolean
+	local store = getStore(regionId)
+	if not store then return regionId == "GLOBAL" end
+	local ok, err = pcall(function()
+		store:RemoveAsync(tostring(userId))
+	end)
+	if not ok then warn("MYTHIC SUMMIT: regional ranking removal failed", regionId, err) end
+	return ok
+end
 function RegionLeaderboardService.GetTop(regionId: string, limit: number?): ({{UserId: number, Summits: number}}?, string?)
 	local store = getStore(regionId)
 	if not store then return nil, "Unknown region" end
