@@ -15,25 +15,33 @@ local stores = {
  DataStoreService:GetDataStore(Config.DataStores.MemoryFragments),
 }
 local function fenceStore(store: GlobalDataStore, userId: number, generation: number, isCheckpoint: boolean): boolean
- local ok, result = pcall(function()
-  return store:UpdateAsync(tostring(userId), function(raw)
-   local currentGeneration = 0
-   local payload = raw
-   if isCheckpoint and typeof(raw) == "number" then
-    payload = {CheckpointId = math.clamp(math.floor(raw), 0, 18)}
-   elseif typeof(raw) == "table" then
-    currentGeneration = if typeof(raw.SessionGeneration) == "number" then raw.SessionGeneration else 0
-   elseif raw ~= nil then
-    return nil
-   end
-   if currentGeneration > generation then return nil end
-   if typeof(payload) ~= "table" then payload = {} end
-   payload.SessionGeneration = generation
-   return payload
+ for attempt = 1, 3 do
+  local ok, result = pcall(function()
+   return store:UpdateAsync(tostring(userId), function(raw)
+    local currentGeneration = 0
+    local payload = raw
+    if isCheckpoint and typeof(raw) == "number" then
+     payload = {CheckpointId = math.clamp(math.floor(raw), 0, 18)}
+    elseif typeof(raw) == "table" then
+     currentGeneration = if typeof(raw.SessionGeneration) == "number" then raw.SessionGeneration else 0
+    elseif raw ~= nil then
+     return nil
+    end
+    if currentGeneration > generation then return nil end
+    if typeof(payload) ~= "table" then payload = {} end
+    payload.SessionGeneration = generation
+    return payload
+   end)
   end)
- end)
- if not ok then warn("MYTHIC SUMMIT: failed to fence player store", userId, result); return false end
- return typeof(result) == "table" and result.SessionGeneration == generation
+  if ok then
+   if typeof(result) == "table" and result.SessionGeneration == generation then return true end
+   warn("MYTHIC SUMMIT: profile store rejected stale fencing generation", userId, generation)
+   return false
+  end
+  warn("MYTHIC SUMMIT: profile store fencing attempt failed", userId, attempt, result)
+  if attempt < 3 then task.wait(attempt * 2) end
+ end
+ return false
 end
 local function failPreparation(player: Player, userId: number, reason: string)
  failed[userId] = true
