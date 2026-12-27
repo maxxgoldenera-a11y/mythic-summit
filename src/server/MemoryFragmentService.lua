@@ -1,0 +1,221 @@
+--!strict
+-- Server-authoritative collection of the six optional Memory Fragments.
+-- Place tagged fragment Parts with a ProximityPrompt in the world.
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local CollectionService = game:GetService("CollectionService")
+
+local Config = require(script.Parent.Config)
+local AuraService = require(script.Parent.AuraService)
+
+type StoryProfile = {
+	Collected: {[string]: boolean},
+	EpilogueCompleted: boolean,
+}
+
+local Service = {}
+local store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)
+local profiles: {[number]: StoryProfile} = {}
+local loaded: {[number]: boolean} = {}
+local busy: {[number]: boolean} = {}
+local connections: {[Instance]: RBXScriptConnection} = {}
+
+local FRAGMENTS = {
+	whispering_forest = true,
+	azure_falls = true,
+	forgotten_ridge = true,
+	frozen_reverie = true,
+	heavens_edge = true,
+	celestial_summit = true,
+}
+local FRAGMENT_COUNT = 6
+
+local function newProfile(): StoryProfile
+	return {Collected = {}, EpilogueCompleted = false}
+end
+
+local function sanitize(raw: any): StoryProfile
+	local profile = newProfile()
+	if typeof(raw) ~= "table" then return profile end
+	if typeof(raw.Collected) == "table" then
+		for id, collected in raw.Collected do
+			if typeof(id) == "string" and FRAGMENTS[id] and collected == true then
+				profile.Collected[id] = true
+			end
+		end
+	end
+	profile.EpilogueCompleted = raw.EpilogueCompleted == true
+	return profile
+end
+
+local function countCollected(profile: StoryProfile): number
+	local count = 0
+	for _ in profile.Collected do count += 1 end
+	return count
+end
+
+local function publish(player: Player)
+	local profile = profiles[player.UserId]
+	if not profile then return end
+	local count = countCollected(profile)
+	player:SetAttribute("MemoryFragmentsCollected", count)
+	player:SetAttribute("MemoryFragmentsTotal", FRAGMENT_COUNT)
+	player:SetAttribute("LonelySoulEpilogueUnlocked", count == FRAGMENT_COUNT)
+	player:SetAttribute("LonelySoulEpilogueCompleted", profile.EpilogueCompleted)
+end
+
+local function updateStored(userId: number, transform): (boolean, StoryProfile?)
+	local ok, result
+	local lastError
+	for attempt = 1, 3 do
+		ok, result = pcall(function()
+			return store:UpdateAsync(tostring(userId), function(raw)
+				local profile = sanitize(raw)
+				transform(profile)
+				return profile
+			end)
+		end)
+		if ok then return true, sanitize(result) end
+		lastError = result
+		warn("MYTHIC SUMMIT: Memory Fragment save attempt failed", userId, attempt, result)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
+	warn("MYTHIC SUMMIT: Memory Fragment save failed after retries", userId, lastError)
+	return false, nil
+end
+
+local function loadPlayer(player: Player)
+	local ok, raw
+	local lastError
+	for attempt = 1, 3 do
+		ok, raw = pcall(function()
+			return store:GetAsync(tostring(player.UserId))
+		end)
+		if ok then break end
+		lastError = raw
+		warn("MYTHIC SUMMIT: Memory Fragment load attempt failed", player.UserId, attempt, raw)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
+	if not ok then
+		player:SetAttribute("MemoryFragmentDataUnavailable", true)
+		warn("MYTHIC SUMMIT: Memory Fragment profile unavailable", player.UserId, lastError)
+		return
+	end
+	if player.Parent ~= Players then return end
+	profiles[player.UserId] = sanitize(raw)
+	loaded[player.UserId] = true
+	player:SetAttribute("MemoryFragmentDataUnavailable", false)
+	publish(player)
+end
+
+local function isNearPrompt(player: Player, part: BasePart, prompt: ProximityPrompt): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then return false end
+	local maxDistance = math.max(0, prompt.MaxActivationDistance) + 3
+	return (root.Position - part.Position).Magnitude <= maxDistance
+end
+
+local function collectFragment(player: Player, fragmentId: string, part: BasePart, prompt: ProximityPrompt)
+	local userId = player.UserId
+	if not loaded[userId] or busy[userId] or not FRAGMENTS[fragmentId] then return end
+	if not isNearPrompt(player, part, prompt) then return end
+	local profile = profiles[userId]
+	if not profile or profile.Collected[fragmentId] then return end
+
+	busy[userId] = true
+	local ok, updated = updateStored(userId, function(stored)
+		stored.Collected[fragmentId] = true
+	end)
+	if ok and updated and player.Parent == Players then
+		profiles[userId] = updated
+		publish(player)
+	end
+	busy[userId] = nil
+end
+
+local function completeEpilogue(player: Player, part: BasePart, prompt: ProximityPrompt)
+	local userId = player.UserId
+	if not loaded[userId] or busy[userId] or not isNearPrompt(player, part, prompt) then return end
+	local profile = profiles[userId]
+	if not profile or countCollected(profile) ~= FRAGMENT_COUNT then return end
+
+	busy[userId] = true
+	if not profile.EpilogueCompleted then
+		local ok, updated = updateStored(userId, function(stored)
+			if countCollected(stored) == FRAGMENT_COUNT then
+				stored.EpilogueCompleted = true
+			end
+		end)
+		if not ok or not updated or not updated.EpilogueCompleted then
+			busy[userId] = nil
+			return
+		end
+		profiles[userId] = updated
+	end
+
+	-- This is the server-side epilogue completion point. The client cannot invoke it.
+	local granted = AuraService.GrantAura(player, "beyond_the_summit")
+	if granted then
+		profiles[userId].EpilogueCompleted = true
+		publish(player)
+		player:SetAttribute("BeyondTheSummitUnlocked", true)
+	else
+		player:SetAttribute("BeyondTheSummitUnlockPending", true)
+	end
+	busy[userId] = nil
+end
+
+local function register(instance: Instance, tag: string)
+	if connections[instance] then return end
+	if not instance:IsA("BasePart") then
+		warn("MYTHIC SUMMIT: story trigger tag must be on a BasePart:", instance:GetFullName())
+		return
+	end
+	local prompt = instance:FindFirstChildWhichIsA("ProximityPrompt")
+	if not prompt then
+		warn("MYTHIC SUMMIT: story trigger is missing a ProximityPrompt:", instance:GetFullName())
+		return
+	end
+
+	if tag == "MemoryFragment" then
+		local fragmentId = instance:GetAttribute("FragmentId")
+		if typeof(fragmentId) ~= "string" or not FRAGMENTS[fragmentId] then
+			warn("MYTHIC SUMMIT: invalid FragmentId on", instance:GetFullName())
+			return
+		end
+		connections[instance] = prompt.Triggered:Connect(function(player)
+			collectFragment(player, fragmentId, instance, prompt)
+		end)
+	else
+		connections[instance] = prompt.Triggered:Connect(function(player)
+			completeEpilogue(player, instance, prompt)
+		end)
+	end
+end
+
+function Service.Init()
+	for _, tag in {"MemoryFragment", "LonelySoulEpilogue"} do
+		for _, instance in CollectionService:GetTagged(tag) do register(instance, tag) end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(function(instance)
+			register(instance, tag)
+		end)
+		CollectionService:GetInstanceRemovedSignal(tag):Connect(function(instance)
+			local connection = connections[instance]
+			if connection then connection:Disconnect() end
+			connections[instance] = nil
+		end)
+	end
+
+	Players.PlayerAdded:Connect(function(player)
+		task.spawn(loadPlayer, player)
+	end)
+	for _, player in Players:GetPlayers() do task.spawn(loadPlayer, player) end
+	Players.PlayerRemoving:Connect(function(player)
+		profiles[player.UserId] = nil
+		loaded[player.UserId] = nil
+		busy[player.UserId] = nil
+	end)
+end
+
+return Service
