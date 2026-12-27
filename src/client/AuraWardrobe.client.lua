@@ -120,7 +120,10 @@ local qualityIndex = 1
 local function applyLocalQuality(character: Model)
 	local multiplier = if qualityIndex == 1 then 1 elseif qualityIndex == 2 then 0.55 else 0.25
 	for _, descendant in character:GetDescendants() do
-		local auraFolder = descendant:FindFirstAncestor("MythicSummitAura")
+		-- The replicated Aura folder is a sibling of the character's body parts,
+		-- not an ancestor of their Attachments. Resolve it from the character Model.
+		local characterModel = descendant:FindFirstAncestorOfClass("Model")
+		local auraFolder = characterModel and characterModel:FindFirstChild("MythicSummitAura")
 		local state = auraFolder and auraFolder:GetAttribute("AdaptiveState") or "Idle"
 		local stateMultiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
 		if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
