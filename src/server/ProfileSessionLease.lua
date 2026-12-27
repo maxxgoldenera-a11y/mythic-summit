@@ -193,8 +193,7 @@ function ProfileSessionLease.Abandon(player: Player)
 end
 
 function ProfileSessionLease.Init()
- -- Lifecycle orchestration stays in Bootstrap until all player-scoped
- -- services expose a coordinated load/flush contract.
+ -- Lifecycle orchestration is owned by ProfileSessionCoordinator.
 end
 
 return ProfileSessionLease
