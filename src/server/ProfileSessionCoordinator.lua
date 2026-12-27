@@ -8,156 +8,173 @@ local ready: {[number]: boolean} = {}
 local failed: {[number]: boolean} = {}
 local generations: {[number]: number} = {}
 local flushers: {((Player) -> boolean)} = {}
-local stores = {
- DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles),
- DataStoreService:GetDataStore(Config.DataStores.Checkpoints),
- DataStoreService:GetDataStore(Config.DataStores.AuraProfiles),
- DataStoreService:GetDataStore(Config.DataStores.MemoryFragments),
- DataStoreService:GetDataStore(Config.DataStores.Regions),
- DataStoreService:GetDataStore(Config.DataStores.DonationReceipts),
+
+type FenceTarget = {
+	store: GlobalDataStore,
+	keyPrefix: string?,
+	isCheckpoint: boolean?,
 }
-local function fenceStore(store: GlobalDataStore, userId: number, generation: number, isCheckpoint: boolean): boolean
- for attempt = 1, 3 do
-  local ok, result = pcall(function()
-   return store:UpdateAsync(tostring(userId), function(raw)
-    local currentGeneration = 0
-    local payload = raw
-    if isCheckpoint and typeof(raw) == "number" then
-     payload = {CheckpointId = math.clamp(math.floor(raw), 0, 18)}
-    elseif typeof(raw) == "table" then
-     currentGeneration = if typeof(raw.SessionGeneration) == "number" then raw.SessionGeneration else 0
-    elseif raw ~= nil then
-     return nil
-    end
-    if currentGeneration > generation then return nil end
-    if typeof(payload) ~= "table" then payload = {} end
-    payload.SessionGeneration = generation
-    return payload
-   end)
-  end)
-  if ok then
-   if typeof(result) == "table" and result.SessionGeneration == generation then return true end
-   warn("MYTHIC SUMMIT: profile store rejected stale fencing generation", userId, generation)
-   return false
-  end
-  warn("MYTHIC SUMMIT: profile store fencing attempt failed", userId, attempt, result)
-  if attempt < 3 then task.wait(attempt * 2) end
- end
- return false
+
+-- Keep each store's real record key aligned with the service that writes it.
+-- DonationReceiptService deliberately namespaces ledger keys with "user_".
+local stores: {FenceTarget} = {
+	{store = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.Checkpoints), isCheckpoint = true},
+	{store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts), keyPrefix = "user_"},
+}
+
+local function fenceStore(store: GlobalDataStore, key: string, generation: number, isCheckpoint: boolean): boolean
+	for attempt = 1, 3 do
+		local ok, result = pcall(function()
+			return store:UpdateAsync(key, function(raw)
+				local currentGeneration = 0
+				local payload = raw
+				if isCheckpoint and typeof(raw) == "number" then
+					payload = {CheckpointId = math.clamp(math.floor(raw), 0, 18)}
+				elseif typeof(raw) == "table" then
+					currentGeneration = if typeof(raw.SessionGeneration) == "number" then raw.SessionGeneration else 0
+				elseif raw ~= nil then
+					return nil
+				end
+				if currentGeneration > generation then return nil end
+				if typeof(payload) ~= "table" then payload = {} end
+				payload.SessionGeneration = generation
+				return payload
+			end)
+		end)
+		if ok then
+			if typeof(result) == "table" and result.SessionGeneration == generation then return true end
+			warn("MYTHIC SUMMIT: profile store rejected stale fencing generation", key, generation)
+			return false
+		end
+		warn("MYTHIC SUMMIT: profile store fencing attempt failed", key, attempt, result)
+		if attempt < 3 then task.wait(attempt * 2) end
+	end
+	return false
 end
+
 local function failPreparation(player: Player, userId: number, reason: string)
- failed[userId] = true
- player:SetAttribute("ProfileSessionUnavailable", true)
- warn("MYTHIC SUMMIT: profile session preparation failed", userId, reason)
- -- No player services have loaded yet, so releasing this partially prepared lease is safe.
- Lease.Release(player)
+	failed[userId] = true
+	player:SetAttribute("ProfileSessionUnavailable", true)
+	warn("MYTHIC SUMMIT: profile session preparation failed", userId, reason)
+	-- No player services have loaded yet, so releasing this partially prepared lease is safe.
+	Lease.Release(player)
 end
 
 local function preparePlayer(player: Player)
- local userId = player.UserId
- player:SetAttribute("ProfileSessionReady", false)
- player:SetAttribute("ProfileSessionUnavailable", false)
- local acquired, generation = Lease.Acquire(player)
- if not acquired or not generation then
-  failed[userId] = true
-  player:SetAttribute("ProfileSessionUnavailable", true)
-  warn("MYTHIC SUMMIT: profile session lease could not be acquired", userId)
-   return
-  end
-  for index, store in stores do
-  if player.Parent ~= Players or not Lease.IsActive(player) then
-   failPreparation(player, userId, "player left or lease expired during store fencing")
-   return
-  end
-  if not fenceStore(store, userId, generation, index == 2) then
-   failPreparation(player, userId, "store fencing failed at index " .. tostring(index))
-   return
-  end
- end
- if player.Parent ~= Players or not Lease.IsActive(player) then
-  failPreparation(player, userId, "lease expired after store fencing")
-  return
- end
- generations[userId] = generation
- ready[userId] = true
- player:SetAttribute("ProfileSessionGeneration", generation)
- player:SetAttribute("ProfileSessionReady", true)
+	local userId = player.UserId
+	player:SetAttribute("ProfileSessionReady", false)
+	player:SetAttribute("ProfileSessionUnavailable", false)
+	local acquired, generation = Lease.Acquire(player)
+	if not acquired or not generation then
+		failed[userId] = true
+		player:SetAttribute("ProfileSessionUnavailable", true)
+		warn("MYTHIC SUMMIT: profile session lease could not be acquired", userId)
+		return
+	end
+	for _, target in stores do
+		if player.Parent ~= Players or not Lease.IsActive(player) then
+			failPreparation(player, userId, "player left or lease expired during store fencing")
+			return
+		end
+		local key = (target.keyPrefix or "") .. tostring(userId)
+		if not fenceStore(target.store, key, generation, target.isCheckpoint == true) then
+			failPreparation(player, userId, "store fencing failed for key " .. key)
+			return
+		end
+	end
+	if player.Parent ~= Players or not Lease.IsActive(player) then
+		failPreparation(player, userId, "lease expired after store fencing")
+		return
+	end
+	generations[userId] = generation
+	ready[userId] = true
+	player:SetAttribute("ProfileSessionGeneration", generation)
+	player:SetAttribute("ProfileSessionReady", true)
 end
+
 function Coordinator.IsReady(player: Player): boolean
- return ready[player.UserId] == true and Lease.IsActive(player) and player:GetAttribute("ProfileSessionReady") == true
+	return ready[player.UserId] == true and Lease.IsActive(player) and player:GetAttribute("ProfileSessionReady") == true
 end
+
 function Coordinator.GetGeneration(player: Player): number?
- if not Coordinator.IsReady(player) then return nil end
- return generations[player.UserId]
+	if not Coordinator.IsReady(player) then return nil end
+	return generations[player.UserId]
 end
+
 function Coordinator.WaitForReady(player: Player): boolean
- while player.Parent == Players and not ready[player.UserId] and not failed[player.UserId] do task.wait(0.1) end
- return player.Parent == Players and Coordinator.IsReady(player)
+	while player.Parent == Players and not ready[player.UserId] and not failed[player.UserId] do task.wait(0.1) end
+	return player.Parent == Players and Coordinator.IsReady(player)
 end
+
 function Coordinator.RegisterFlush(callback: (Player) -> boolean)
- table.insert(flushers, callback)
+	table.insert(flushers, callback)
 end
 
 local function flushAndRelease(player: Player)
- local userId = player.UserId
- if not ready[userId] or not Lease.IsActive(player) then
-  Lease.Abandon(player)
-  ready[userId] = nil
-  failed[userId] = true
-  generations[userId] = nil
-  return
- end
- for _, callback in flushers do
-  local ok, result = pcall(callback, player)
-  if not ok or result == false then
-   warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", player.UserId, result)
-   Lease.Abandon(player)
-   ready[player.UserId] = nil
-   failed[player.UserId] = true
-   generations[player.UserId] = nil
-   return
-  end
- end
- if not Lease.IsActive(player) then
-  Lease.Abandon(player)
-  ready[userId] = nil
-  failed[userId] = true
-  generations[userId] = nil
-  return
- end
- local released = Lease.Release(player)
- if not released then
-  warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", player.UserId)
- end
- ready[userId] = nil
- failed[userId] = nil
- generations[userId] = nil
+	local userId = player.UserId
+	if not ready[userId] or not Lease.IsActive(player) then
+		Lease.Abandon(player)
+		ready[userId] = nil
+		failed[userId] = true
+		generations[userId] = nil
+		return
+	end
+	for _, callback in flushers do
+		local ok, result = pcall(callback, player)
+		if not ok or result == false then
+			warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", player.UserId, result)
+			Lease.Abandon(player)
+			ready[player.UserId] = nil
+			failed[player.UserId] = true
+			generations[player.UserId] = nil
+			return
+		end
+	end
+	if not Lease.IsActive(player) then
+		Lease.Abandon(player)
+		ready[userId] = nil
+		failed[userId] = true
+		generations[userId] = nil
+		return
+	end
+	local released = Lease.Release(player)
+	if not released then
+		warn("MYTHIC SUMMIT: session lease release failed; expiry will recover ownership", player.UserId)
+	end
+	ready[userId] = nil
+	failed[userId] = nil
+	generations[userId] = nil
 end
 
 function Coordinator.Init()
- local function setup(player: Player) task.spawn(preparePlayer, player) end
- Players.PlayerAdded:Connect(setup)
- for _, player in Players:GetPlayers() do setup(player) end
- Players.PlayerRemoving:Connect(function(player)
-  task.spawn(flushAndRelease, player)
- end)
- game:BindToClose(function()
-  for _, player in Players:GetPlayers() do
-   flushAndRelease(player)
-  end
- end)
- task.spawn(function()
-  while true do
-   task.wait(2)
-   for _, player in Players:GetPlayers() do
-    if ready[player.UserId] and not Lease.IsActive(player) then
-     ready[player.UserId] = nil
-     failed[player.UserId] = true
-     player:SetAttribute("ProfileSessionReady", false)
-     player:SetAttribute("ProfileSessionUnavailable", true)
-    end
-   end
-  end
- end)
+	local function setup(player: Player) task.spawn(preparePlayer, player) end
+	Players.PlayerAdded:Connect(setup)
+	for _, player in Players:GetPlayers() do setup(player) end
+	Players.PlayerRemoving:Connect(function(player)
+		task.spawn(flushAndRelease, player)
+	end)
+	game:BindToClose(function()
+		for _, player in Players:GetPlayers() do
+			flushAndRelease(player)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			for _, player in Players:GetPlayers() do
+				if ready[player.UserId] and not Lease.IsActive(player) then
+					ready[player.UserId] = nil
+					failed[player.UserId] = true
+					player:SetAttribute("ProfileSessionReady", false)
+					player:SetAttribute("ProfileSessionUnavailable", true)
+				end
+			end
+		end
+	end)
 end
+
 return Coordinator
