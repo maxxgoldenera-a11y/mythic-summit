@@ -35,32 +35,35 @@ local function fenceStore(store: GlobalDataStore, userId: number, generation: nu
  if not ok then warn("MYTHIC SUMMIT: failed to fence player store", userId, result); return false end
  return typeof(result) == "table" and result.SessionGeneration == generation
 end
+local function failPreparation(player: Player, userId: number, reason: string)
+ failed[userId] = true
+ player:SetAttribute("ProfileSessionUnavailable", true)
+ warn("MYTHIC SUMMIT: profile session preparation failed", userId, reason)
+ -- No player services have loaded yet, so releasing this partially prepared lease is safe.
+ Lease.Release(player)
+end
+
 local function preparePlayer(player: Player)
  local userId = player.UserId
  player:SetAttribute("ProfileSessionReady", false)
  player:SetAttribute("ProfileSessionUnavailable", false)
  local acquired, generation = Lease.Acquire(player)
  if not acquired or not generation then
-  failed[userId] = true
-  player:SetAttribute("ProfileSessionUnavailable", true)
-  return
- end
- for index, store in stores do
+  failPreparation(player, userId, "lease acquired but player left or lease expired during setup")
+   return
+  end
+  for index, store in stores do
   if player.Parent ~= Players or not Lease.IsActive(player) then
-   failed[userId] = true
-   player:SetAttribute("ProfileSessionUnavailable", true)
+   failPreparation(player, userId, "player left or lease expired during store fencing")
    return
   end
   if not fenceStore(store, userId, generation, index == 2) then
-   failed[userId] = true
-   player:SetAttribute("ProfileSessionUnavailable", true)
-   warn("MYTHIC SUMMIT: profile store fencing incomplete; player data remains locked", userId, index)
+   failPreparation(player, userId, "store fencing failed at index " .. tostring(index))
    return
   end
  end
  if player.Parent ~= Players or not Lease.IsActive(player) then
-  failed[userId] = true
-  player:SetAttribute("ProfileSessionUnavailable", true)
+  failPreparation(player, userId, "lease expired after store fencing")
   return
  end
  generations[userId] = generation
