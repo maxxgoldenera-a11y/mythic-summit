@@ -70,8 +70,9 @@ local function loadPlayer(player: Player)
 			if typeof(result) == "table" and result.SessionGeneration == generation then
 				loadedId = math.clamp(math.floor(tonumber(result.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
 				expeditionId = if typeof(result.ExpeditionId) == "string" then result.ExpeditionId else ""
-			elseif result ~= nil then
-				warn("MYTHIC SUMMIT: invalid checkpoint data for", userId)
+			else
+				warn("MYTHIC SUMMIT: checkpoint session generation mismatch for", userId)
+				success = false
 			end
 			break
 		end
