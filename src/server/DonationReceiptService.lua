@@ -68,6 +68,7 @@ local function processReceipt(receiptInfo)
 	local rejectionReason: string? = nil
 	local ok, ledger = pcall(function()
 		return donorLedger:UpdateAsync(key, function(old)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then
 				rejectionReason = "session generation mismatch"
 				return nil
