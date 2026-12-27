@@ -46,11 +46,22 @@ local function processReceipt(receiptInfo)
 	local generation = Session.GetGeneration(player)
 	if not generation then return Enum.ProductPurchaseDecision.NotProcessedYet end
 
-	local amount = Config.DonationProducts[receiptInfo.ProductId]
-	if typeof(amount) ~= "number" or amount <= 0 or amount ~= math.floor(amount) then
-		warn("MYTHIC SUMMIT: unconfigured or invalid donation product", receiptInfo.ProductId)
+	-- Product IDs are an explicit server-side allowlist. Use the receipt's
+	-- actual spend rather than a configured sticker price so price optimization
+	-- cannot make the donor total inaccurate.
+	if Config.DonationProducts[receiptInfo.ProductId] == nil then
+		warn("MYTHIC SUMMIT: unconfigured donation product", receiptInfo.ProductId)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+
+	if receiptInfo.CurrencyType ~= Enum.CurrencyType.Robux
+		or typeof(receiptInfo.CurrencySpent) ~= "number"
+		or receiptInfo.CurrencySpent <= 0
+		or receiptInfo.CurrencySpent ~= math.floor(receiptInfo.CurrencySpent) then
+		warn("MYTHIC SUMMIT: invalid donation currency or amount", receiptInfo.ProductId)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local amount = receiptInfo.CurrencySpent
 
 	local key = "user_" .. tostring(receiptInfo.PlayerId)
 	local purchaseId = receiptInfo.PurchaseId
