@@ -154,7 +154,7 @@ local function setupBoard(board: BasePart)
 		podium.CFrame = CFrame.lookAt(position, position + board.CFrame.LookVector)
 	end
 
-	while board.Parent do
+	while board.Parent and CollectionService:HasTag(board, "DonorHallOfFame") do
 		local ok, page = pcall(function()
 			return donorStore:GetSortedAsync(false, 3):GetCurrentPage()
 		end)
