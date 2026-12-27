@@ -3,9 +3,10 @@
 ## Game Passes
 - **VIP:** cosmetic title/tag and Base Camp lounge; no movement or progression advantage.
 - **Radio:** portable player with curated audio assets permitted for the experience; volume and mute controls.
-- **Aura:** selectable cosmetic effects with mobile-friendly particle budgets.
+- **Aura Premium bundle:** unlocks all eight Premium Auras.
+- **Mythic Auras:** Eternal Cosmos, Seraphim Requiem, and Genesis Overlord each use a separate permanent Game Pass. Beyond the Summit is a story reward, not a purchase.
 
-Server ownership checks are implemented in `MonetizationService.lua`. Replace placeholder IDs in Config. The ownership attributes are entitlements only; visual perks, radio controls, and aura UI still require client/world integration.
+Aura ownership is verified server-side by `AuraPurchaseService.lua`. The catalog and equip requests are server-authoritative. The server creates replicated effects for Full Visibility; the client can locally reduce particle/light quality without hiding the Aura's identity. See `docs/aura-system.md` for setup and remaining Studio tasks.
 
 ## Donations
 Use repeatable Developer Products, not Game Passes. `DonationReceiptService.lua` processes receipts on the server, maps ProductId to a configured Robux amount, and records PurchaseId in a per-user UpdateAsync ledger before updating the donor OrderedDataStore. Retry behavior must be verified in a private test place. Never accept a client-supplied amount. Donor board, weekly totals, and anonymous display preference remain to be implemented.
