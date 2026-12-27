@@ -118,7 +118,11 @@ local function loadPlayer(player: Player)
 		warn("MYTHIC SUMMIT: Memory Fragment profile unavailable", player.UserId, lastError)
 		return
 	end
-	if player.Parent ~= Players or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return end
+	if player.Parent ~= Players then return end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		player:SetAttribute("MemoryFragmentDataUnavailable", true)
+		return
+	end
 	if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then
 		player:SetAttribute("MemoryFragmentDataUnavailable", true)
 		warn("MYTHIC SUMMIT: Memory Fragment session generation mismatch after fenced load", player.UserId)
