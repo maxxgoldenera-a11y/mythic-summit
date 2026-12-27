@@ -85,8 +85,8 @@ end
 
 local function flushAndRelease(player: Player)
  for _, callback in flushers do
-  local ok, err = pcall(callback, player)
-  if not ok then
+  local ok, result = pcall(callback, player)
+  if not ok or result == false then
    warn("MYTHIC SUMMIT: player flush failed; keeping session lease until expiry", player.UserId, err)
    return
   end
