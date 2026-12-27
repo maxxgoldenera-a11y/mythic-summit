@@ -211,7 +211,7 @@ local function completeEpilogue(player: Player, part: BasePart, prompt: Proximit
 			player:SetAttribute("BeyondTheSummitUnlockPending", true)
 			task.spawn(function()
 				for _ = 1, 30 do
-					if player.Parent ~= Players then return end
+					if player.Parent ~= Players or not Session.IsReady(player) then return end
 					local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
 					if auraDataUnavailable == false then
 						local retryOk, retryGranted = pcall(function()
