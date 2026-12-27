@@ -12,7 +12,8 @@ local donorStore = DataStoreService:GetOrderedDataStore(Config.DataStores.DonorT
 
 local Service = {}
 local REFRESH_SECONDS = 90
-local ANIMATION_ID = "rbxassetid://507766666"
+local R6_IDLE_ANIMATION_ID = "rbxassetid://180435571"
+local R15_IDLE_ANIMATION_ID = "rbxassetid://507766666"
 local RANKS = {
 	{Offset = 0, Height = 3.1, Color = Color3.fromRGB(238, 195, 91), Name = "GOLDEN SUMMIT"},
 	{Offset = -8, Height = 2.2, Color = Color3.fromRGB(185, 195, 205), Name = "SILVER HORIZON"},
@@ -60,7 +61,7 @@ local function addIdleAnimation(humanoid: Humanoid)
 		animator.Parent = humanoid
 	end
 	local animation = Instance.new("Animation")
-	animation.AnimationId = ANIMATION_ID
+	animation.AnimationId = if humanoid.RigType == Enum.HumanoidRigType.R6 then R6_IDLE_ANIMATION_ID else R15_IDLE_ANIMATION_ID
 	local ok, track = pcall(function() return animator:LoadAnimation(animation) end)
 	if ok and track then
 		track.Looped = true
