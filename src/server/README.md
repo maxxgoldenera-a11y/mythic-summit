@@ -22,6 +22,8 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - AuraService
 - AuraZoneService
 - MemoryFragmentService
+- DonorHallOfFameService
+- ObstacleMotionService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services.
 
@@ -29,6 +31,8 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Checkpoint BaseParts: CollectionService tag `Checkpoint`, integer attribute `CheckpointId` from 1 to 18.
 - Summit finish BasePart: tag `SummitFinish`.
 - Physical global summit board BasePart: tag `TopSummitsBoard`.
+- Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
+- Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
 - Memory Fragment BaseParts: tag `MemoryFragment`, valid `FragmentId`, and a ProximityPrompt.
 - The Waiting Place epilogue trigger: tag `LonelySoulEpilogue` and a ProximityPrompt.
@@ -60,3 +64,21 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 
 ## Studio validation still required
 This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
+
+
+### Interactive obstacle attributes
+- `MovingObstacle`: set Vector3 `TravelOffset`; optional `TravelTime` (seconds).
+- `RotatingObstacle`: optional string `RotationAxis` (X/Y/Z), numeric `RotationDegrees`, and `RotationTime`.
+- `CollapsingObstacle`: optional numeric `CollapseDelay` and `ResetDelay`; a player touch triggers a warning, temporary collision disable, and restoration.
+
+The server controller clamps timing and angle values to safe ranges. The generator's values are first-pass tuning and must be playtested.
+
+
+## Installation sequence
+1. Create a separate ModuleScript in ServerScriptService for every item in the Required ModuleScripts list. Names must match exactly because Bootstrap uses sibling `require(script.Parent.Name)` references.
+2. Paste each repository file's complete contents into its matching ModuleScript. Keep Config and all services server-only.
+3. Create a normal Script named `Bootstrap.server.lua` directly under ServerScriptService and paste the repository bootstrap file.
+4. Add `AuraWardrobe.client.lua` to StarterPlayerScripts as a LocalScript.
+5. Run the world generator once from Studio's Command Bar. Confirm the generated tags and attributes in CollectionService.
+6. In a separate test experience, enable Studio API access and test DataStores with test accounts. Do not test against live player progress.
+7. Configure real Game Pass and donation product IDs only after the purchase model is finalized. Placeholder zero IDs intentionally disable those purchase paths.
