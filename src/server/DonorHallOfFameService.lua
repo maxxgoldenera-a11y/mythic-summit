@@ -22,6 +22,7 @@ local RANKS = {
 
 type DisplayState = {UserId: number, Model: Model, Amount: number}
 local activeBoards: {[Instance]: boolean} = {}
+local boardThreads: {[Instance]: thread} = {}
 
 local function makeBillboard(head: BasePart, rank: number, username: string, amount: number)
 	local old = head:FindFirstChild("DonorNameplate")
@@ -130,11 +131,19 @@ local function setupBoard(board: BasePart)
 		newSign.Parent = board
 		sign = newSign
 	end
-	local title = sign:FindFirstChildWhichIsA("TextLabel", true)
-	if title then
-		title.Text = "MYTHIC SUMMIT  •  DONOR HALL OF FAME"
-		title.TextColor3 = Color3.fromRGB(238, 219, 166)
+	local title = sign:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel?
+	if not title then
+		title = Instance.new("TextLabel")
+		title.Name = "DonorHallOfFameTitle"
+		title.BackgroundTransparency = 1
+		title.Size = UDim2.fromScale(1, 1)
+		title.Font = Enum.Font.GothamBlack
+		title.TextScaled = true
+		title.Parent = sign
 	end
+	title.Text = "MYTHIC SUMMIT  •  DONOR HALL OF FAME"
+	title.TextColor3 = Color3.fromRGB(238, 219, 166)
+	title.TextStrokeTransparency = 0.35
 	local base = board.Position - board.CFrame.UpVector * (board.Size.Y / 2 + 3.5)
 	local states: {[number]: DisplayState} = {}
 	for rank, definition in RANKS do
@@ -199,15 +208,24 @@ function Service.Init()
 			return
 		end
 		activeBoards[instance] = true
-		task.spawn(function()
+		local thread = task.spawn(function()
 			setupBoard(instance)
 			activeBoards[instance] = nil
+			boardThreads[instance] = nil
 		end)
+		boardThreads[instance] = thread
 	end
 	for _, instance in CollectionService:GetTagged("DonorHallOfFame") do register(instance) end
 	CollectionService:GetInstanceAddedSignal("DonorHallOfFame"):Connect(register)
 	CollectionService:GetInstanceRemovedSignal("DonorHallOfFame"):Connect(function(instance)
 		activeBoards[instance] = nil
+		local thread = boardThreads[instance]
+		boardThreads[instance] = nil
+		if thread then
+			pcall(task.cancel, thread)
+		end
+		local folder = instance:FindFirstChild("DonorHallOfFameDisplays")
+		if folder then folder:Destroy() end
 	end)
 end
 
