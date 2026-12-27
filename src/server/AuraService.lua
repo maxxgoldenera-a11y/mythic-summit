@@ -9,20 +9,22 @@ local AuraConfig = require(script.Parent.AuraConfig)
 local AuraPurchaseService = require(script.Parent.AuraPurchaseService)
 local AuraEffects = require(script.Parent.AuraEffects)
 
+type AuraProfile = {Owned: {[string]: boolean}, Equipped: string?}
+
 local AuraService = {}
 local store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)
-local profiles: {[number]: {Owned: {[string]: boolean}, Equipped: string?}} = {}
+local profiles: {[number]: AuraProfile} = {}
 local loaded: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
 local remote: RemoteFunction
 local changed: RemoteEvent
 local REQUEST_COOLDOWN = 0.35
 
-local function newProfile()
+local function newProfile(): AuraProfile
 	return {Owned = {}, Equipped = nil}
 end
 
-local function sanitize(raw: any)
+local function sanitize(raw: any): AuraProfile
 	local profile = newProfile()
 	if typeof(raw) ~= "table" then return profile end
 	if typeof(raw.Owned) == "table" then
@@ -43,8 +45,13 @@ local function save(userId: number): boolean
 	if not profile then return false end
 	local snapshot = sanitize(profile)
 	local ok, err = pcall(function()
-		store:UpdateAsync(tostring(userId), function()
-			return snapshot
+		store:UpdateAsync(tostring(userId), function(raw)
+			local stored = sanitize(raw)
+			for auraId, owned in snapshot.Owned do
+				if owned then stored.Owned[auraId] = true end
+			end
+			stored.Equipped = snapshot.Equipped
+			return stored
 		end)
 	end)
 	if not ok then warn("MYTHIC SUMMIT: Aura save failed", userId, err) end
