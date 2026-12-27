@@ -28,8 +28,8 @@ local function processReceipt(receiptInfo)
 	local ok, ledger = pcall(function()
 		return donorLedger:UpdateAsync(key, function(old)
 			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then return nil end
-			local data = old
-			data.Receipts = if typeof(data.Receipts) == "table" then data.Receipts else {}
+			local data = table.clone(old)
+			data.Receipts = if typeof(data.Receipts) == "table" then table.clone(data.Receipts) else {}
 			if data.Receipts[purchaseId] then return data end
 			data.Total = math.max(0, tonumber(data.Total) or 0) + amount
 			data.Receipts[purchaseId] = true
