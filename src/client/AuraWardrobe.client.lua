@@ -305,14 +305,18 @@ qualityButton.Activated:Connect(function()
 	end
 end)
 changed.OnClientEvent:Connect(refresh)
+local watchedAuraFolders: {[Instance]: boolean} = {}
+
 local function watchAuraFolder(folder: Instance)
-	if not folder:IsA("Folder") or folder.Name ~= "MythicSummitAura" then return end
-	local character = folder.Parent
-	if character and character:IsA("Model") then task.defer(applyLocalQuality, character) end
-	folder:GetAttributeChangedSignal("AdaptiveState"):Connect(function()
+	if not folder:IsA("Folder") or folder.Name ~= "MythicSummitAura" or watchedAuraFolders[folder] then return end
+	watchedAuraFolders[folder] = true
+	local function refreshCharacterQuality()
 		local currentCharacter = folder.Parent
 		if currentCharacter and currentCharacter:IsA("Model") then applyLocalQuality(currentCharacter) end
-	end)
+	end
+	refreshCharacterQuality()
+	folder:GetAttributeChangedSignal("AdaptiveState"):Connect(refreshCharacterQuality)
+	folder:GetAttributeChangedSignal("EnvironmentZone"):Connect(refreshCharacterQuality)
 end
 workspace.DescendantAdded:Connect(function(descendant)
 	if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
