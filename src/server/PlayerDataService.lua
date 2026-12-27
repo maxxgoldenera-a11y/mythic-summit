@@ -224,9 +224,14 @@ function PlayerDataService.Init()
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
-		PlayerDataService.SavePlayer(player)
-		profiles[player.UserId] = nil
-		loaded[player.UserId] = nil
+		-- ProfileSessionCoordinator owns the authoritative leave flush. Keep the
+		-- in-memory snapshot until it releases or abandons the session; clearing
+		-- it here could make a later flush appear successful after an earlier save failed.
+		task.spawn(function()
+			while Session.IsReady(player) do task.wait(0.05) end
+			profiles[player.UserId] = nil
+			loaded[player.UserId] = nil
+		end)
 	end)
 
 	task.spawn(function()
