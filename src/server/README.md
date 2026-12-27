@@ -72,3 +72,13 @@ This branch is source-integrated but not release-verified. Roblox Studio executi
 - `CollapsingObstacle`: optional numeric `CollapseDelay` and `ResetDelay`; a player touch triggers a warning, temporary collision disable, and restoration.
 
 The server controller clamps timing and angle values to safe ranges. The generator's values are first-pass tuning and must be playtested.
+
+
+## Installation sequence
+1. Create a separate ModuleScript in ServerScriptService for every item in the Required ModuleScripts list. Names must match exactly because Bootstrap uses sibling `require(script.Parent.Name)` references.
+2. Paste each repository file's complete contents into its matching ModuleScript. Keep Config and all services server-only.
+3. Create a normal Script named `Bootstrap.server.lua` directly under ServerScriptService and paste the repository bootstrap file.
+4. Add `AuraWardrobe.client.lua` to StarterPlayerScripts as a LocalScript.
+5. Run the world generator once from Studio's Command Bar. Confirm the generated tags and attributes in CollectionService.
+6. In a separate test experience, enable Studio API access and test DataStores with test accounts. Do not test against live player progress.
+7. Configure real Game Pass and donation product IDs only after the purchase model is finalized. Placeholder zero IDs intentionally disable those purchase paths.
