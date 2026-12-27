@@ -272,7 +272,6 @@ function Service.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		profiles[player.UserId] = nil
 		loaded[player.UserId] = nil
-		busy[player.UserId] = nil
 	end)
 end
 
