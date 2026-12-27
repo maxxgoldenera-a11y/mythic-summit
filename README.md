@@ -1,6 +1,18 @@
 # MYTHIC SUMMIT
 
-A dreamy-cinematic extreme mountain climbing experience for Roblox.
+**BEYOND THE SUMMIT**  
+*Not Every Journey Is About Reaching the Top.*
+
+A dreamy-cinematic extreme mountain climbing experience for Roblox, where challenging climbs, quiet exploration, and a hidden story meet.
+
+## Brand identity
+- **Game title:** MYTHIC SUMMIT
+- **Subtitle:** BEYOND THE SUMMIT
+- **Tagline:** Not Every Journey Is About Reaching the Top.
+- **Story figure:** THE LONELY SOUL — a fictional, symbolic reflection of the world's creator within the game.
+- **Developer identity:** THE CREATOR — a reserved title for the verified developer account, implemented through Roblox UserId validation.
+
+The developer cameo is a fictional character in the game's narrative. It does not describe the real-world condition or fate of the developer.
 
 ## Project status
 This repository is a development kit, not yet a playable Roblox place. Map assembly, Studio testing, asset configuration, and publishing require Roblox Studio on a supported PC.
@@ -10,6 +22,7 @@ This repository is a development kit, not yet a playable Roblox place. Map assem
 - Six natural mountain zones with restrained fantasy accents.
 - First-clear pacing target: 45–60 minutes, to be validated by playtests.
 - Solo and opt-in Duo summit stories connected by Eternal Echo.
+- Environmental storytelling that rewards curiosity without forcing players to stop speedrunning.
 - Summit Memory Billboard with filtered, moderated player messages.
 - Android, PC, and console; mobile performance is a first-class constraint.
 - Server-authoritative progression and purchases. No pay-to-win advantages.
