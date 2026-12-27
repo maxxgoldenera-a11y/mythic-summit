@@ -77,6 +77,8 @@ local function updateStored(userId: number, transform: StoryMutator): (boolean, 
 	for attempt = 1, 3 do
 		ok, result = pcall(function()
 			return store:UpdateAsync(tostring(userId), function(raw)
+				-- Recheck local lease ownership inside every retry of the atomic mutation.
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local profile = sanitize(raw)
 				transform(profile)
@@ -116,7 +118,7 @@ local function loadPlayer(player: Player)
 		warn("MYTHIC SUMMIT: Memory Fragment profile unavailable", player.UserId, lastError)
 		return
 	end
-	if player.Parent ~= Players then return end
+	if player.Parent ~= Players or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return end
 	if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then
 		player:SetAttribute("MemoryFragmentDataUnavailable", true)
 		warn("MYTHIC SUMMIT: Memory Fragment session generation mismatch after fenced load", player.UserId)
@@ -132,7 +134,7 @@ local function loadPlayer(player: Player)
 	if profiles[player.UserId].EpilogueCompleted then
 		task.spawn(function()
 			for _ = 1, 30 do
-				if player.Parent ~= Players then return end
+				if player.Parent ~= Players or not Session.IsReady(player) then return end
 				local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
 				if auraDataUnavailable == false then
 					if AuraService.GrantAura(player, "beyond_the_summit") then
