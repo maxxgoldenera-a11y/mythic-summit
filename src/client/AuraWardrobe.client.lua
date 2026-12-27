@@ -120,9 +120,12 @@ local qualityIndex = 1
 local function applyLocalQuality(character: Model)
 	local multiplier = if qualityIndex == 1 then 1 elseif qualityIndex == 2 then 0.55 else 0.25
 	for _, descendant in character:GetDescendants() do
+		local auraFolder = descendant:FindFirstAncestor("MythicSummitAura")
+		local state = auraFolder and auraFolder:GetAttribute("AdaptiveState") or "Idle"
+		local stateMultiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
 		if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
 			local baseRate = descendant:GetAttribute("BaseRate")
-			if typeof(baseRate) == "number" then descendant.Rate = math.max(1, math.floor(baseRate * multiplier)) end
+			if typeof(baseRate) == "number" then descendant.Rate = math.max(1, math.floor(baseRate * multiplier * stateMultiplier)) end
 		elseif descendant:IsA("PointLight") and descendant.Name == "AuraLight" then
 			local baseBrightness = descendant:GetAttribute("BaseBrightness")
 			if typeof(baseBrightness) == "number" then descendant.Brightness = baseBrightness * multiplier end
@@ -283,25 +286,31 @@ qualityButton.Activated:Connect(function()
 	end
 end)
 changed.OnClientEvent:Connect(refresh)
+local function watchAuraFolder(folder: Instance)
+	if not folder:IsA("Folder") or folder.Name ~= "MythicSummitAura" then return end
+	local character = folder.Parent
+	if character and character:IsA("Model") then task.defer(applyLocalQuality, character) end
+	folder:GetAttributeChangedSignal("AdaptiveState"):Connect(function()
+		local currentCharacter = folder.Parent
+		if currentCharacter and currentCharacter:IsA("Model") then applyLocalQuality(currentCharacter) end
+	end)
+end
 workspace.DescendantAdded:Connect(function(descendant)
 	if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
 		task.defer(function()
 			local character = descendant:FindFirstAncestorOfClass("Model")
 			if character then applyLocalQuality(character) end
 		end)
+	elseif descendant:IsA("Folder") and descendant.Name == "MythicSummitAura" then
+		watchAuraFolder(descendant)
 	end
 end)
 for _, other in Players:GetPlayers() do
 	if other.Character then
-		other.Character.DescendantAdded:Connect(function(descendant)
-			if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then task.defer(applyLocalQuality, other.Character) end
-		end)
+		applyLocalQuality(other.Character)
+		local existingFolder = other.Character:FindFirstChild("MythicSummitAura")
+		if existingFolder then watchAuraFolder(existingFolder) end
 	end
-	other.CharacterAdded:Connect(function(character)
-		character.DescendantAdded:Connect(function(descendant)
-			if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then task.defer(applyLocalQuality, character) end
-		end)
-	end)
 end
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(_player, _passId, purchased)
 	if purchased then
