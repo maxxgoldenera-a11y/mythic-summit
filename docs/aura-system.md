@@ -2,7 +2,7 @@
 
 ## Locked design
 - 24 launch Auras: 12 Free, 8 Premium, 4 Mythic.
-- Adaptive Aura: Idle, Movement, Jump, Landing.
+- Adaptive Aura: Idle, Movement, Jump, Landing, plus six-zone environmental intensity response.
 - Full Visibility: server-created effects replicate to all clients.
 - Hybrid ownership: the Aura Game Pass unlocks all 8 Premium Auras; three separate Mythic Game Passes unlock Eternal Cosmos, Seraphim Requiem, and Genesis Overlord; Beyond the Summit is a story reward.
 - Cosmetic only: no movement, jump, checkpoint, route, or progression advantage.
@@ -12,7 +12,8 @@
 ## Files
 - `AuraConfig.lua`: 24-item catalog, tier, color, effect style, and progression requirements.
 - `AuraPurchaseService.lua`: server-side Game Pass ownership verification.
-- `AuraEffects.lua`: replicated particle/light presentation, Mythic highlight signatures, and adaptive effect budgets. No physics changes.
+- `AuraEffects.lua`: replicated particle/light presentation, Mythic highlight signatures, and activity/zone adaptive effect budgets. No physics changes.
+- `AuraZoneService.lua`: server-side zone-volume bridge that sets the current mountain-zone attribute.
 - `AuraService.lua`: DataStore persistence, free unlocks, equip validation, adaptive state.
 - `AuraWardrobe.client.lua`: touch-friendly collection UI and purchase prompts.
 - `Config.lua`: Aura DataStore and Game Pass ID slots.
@@ -38,6 +39,7 @@ Create ModuleScripts under ServerScriptService with the exact names matching `sr
 
 ## Important limits / follow-up work
 - The Aura Sanctuary requires map geometry and spawn/preview staging in Studio; this code supplies the wardrobe and aura presentation foundation, not the physical sanctuary build.
+- Environmental response is wired through `AuraZoneService`, but the map still needs seven tagged zone-volume parts with the documented `ZoneName` values.
 - The story reward grant is not wired to the current cinematic because the client cinematic has no server-verified completion signal.
 - The wardrobe includes a private four-second particle preview on the player's own avatar. A polished 3D viewport preview and physical Aura Sanctuary remain Studio/map tasks.
 - Server-created effects are visible to everyone. The wardrobe includes a local Full / Balanced / Performance selector that reduces particle rates and light brightness for that viewer only; the setting is session-only.
