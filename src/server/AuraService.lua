@@ -56,6 +56,7 @@ local function save(userId: number): boolean
 	for attempt = 1, 3 do
 		ok, result = pcall(function()
 			return store:UpdateAsync(tostring(userId), function(raw)
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local stored = sanitize(raw)
 				for auraId, owned in snapshot.Owned do
