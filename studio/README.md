@@ -15,13 +15,13 @@ Paste each source file's complete contents into its matching instance. Keep serv
 
 1. Run `studio/BuildMythicSummit.command.lua` once from Studio's Command Bar.
 2. The generator replaces only `Workspace.MYTHIC_SUMMIT_GENERATED`; it does not replace other Workspace content.
-3. Confirm the generated checkpoint, summit, donor-board, obstacle, aura-zone, memory-fragment, and epilogue tags and attributes in CollectionService.
+3. Confirm the generated checkpoint, summit, global summit leaderboard, donor Hall of Fame, obstacle, aura-zone, memory-fragment, and epilogue tags and attributes in CollectionService.
 4. Keep the generator output as a first-pass greybox. It is not the final terrain or a release-ready map.
 5. Do not run the generator again after manually building inside `MYTHIC_SUMMIT_GENERATED` unless you intend to replace that generated folder.
 
 ## Donor Hall of Fame (Top 3)
 
-1. The generator creates an anchored `DonorHallOfFameBoard` Part at Base Camp and applies the `DonorHallOfFame` tag.
+1. The generator creates an anchored `DonorHallOfFameBoard` Part at Base Camp and applies the `DonorHallOfFame` tag. It also creates a separate `TopSummitsBoard` Part tagged `TopSummitsBoard` for the global summit leaderboard.
 2. Keep the floor area in front of the sign clear for three 5.5 × 5.5-stud podiums, arranged left-to-right as #2, #1, #3.
 3. The server creates podiums, loads the actual Roblox avatars for the global top three donor UserIds, and refreshes the display every 90 seconds.
 4. The donor ranking source is the server-only `DonorTotals` OrderedDataStore. Do not write to it from a LocalScript or client RemoteEvent.
