@@ -45,18 +45,24 @@ local function save(userId: number): boolean
 	local profile = profiles[userId]
 	if not profile then return false end
 	local snapshot = sanitize(profile)
-	local ok, err = pcall(function()
-		store:UpdateAsync(tostring(userId), function(raw)
-			local stored = sanitize(raw)
-			for auraId, owned in snapshot.Owned do
-				if owned then stored.Owned[auraId] = true end
-			end
-			stored.Equipped = snapshot.Equipped
-			return stored
+	local ok, err
+	for attempt = 1, 3 do
+		ok, err = pcall(function()
+			store:UpdateAsync(tostring(userId), function(raw)
+				local stored = sanitize(raw)
+				for auraId, owned in snapshot.Owned do
+					if owned then stored.Owned[auraId] = true end
+				end
+				stored.Equipped = snapshot.Equipped
+				return stored
+			end)
 		end)
-	end)
-	if not ok then warn("MYTHIC SUMMIT: Aura save failed", userId, err) end
-	return ok
+		if ok then return true end
+		warn("MYTHIC SUMMIT: Aura save attempt failed", userId, attempt, err)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
+	warn("MYTHIC SUMMIT: Aura save failed after retries", userId, err)
+	return false
 end
 
 local function hasAccess(player: Player, definition): boolean
