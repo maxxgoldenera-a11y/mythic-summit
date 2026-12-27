@@ -62,7 +62,7 @@ function LeaderboardService.SetSummits(userId: number, summits: number): boolean
 end
 
 function LeaderboardService.GetTopSummits(limit: number?): ({{UserId: number, Summits: number}}?, string?)
-	local pageSize = math.clamp(math.floor(limit or 10), 1, 50)
+	local pageSize = math.clamp(math.floor(limit or 10), 1, 100)
 	local success, result = pcall(function()
 		local pages = orderedStore:GetSortedAsync(false, pageSize)
 		return pages:GetCurrentPage()
