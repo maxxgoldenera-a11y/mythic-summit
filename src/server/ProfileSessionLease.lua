@@ -1,7 +1,6 @@
 --!strict
--- Cross-server profile lease foundation.
--- IMPORTANT: Every player-scoped DataStore record must validate the returned
--- Generation in its own UpdateAsync callback before this module is production-enabled.
+-- Cross-server profile lease primitive used by ProfileSessionCoordinator.
+-- Player services must validate their SessionGeneration in every UpdateAsync mutation.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 
