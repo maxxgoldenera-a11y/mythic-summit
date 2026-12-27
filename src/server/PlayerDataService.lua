@@ -184,7 +184,10 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 			-- Do not overwrite an increment that may have happened in another server.
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
 			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
-			if snapshot.LastAwardedExpeditionId then stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId end
+			-- Never regress the durable expedition receipt from a newer UpdateAsync award.
+			if not stored.LastAwardedExpeditionId and snapshot.LastAwardedExpeditionId then
+				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
+			end
 			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
