@@ -60,3 +60,14 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 
 ## Studio validation still required
 This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
+
+
+## Interactive obstacle controllers
+
+`ObstacleMotionService` initializes from Bootstrap and handles three server-side CollectionService tags:
+
+- `MovingObstacle`: anchored BasePart with Vector3 `TravelOffset` and optional numeric `TravelTime`.
+- `RotatingObstacle`: anchored BasePart with optional `RotationAxis` (X/Y/Z), `RotationDegrees`, and `RotationTime`.
+- `CollapsingObstacle`: player-touched BasePart with optional `CollapseDelay` and `ResetDelay`; the server briefly disables collision and restores the original state.
+
+The blockout generator tags examples in Whispering Forest, Azure Falls, Forgotten Ridge, Frozen Reverie, Heaven's Edge, and Celestial Summit. These are first-pass mechanics and still require route fairness, touch, collision, and mobile playtesting.
