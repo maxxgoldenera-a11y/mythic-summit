@@ -65,7 +65,23 @@ A central coordinator or explicit service registration is preferable to independ
 
 PR #3 persists the checkpoint ID and applies it only after a successful DataStore update. Its reset-after-summit operation intentionally writes zero, so the ordinary monotonic `max(current, target)` rule must not be applied to resets. Keep reset and progression as distinct validated operations. Ensure a checkpoint save cannot race a reset, and ensure failed persistence does not advance the player's local checkpoint.
 
-### 5. Aura and Memory Fragment services need the same session readiness contract
+### 5. Summit award and checkpoint reset are a cross-store transaction
+
+PR #3's SummitService resets the persistent checkpoint to zero **before** calling PlayerDataService.AddSummit. This prevents farming by respawning at checkpoint 18, but creates a lost-progress window: if the Player Profile UpdateAsync fails after the checkpoint reset succeeds, the player loses the completed route without receiving a summit.
+
+Simply reversing the two calls is not safe: if the summit write succeeds and checkpoint reset fails, a rejoin or repeated finish touch could award the same completed route again. The two DataStores cannot be made atomic by ordering alone.
+
+Before release, introduce a durable, idempotent route-completion receipt:
+- identify each completed expedition with a unique run/attempt ID persisted with checkpoint progression;
+- atomically record the summit award against that run ID in the Player Profile store (or a dedicated receipt store with a carefully defined recovery protocol);
+- make repeated award attempts for the same run ID return the original result without incrementing again;
+- reset the checkpoint only after the award receipt is confirmed;
+- recover a confirmed award with a pending checkpoint reset on next join;
+- ensure the route attempt ID changes only when a new expedition is legitimately started.
+
+Do not implement a quick call-order swap. This needs an explicit recovery state machine and failure-injection tests.
+
+### 6. Aura and Memory Fragment services need the same session readiness contract
 
 PR #6 serializes Aura saves only within one server. That protects against stale local writes but not two different servers. Memory Fragment updates merge unique IDs, which helps idempotency, but epilogue completion and the Aura reward grant can still be interrupted between stores.
 
@@ -103,7 +119,7 @@ A later-join repair is useful, but it is not equivalent to a durable reward outb
 ## Additional source-level issues to audit during implementation
 
 - PlayerDataService's current `saving` flag and PR #6 wait loop need a bounded, observable shutdown policy; never clear a lock while an active write is still running.
-- CheckpointService's `saving` flag must serialize checkpoint advancement and summit reset, and cleanup must not erase state while a write is in flight.
+- CheckpointService's `saving` flag must serialize checkpoint advancement and summit reset, and cleanup must not erase state while a write is in flight. Summit award and checkpoint reset also need the idempotent run-receipt protocol described above.
 - AuraService's per-server save lock must be combined with session ownership, not replaced by it.
 - MemoryFragmentService's `busy` flag is local to one server and cannot be treated as a distributed lock.
 - Verify service initialization order and PlayerAdded races. The session coordinator must be initialized before profile-owning services connect handlers.
