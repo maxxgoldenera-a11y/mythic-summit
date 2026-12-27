@@ -16,6 +16,7 @@ local store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)
 local profiles: {[number]: AuraProfile} = {}
 local loaded: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
+local zoneConnections: {[number]: RBXScriptConnection} = {}
 local remote: RemoteFunction
 local changed: RemoteEvent
 local REQUEST_COOLDOWN = 0.35
@@ -228,6 +229,9 @@ function AuraService.Init()
 		profiles[player.UserId] = nil
 		loaded[player.UserId] = nil
 		lastRequest[player.UserId] = nil
+		local zoneConnection = zoneConnections[player.UserId]
+		if zoneConnection then zoneConnection:Disconnect() end
+		zoneConnections[player.UserId] = nil
 	end)
 
 	task.spawn(function()
@@ -252,7 +256,9 @@ function AuraService.Init()
 				AuraEffects.SetEnvironment(character, player:GetAttribute("CurrentMountainZone"), definition)
 			end
 		end
-		player:GetAttributeChangedSignal("CurrentMountainZone"):Connect(updateEnvironment)
+		local previousZoneConnection = zoneConnections[player.UserId]
+		if previousZoneConnection then previousZoneConnection:Disconnect() end
+		zoneConnections[player.UserId] = player:GetAttributeChangedSignal("CurrentMountainZone"):Connect(updateEnvironment)
 		updateEnvironment()
 		local function update(state: string)
 			local profile = profiles[player.UserId]
