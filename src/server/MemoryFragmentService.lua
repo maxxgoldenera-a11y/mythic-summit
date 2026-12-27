@@ -19,8 +19,9 @@ local profiles: {[number]: StoryProfile} = {}
 local loaded: {[number]: boolean} = {}
 local busy: {[number]: boolean} = {}
 local connections: {[Instance]: RBXScriptConnection} = {}
+type StoryMutator = (profile: StoryProfile) -> ()
 
-local FRAGMENTS = {
+local FRAGMENTS: {[string]: boolean} = {
 	whispering_forest = true,
 	azure_falls = true,
 	forgotten_ridge = true,
@@ -64,7 +65,7 @@ local function publish(player: Player)
 	player:SetAttribute("LonelySoulEpilogueCompleted", profile.EpilogueCompleted)
 end
 
-local function updateStored(userId: number, transform): (boolean, StoryProfile?)
+local function updateStored(userId: number, transform: StoryMutator): (boolean, StoryProfile?)
 	local ok, result
 	local lastError
 	for attempt = 1, 3 do
@@ -182,6 +183,22 @@ local function completeEpilogue(player: Player, part: BasePart, prompt: Proximit
 		player:SetAttribute("BeyondTheSummitUnlocked", true)
 	else
 		player:SetAttribute("BeyondTheSummitUnlockPending", true)
+		task.spawn(function()
+			for _ = 1, 30 do
+				if player.Parent ~= Players then return end
+				local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
+				if auraDataUnavailable == false then
+					if AuraService.GrantAura(player, "beyond_the_summit") then
+						player:SetAttribute("BeyondTheSummitUnlockPending", false)
+						player:SetAttribute("BeyondTheSummitUnlocked", true)
+					end
+					return
+				elseif auraDataUnavailable == true then
+					return
+				end
+				task.wait(1)
+			end
+		end)
 	end
 	busy[userId] = nil
 end
