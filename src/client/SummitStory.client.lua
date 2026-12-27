@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("SummitStoryRemote") :: RemoteEvent
@@ -52,6 +53,40 @@ skip.Text = "SKIP"
 skip.Parent = panel
 Instance.new("UICorner", skip).CornerRadius = UDim.new(0, 8)
 skip.Activated:Connect(function() skipRequested = true end)
+
+local choicePanel = Instance.new("Frame")
+choicePanel.AnchorPoint = Vector2.new(0.5, 0.5)
+choicePanel.Position = UDim2.fromScale(0.5, 0.5)
+choicePanel.Size = UDim2.fromScale(0.82, 0.2)
+choicePanel.BackgroundColor3 = Color3.fromRGB(22, 28, 42)
+choicePanel.Visible = false
+choicePanel.Parent = gui
+Instance.new("UICorner", choicePanel).CornerRadius = UDim.new(0, 12)
+
+local choiceTitle = Instance.new("TextLabel")
+choiceTitle.BackgroundTransparency = 1
+choiceTitle.Position = UDim2.fromScale(0.04, 0.06)
+choiceTitle.Size = UDim2.fromScale(0.92, 0.35)
+choiceTitle.Text = "YOUR JOURNEY HAS REACHED THE SUMMIT"
+choiceTitle.TextColor3 = Color3.new(1,1,1)
+choiceTitle.TextScaled = true
+choiceTitle.Font = Enum.Font.GothamBold
+choiceTitle.Parent = choicePanel
+
+local soloButton = Instance.new("TextButton")
+soloButton.Position = UDim2.fromScale(0.05, 0.52)
+soloButton.Size = UDim2.fromScale(0.42, 0.34)
+soloButton.BackgroundColor3 = Color3.fromRGB(185, 217, 208)
+soloButton.TextColor3 = Color3.fromRGB(20, 25, 32)
+soloButton.Text = "THE LAST LIGHT"
+soloButton.TextScaled = true
+soloButton.Font = Enum.Font.GothamBold
+soloButton.Parent = choicePanel
+Instance.new("UICorner", soloButton).CornerRadius = UDim.new(0, 8)
+soloButton.Activated:Connect(function()
+	choicePanel.Visible = false
+	remote:FireServer("StartSolo")
+end)
 
 local invitePanel = Instance.new("Frame")
 invitePanel.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -182,7 +217,10 @@ local function playStory(mode: string, partnerName: string?)
 end
 
 remote.OnClientEvent:Connect(function(action: string, data)
-	if action == "PlayStory" and typeof(data) == "table" then
+	if action == "ShowChoice" then
+		choicePanel.Visible = true
+	elseif action == "PlayStory" and typeof(data) == "table" then
+		choicePanel.Visible = false
 		task.spawn(playStory, data.mode == "Duo" and "Duo" or "Solo", data.partnerName)
 	elseif action == "InviteReceived" and typeof(data) == "table" then
 		inviteFromUserId = data.fromUserId
@@ -237,13 +275,14 @@ task.spawn(function()
 		local myChar = player.Character
 		local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
 		if myRoot and myRoot:IsA("BasePart") then
-			for _, finish in workspace:GetDescendants() do
-				if finish:IsA("BasePart") and finish:GetAttribute("IsSummitFinish") == true then
-					if (myRoot.Position - finish.Position).Magnitude <= 35 then ok = true break end
+			for _, finish in CollectionService:GetTagged("SummitFinish") do
+				if finish:IsA("BasePart") and (myRoot.Position - finish.Position).Magnitude <= 40 then
+					ok = true
+					break
 				end
 			end
 		end
-		inviteButton.Visible = ok and not playing
+		inviteButton.Visible = ok and not playing and not choicePanel.Visible
 		task.wait(1)
 	end
 end)
