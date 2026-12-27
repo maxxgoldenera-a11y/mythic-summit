@@ -244,6 +244,7 @@ end
 
 function Service.Flush(player: Player)
 	while busy[player.UserId] do task.wait(0.05) end
+	return true
 end
 
 function Service.Init()
