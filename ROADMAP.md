@@ -20,7 +20,10 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 ## Phase 2 — Progression and summit
 - [x] Player profile and summit award starter.
 - [x] Global Top Summits and physical board starter.
+- [x] Summit story requires a recent server-awarded summit; Duo requires both recent awards, proximity, and acceptance (Studio test pending).
+- [x] Global Top Summits and physical board starter.
 - [ ] Cross-server profile session locking before public launch.
+- [ ] Persistent checkpoint progression before public launch.
 - [ ] Route-completion validation and anti-teleport checks before competitive ranking.
 - [ ] Summit badge and measured best-time pipeline.
 
@@ -41,7 +44,7 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 ## Phase 5 — Cosmetic passes
 - [x] Server ownership verification scaffold and VIP/Radio/Aura config slots.
 - [ ] Configure actual Game Pass IDs in Creator Dashboard.
-- [ ] Implement VIP nameplate/lounge, curated Radio UI/audio, Aura selection.
+- [ ] Implement VIP nameplate/lounge and Aura selection. (Radio gamepass has been removed from the current design.)
 - [ ] Profile Android performance and entitlement refresh.
 
 ## Phase 6 — Donations and community
@@ -49,6 +52,7 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [ ] Configure real product IDs and confirmed Robux values.
 - [ ] Weekly donor ranking, anonymous display, donor board, and kiosks.
 - [ ] Add rate limits, moderation, and privacy UX for public content.
+- [ ] Design and implement Community Expedition after party and multiplayer foundations are stable.
 
 ## Release gate
 No code here is confirmed Roblox Studio engine-tested. Before public launch:
@@ -56,5 +60,5 @@ No code here is confirmed Roblox Studio engine-tested. Before public launch:
 2. Install server modules and client LocalScript in documented locations.
 3. Enable API Services only in private test; configure pass/product/badge IDs.
 4. Test solo, two-client Duo, all 18 checkpoints, respawns, DataStore failures, purchases, and mobile controls.
-5. Implement session locking, route validation, content moderation, and recovery handling.
+5. Implement session locking, persistent checkpoints, route validation, content moderation, and recovery handling.
 6. Profile low-end Android and target PC before publishing.
