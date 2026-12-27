@@ -315,6 +315,61 @@ for checkpointId = 1, 18 do
  end
 end
 
+-- Lightweight landmark dressing: recognizable silhouettes without dense meshes or particles.
+local landmarkFolder = folder("ZoneLandmarks", world)
+for zoneIndex = 1, 6 do
+ local firstId = (zoneIndex - 1) * 3 + 1
+ local lastId = firstId + 2
+ local center = (points[firstId] + points[lastId]) / 2
+ local zoneDecor = folder(zoneNames[zoneIndex]:gsub("%W", "") .. "Landmarks", landmarkFolder)
+ if zoneIndex == 1 then
+  for n = 1, 4 do
+   local offset = Vector3.new((n % 2 == 0 and 1 or -1) * (34 + n * 3), 0, (n - 2.5) * 22)
+   local trunk = makePart("AncientTreeTrunk_" .. n, Vector3.new(5, 25, 5), CFrame.new(center + offset + Vector3.new(0, 12, 0)) * CFrame.Angles(0, 0, math.rad(90)), palette.Forest, Enum.Material.Wood, zoneDecor, Enum.PartType.Cylinder)
+   trunk.CanCollide = false
+   local crown = makePart("MossCanopy_" .. n, Vector3.new(23, 19, 23), CFrame.new(center + offset + Vector3.new(0, 28, 0)), palette.Moss, Enum.Material.Grass, zoneDecor, Enum.PartType.Ball)
+   crown.CanCollide = false
+  end
+ elseif zoneIndex == 2 then
+  for n = 1, 3 do
+   local cliff = makePart("AzureCliffFace_" .. n, Vector3.new(26, 44 + n * 5, 18), CFrame.new(center + Vector3.new(-42 + n * 38, 10, 48)), palette.Water, Enum.Material.Slate, zoneDecor)
+   cliff.CanCollide = false
+   local mist = makePart("FallsMist_" .. n, Vector3.new(22, 10, 22), CFrame.new(center + Vector3.new(-42 + n * 38, 3, 30)), palette.Azure, Enum.Material.Glass, zoneDecor, Enum.PartType.Ball)
+   mist.Transparency = 0.55
+   mist.CanCollide = false
+  end
+ elseif zoneIndex == 3 then
+  for n = 1, 3 do
+   local pillar = makePart("ForgottenMonument_" .. n, Vector3.new(7, 30 + n * 4, 7), CFrame.new(center + Vector3.new(-42 + n * 42, 15, 42)), palette.Ruin, Enum.Material.Rock, zoneDecor)
+   pillar.CanCollide = false
+   local cap = makePart("RuinCapstone_" .. n, Vector3.new(13, 4, 13), CFrame.new(center + Vector3.new(-42 + n * 42, 33 + n * 4, 42)), palette.Stone, Enum.Material.Slate, zoneDecor)
+   cap.CanCollide = false
+  end
+ elseif zoneIndex == 4 then
+  for n = 1, 5 do
+   local crystal = makePart("GlacierCrystal_" .. n, Vector3.new(6 + n, 22 + (n % 3) * 8, 6 + n), CFrame.new(center + Vector3.new((n - 3) * 18, 12, 42 + (n % 2) * 10)) * CFrame.Angles(0, 0, math.rad((n % 2 == 0 and 1 or -1) * 12)), palette.Frost, Enum.Material.Glass, zoneDecor, Enum.PartType.Wedge)
+   crystal.Transparency = 0.18
+   crystal.CanCollide = false
+  end
+ elseif zoneIndex == 5 then
+  for n = 1, 4 do
+   local cloud = makePart("HeavensCloudBank_" .. n, Vector3.new(30, 12, 24), CFrame.new(center + Vector3.new((n - 2.5) * 32, -5 + (n % 2) * 8, 48)), palette.Cloud, Enum.Material.SmoothPlastic, zoneDecor, Enum.PartType.Ball)
+   cloud.Transparency = 0.18
+   cloud.CanCollide = false
+  end
+ else
+  for n = 1, 5 do
+   local star = makePart("CelestialMemoryLight_" .. n, Vector3.new(3, 3, 3), CFrame.new(center + Vector3.new((n - 3) * 22, 18 + (n % 2) * 9, 42)), palette.Gold, Enum.Material.Neon, zoneDecor, Enum.PartType.Ball)
+   star.CanCollide = false
+   local glow = Instance.new("PointLight")
+   glow.Color = palette.Gold
+   glow.Brightness = 0.45
+   glow.Range = 10
+   glow.Parent = star
+  end
+ end
+end
+
 -- Aura-zone volumes and one optional Memory Fragment per region.
 for zoneIndex = 1, 6 do
  local firstId = (zoneIndex - 1) * 3 + 1
