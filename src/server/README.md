@@ -22,6 +22,8 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - AuraService
 - AuraZoneService
 - MemoryFragmentService
+- DonorHallOfFameService
+- ObstacleMotionService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services.
 
@@ -29,6 +31,8 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Checkpoint BaseParts: CollectionService tag `Checkpoint`, integer attribute `CheckpointId` from 1 to 18.
 - Summit finish BasePart: tag `SummitFinish`.
 - Physical global summit board BasePart: tag `TopSummitsBoard`.
+- Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
+- Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
 - Memory Fragment BaseParts: tag `MemoryFragment`, valid `FragmentId`, and a ProximityPrompt.
 - The Waiting Place epilogue trigger: tag `LonelySoulEpilogue` and a ProximityPrompt.
