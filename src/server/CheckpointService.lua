@@ -297,7 +297,6 @@ function CheckpointService.Init()
 		playerReady[userId] = nil
 		playerLoadFailed[userId] = nil
 		touchDebounce[userId] = nil
-		saving[userId] = nil
 	end)
 end
 
