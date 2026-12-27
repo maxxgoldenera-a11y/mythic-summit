@@ -53,7 +53,7 @@ local function sanitize(raw: any): Profile
 end
 
 function PlayerDataService.IsLoaded(player: Player): boolean
-	return loaded[player.UserId] == true
+	return loaded[player.UserId] == true and Session.IsReady(player)
 end
 
 function PlayerDataService.GetProfile(player: Player): Profile?
@@ -133,8 +133,8 @@ function PlayerDataService.SavePlayer(player: Player)
 	saving[userId] = true
 	local key = tostring(userId)
 	local snapshot = sanitize(profile)
-	local success, err = pcall(function()
-		profileStore:UpdateAsync(key, function(raw)
+	local success, result = pcall(function()
+		return profileStore:UpdateAsync(key, function(raw)
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local stored = sanitize(raw)
 			-- Do not overwrite an increment that may have happened in another server.
@@ -144,10 +144,14 @@ function PlayerDataService.SavePlayer(player: Player)
 			return stored
 		end)
 	end)
-	if not success or typeof(err) == "table" then
-		warn("MYTHIC SUMMIT: profile save failed for", userId, err)
+	if not success or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
+		warn("MYTHIC SUMMIT: profile save failed or session fence rejected write for", userId, result)
 	end
 	saving[userId] = nil
+end
+
+function PlayerDataService.Flush(player: Player)
+	PlayerDataService.SavePlayer(player)
 end
 
 function PlayerDataService.Init()
