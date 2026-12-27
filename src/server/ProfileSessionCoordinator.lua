@@ -69,6 +69,22 @@ local function preparePlayer(player: Player)
 	local userId = player.UserId
 	player:SetAttribute("ProfileSessionReady", false)
 	player:SetAttribute("ProfileSessionUnavailable", false)
+	-- A fast rejoin in the same server must not reuse a session that the
+	-- previous Player instance is still flushing and releasing.
+	local deadline = os.clock() + 25
+	while flushing[userId] and player.Parent == Players and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	if player.Parent ~= Players then return end
+	if flushing[userId] then
+		failed[userId] = true
+		player:SetAttribute("ProfileSessionUnavailable", true)
+		warn("MYTHIC SUMMIT: previous player session did not finish flushing before rejoin", userId)
+		return
+	end
+	ready[userId] = nil
+	failed[userId] = nil
+	generations[userId] = nil
 	local acquired, generation = Lease.Acquire(player)
 	if not acquired or not generation then
 		failed[userId] = true
