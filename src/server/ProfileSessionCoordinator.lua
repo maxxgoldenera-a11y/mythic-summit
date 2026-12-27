@@ -1,0 +1,106 @@
+--!strict
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local Config = require(script.Parent.Config)
+local Lease = require(script.Parent.ProfileSessionLease)
+local Coordinator = {}
+local ready: {[number]: boolean} = {}
+local failed: {[number]: boolean} = {}
+local generations: {[number]: number} = {}
+local stores = {
+ DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles),
+ DataStoreService:GetDataStore(Config.DataStores.Checkpoints),
+ DataStoreService:GetDataStore(Config.DataStores.AuraProfiles),
+ DataStoreService:GetDataStore(Config.DataStores.MemoryFragments),
+}
+local function fenceStore(store: GlobalDataStore, userId: number, generation: number, isCheckpoint: boolean): boolean
+ local ok, result = pcall(function()
+  return store:UpdateAsync(tostring(userId), function(raw)
+   local currentGeneration = 0
+   local payload = raw
+   if isCheckpoint and typeof(raw) == "number" then
+    payload = {CheckpointId = math.clamp(math.floor(raw), 0, 18)}
+   elseif typeof(raw) == "table" then
+    currentGeneration = if typeof(raw.SessionGeneration) == "number" then raw.SessionGeneration else 0
+   elseif raw ~= nil then
+    return nil
+   end
+   if currentGeneration > generation then return nil end
+   if typeof(payload) ~= "table" then payload = {} end
+   payload.SessionGeneration = generation
+   return payload
+  end)
+ end)
+ if not ok then warn("MYTHIC SUMMIT: failed to fence player store", userId, result); return false end
+ return typeof(result) == "table" and result.SessionGeneration == generation
+end
+local function preparePlayer(player: Player)
+ local userId = player.UserId
+ player:SetAttribute("ProfileSessionReady", false)
+ player:SetAttribute("ProfileSessionUnavailable", false)
+ local acquired, generation = Lease.Acquire(player)
+ if not acquired or not generation then
+  failed[userId] = true
+  player:SetAttribute("ProfileSessionUnavailable", true)
+  return
+ end
+ for index, store in stores do
+  if player.Parent ~= Players or not Lease.IsActive(player) then
+   failed[userId] = true
+   player:SetAttribute("ProfileSessionUnavailable", true)
+   return
+  end
+  if not fenceStore(store, userId, generation, index == 2) then
+   failed[userId] = true
+   player:SetAttribute("ProfileSessionUnavailable", true)
+   warn("MYTHIC SUMMIT: profile store fencing incomplete; player data remains locked", userId, index)
+   return
+  end
+ end
+ if player.Parent ~= Players or not Lease.IsActive(player) then
+  failed[userId] = true
+  player:SetAttribute("ProfileSessionUnavailable", true)
+  return
+ end
+ generations[userId] = generation
+ ready[userId] = true
+ player:SetAttribute("ProfileSessionGeneration", generation)
+ player:SetAttribute("ProfileSessionReady", true)
+end
+function Coordinator.IsReady(player: Player): boolean
+ return ready[player.UserId] == true and Lease.IsActive(player) and player:GetAttribute("ProfileSessionReady") == true
+end
+function Coordinator.GetGeneration(player: Player): number?
+ if not Coordinator.IsReady(player) then return nil end
+ return generations[player.UserId]
+end
+function Coordinator.WaitForReady(player: Player): boolean
+ while player.Parent == Players and not ready[player.UserId] and not failed[player.UserId] do task.wait(0.1) end
+ return player.Parent == Players and Coordinator.IsReady(player)
+end
+function Coordinator.Init()
+ local function setup(player: Player) task.spawn(preparePlayer, player) end
+ Players.PlayerAdded:Connect(setup)
+ for _, player in Players:GetPlayers() do setup(player) end
+ Players.PlayerRemoving:Connect(function(player)
+  local userId = player.UserId
+  ready[userId] = nil
+  failed[userId] = nil
+  generations[userId] = nil
+  -- Release is deferred until coordinated service flush exists; expiry is the safe fallback.
+ end)
+ task.spawn(function()
+  while true do
+   task.wait(2)
+   for _, player in Players:GetPlayers() do
+    if ready[player.UserId] and not Lease.IsActive(player) then
+     ready[player.UserId] = nil
+     failed[player.UserId] = true
+     player:SetAttribute("ProfileSessionReady", false)
+     player:SetAttribute("ProfileSessionUnavailable", true)
+    end
+   end
+  end
+ end)
+end
+return Coordinator
