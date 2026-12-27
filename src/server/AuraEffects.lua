@@ -75,7 +75,7 @@ local function addBeam(parent: Instance, attachment0: Attachment, attachment1: A
 	beam.Width1 = width * 0.72
 	beam.LightEmission = 0.9
 	beam.LightInfluence = 0
-	beam.FaceCamera = false
+	beam.FaceCamera = true -- Keep the signature readable from all camera angles.
 	beam.Segments = 1
 	beam.Transparency = NumberSequence.new(0.16, 0.42)
 	beam.Parent = parent
