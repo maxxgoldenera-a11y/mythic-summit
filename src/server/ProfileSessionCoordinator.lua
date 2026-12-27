@@ -8,6 +8,7 @@ local ready: {[number]: boolean} = {}
 local failed: {[number]: boolean} = {}
 local generations: {[number]: number} = {}
 local flushers: {((Player) -> boolean)} = {}
+local flushing: {[number]: boolean} = {}
 
 type FenceTarget = {
 	store: GlobalDataStore,
@@ -116,21 +117,32 @@ end
 
 local function flushAndRelease(player: Player)
 	local userId = player.UserId
+	-- PlayerRemoving and BindToClose can overlap. Only one path may flush/release.
+	if flushing[userId] then
+		while flushing[userId] do task.wait(0.05) end
+		return
+	end
+	flushing[userId] = true
+	local function finishFlush()
+		flushing[userId] = nil
+	end
 	if not ready[userId] or not Lease.IsActive(player) then
 		Lease.Abandon(player)
 		ready[userId] = nil
 		failed[userId] = true
 		generations[userId] = nil
+		finishFlush()
 		return
 	end
 	for _, callback in flushers do
 		local ok, result = pcall(callback, player)
-		if not ok or result == false then
+		if not ok or result ~= true then
 			warn("MYTHIC SUMMIT: player flush failed; lease will expire without renewal", player.UserId, result)
 			Lease.Abandon(player)
 			ready[player.UserId] = nil
 			failed[player.UserId] = true
 			generations[player.UserId] = nil
+			finishFlush()
 			return
 		end
 	end
@@ -139,6 +151,7 @@ local function flushAndRelease(player: Player)
 		ready[userId] = nil
 		failed[userId] = true
 		generations[userId] = nil
+		finishFlush()
 		return
 	end
 	local released = Lease.Release(player)
@@ -148,6 +161,7 @@ local function flushAndRelease(player: Player)
 	ready[userId] = nil
 	failed[userId] = nil
 	generations[userId] = nil
+	finishFlush()
 end
 
 function Coordinator.Init()
