@@ -15,6 +15,7 @@ local AuraService = {}
 local store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)
 local profiles: {[number]: AuraProfile} = {}
 local loaded: {[number]: boolean} = {}
+local saveLocks: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
 local zoneConnections: {[number]: RBXScriptConnection} = {}
 local remote: RemoteFunction
@@ -42,8 +43,12 @@ local function sanitize(raw: any): AuraProfile
 end
 
 local function save(userId: number): boolean
+	-- Serialize writes per player so an older autosave snapshot cannot overwrite
+	-- a newer equip/unequip request from the same server.
+	while saveLocks[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
 	if not profile then return false end
+	saveLocks[userId] = true
 	local snapshot = sanitize(profile)
 	local ok, err
 	for attempt = 1, 3 do
@@ -57,11 +62,15 @@ local function save(userId: number): boolean
 				return stored
 			end)
 		end)
-		if ok then return true end
+		if ok then
+			saveLocks[userId] = nil
+			return true
+		end
 		warn("MYTHIC SUMMIT: Aura save attempt failed", userId, attempt, err)
 		if attempt < 3 then task.wait(2 ^ attempt) end
 	end
 	warn("MYTHIC SUMMIT: Aura save failed after retries", userId, err)
+	saveLocks[userId] = nil
 	return false
 end
 
@@ -247,6 +256,7 @@ function AuraService.Init()
 		profiles[player.UserId] = nil
 		loaded[player.UserId] = nil
 		lastRequest[player.UserId] = nil
+		saveLocks[player.UserId] = nil
 		local zoneConnection = zoneConnections[player.UserId]
 		if zoneConnection then zoneConnection:Disconnect() end
 		zoneConnections[player.UserId] = nil
