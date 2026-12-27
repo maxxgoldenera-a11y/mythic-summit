@@ -249,7 +249,7 @@ for checkpointId = 1, 18 do
  local mid = startPoint:Lerp(endPoint, 0.5)
  if zoneIndex == 1 then
   -- Fallen timber: a low, broad balance log beside the safe stepping line.
-  local log = makePart("WhisperingRoot", Vector3.new(5, 5, 28), CFrame.new(mid + side * 25) * CFrame.Angles(0, 0, math.rad(12)), palette.Forest, Enum.Material.Wood, obstacleFolder, Enum.PartType.Cylinder)
+  local log = makePart("WhisperingRoot", Vector3.new(28, 5, 5), CFrame.new(mid + side * 25) * CFrame.Angles(0, math.rad(90), math.rad(12)), palette.Forest, Enum.Material.Wood, obstacleFolder, Enum.PartType.Cylinder)
   log.CanCollide = true
  elseif zoneIndex == 2 then
   -- Waterfall basin is visual only; stepping stones remain the playable route.
@@ -290,7 +290,7 @@ for zoneIndex = 1, 6 do
  local firstId = (zoneIndex - 1) * 3 + 1
  local lastId = firstId + 2
  local center = (points[firstId] + points[lastId]) / 2
- local volume = makePart("AuraZone_" .. zoneIndex, Vector3.new(220, 110, 260), CFrame.new(center + Vector3.new(0, 25, 0)), palette.White, Enum.Material.ForceField, triggers)
+ local volume = makePart("AuraZone_" .. zoneIndex, Vector3.new(205, 110, 260), CFrame.new(center + Vector3.new(0, 25, 0)), palette.White, Enum.Material.ForceField, triggers)
  volume.Transparency = 1
  volume.CanCollide = false
  volume.CanTouch = true
