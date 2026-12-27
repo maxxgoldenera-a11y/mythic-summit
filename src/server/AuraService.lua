@@ -275,14 +275,17 @@ function AuraService.Init()
 		task.spawn(loadPlayer, player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		save(player.UserId)
 		if player.Character then AuraEffects.Clear(player.Character) end
-		profiles[player.UserId] = nil
-		loaded[player.UserId] = nil
-		lastRequest[player.UserId] = nil
-		local zoneConnection = zoneConnections[player.UserId]
-		if zoneConnection then zoneConnection:Disconnect() end
-		zoneConnections[player.UserId] = nil
+		-- Keep the cached profile available to the coordinator's flush barrier.
+		task.spawn(function()
+			while Session.IsReady(player) do task.wait(0.05) end
+			profiles[player.UserId] = nil
+			loaded[player.UserId] = nil
+			lastRequest[player.UserId] = nil
+			local zoneConnection = zoneConnections[player.UserId]
+			if zoneConnection then zoneConnection:Disconnect() end
+			zoneConnections[player.UserId] = nil
+		end)
 	end)
 
 	task.spawn(function()
