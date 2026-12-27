@@ -229,6 +229,11 @@ function CheckpointService.ResetAfterSummit(player: Player): boolean
 	return true
 end
 
+function CheckpointService.Flush(player: Player)
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+end
+
 function CheckpointService.IsReady(player: Player): boolean
 	return playerReady[player.UserId] == true
 end
