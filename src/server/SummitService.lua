@@ -1,0 +1,69 @@
+--!strict
+-- Tag the summit finish BasePart with CollectionService tag "SummitFinish".
+-- A character can earn at most one summit per spawn. Respawning allows another run.
+-- This is a server-side touch pipeline, not a complete anti-teleport/anti-cheat system.
+
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+
+local PlayerDataService = require(script.Parent.PlayerDataService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
+
+local SummitService = {}
+local connected: {[Instance]: boolean} = {}
+local awardedCharacters: {[Model]: boolean} = {}
+
+local function handleTouch(finishPart: BasePart, hit: BasePart)
+	local character = hit:FindFirstAncestorOfClass("Model")
+	if not character or awardedCharacters[character] then return end
+
+	local player = Players:GetPlayerFromCharacter(character)
+	if not player or not PlayerDataService.IsLoaded(player) then return end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
+		return
+	end
+
+	-- Require the server-observed character root to be close to the tagged finish part.
+	local maxDistance = math.max(finishPart.Size.Magnitude, 12)
+	if (root.Position - finishPart.Position).Magnitude > maxDistance then return end
+
+	awardedCharacters[character] = true
+	local success, total = PlayerDataService.AddSummit(player)
+	if not success or not total then
+		awardedCharacters[character] = nil
+		return
+	end
+
+	LeaderboardService.SetSummits(player.UserId, total)
+	player:SetAttribute("LastSummitAt", os.time())
+end
+
+local function register(instance: Instance)
+	if connected[instance] then return end
+	if not instance:IsA("BasePart") then
+		warn("SummitFinish tag must be applied to a BasePart:", instance:GetFullName())
+		return
+	end
+
+	connected[instance] = true
+	instance.Touched:Connect(function(hit)
+		handleTouch(instance, hit)
+	end)
+end
+
+function SummitService.Init()
+	for _, instance in CollectionService:GetTagged("SummitFinish") do
+		register(instance)
+	end
+	CollectionService:GetInstanceAddedSignal("SummitFinish"):Connect(register)
+
+	Players.PlayerRemoving:Connect(function(player)
+		local character = player.Character
+		if character then awardedCharacters[character] = nil end
+	end)
+end
+
+return SummitService
