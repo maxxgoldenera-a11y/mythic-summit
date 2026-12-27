@@ -21,7 +21,6 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [x] Player profile and summit award starter.
 - [x] Global Top Summits and physical board starter.
 - [x] Summit story requires a recent server-awarded summit; Duo requires both recent awards, proximity, and acceptance (Studio test pending).
-- [x] Global Top Summits and physical board starter.
 - [ ] Cross-server profile session locking before public launch.
 - [ ] Persistent checkpoint progression before public launch.
 - [ ] Route-completion validation and anti-teleport checks before competitive ranking.

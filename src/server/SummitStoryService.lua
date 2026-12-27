@@ -1,5 +1,6 @@
 --!strict
 -- Server-authoritative summit story selection and opt-in duo invitation.
+-- A recent server-awarded summit is required before any story can start.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
@@ -10,6 +11,7 @@ local pending: {[number]: {fromUserId: number, expiresAt: number}} = {}
 local lastInvite: {[number]: number} = {}
 local lastSummit: {[number]: number} = {}
 local INVITE_COOLDOWN, INVITE_TTL, MAX_DISTANCE = 20, 30, 40
+local SUMMIT_STORY_WINDOW = 600
 
 local function atSummit(player: Player): boolean
 	local character = player.Character
@@ -19,6 +21,11 @@ local function atSummit(player: Player): boolean
 		if part:IsA("BasePart") and (root.Position - part.Position).Magnitude <= MAX_DISTANCE then return true end
 	end
 	return false
+end
+
+local function hasRecentSummit(player: Player): boolean
+	local awardedAt = lastSummit[player.UserId]
+	return awardedAt ~= nil and os.clock() - awardedAt <= SUMMIT_STORY_WINDOW
 end
 
 local function send(player: Player, action: string, payload: any?)
@@ -33,15 +40,16 @@ function Service.Init()
 
 	remote.OnServerEvent:Connect(function(player, action, value)
 		if action == "StartSolo" then
-			if not atSummit(player) then return end
+			if not atSummit(player) or not hasRecentSummit(player) then return end
+			lastSummit[player.UserId] = nil
 			send(player, "PlayStory", {mode = "Solo"})
 		elseif action == "Invite" then
-			if typeof(value) ~= "number" or value == player.UserId or not atSummit(player) then return end
+			if typeof(value) ~= "number" or value == player.UserId or not atSummit(player) or not hasRecentSummit(player) then return end
 			local now = os.clock()
 			if now - (lastInvite[player.UserId] or 0) < INVITE_COOLDOWN then return end
 			local target = Players:GetPlayerByUserId(value)
-			if not target or not atSummit(target) then
-				send(player, "Notice", "Ajak pemain yang juga berada di area summit.")
+			if not target or not atSummit(target) or not hasRecentSummit(target) then
+				send(player, "Notice", "Pilih pemain yang juga baru menyelesaikan pendakian dan berada di area summit.")
 				return
 			end
 			lastInvite[player.UserId] = now
@@ -58,11 +66,13 @@ function Service.Init()
 				if inviter then send(inviter, "Notice", "Undangan Duo ditolak atau kedaluwarsa.") end
 				return
 			end
-			if not atSummit(player) or not atSummit(inviter) then
-				send(player, "Notice", "Kedua pemain harus tetap berada di summit.")
+			if not atSummit(player) or not atSummit(inviter) or not hasRecentSummit(player) or not hasRecentSummit(inviter) then
+				send(player, "Notice", "Kedua pemain harus baru menyelesaikan pendakian dan tetap berada di summit.")
 				send(inviter, "Notice", "Duo Story tidak dapat dimulai.")
 				return
 			end
+			lastSummit[player.UserId] = nil
+			lastSummit[inviter.UserId] = nil
 			local id = tostring(os.time()) .. "-" .. tostring(math.min(player.UserId, inviter.UserId))
 			send(player, "PlayStory", {mode="Duo", partnerName=inviter.DisplayName, storyId=id})
 			send(inviter, "PlayStory", {mode="Duo", partnerName=player.DisplayName, storyId=id})
@@ -70,6 +80,8 @@ function Service.Init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		pending[player.UserId] = nil
+		lastSummit[player.UserId] = nil
+		lastInvite[player.UserId] = nil
 		for userId, invite in pairs(pending) do
 			if invite.fromUserId == player.UserId then pending[userId] = nil end
 		end
