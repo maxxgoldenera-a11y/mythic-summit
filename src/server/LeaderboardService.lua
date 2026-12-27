@@ -28,7 +28,9 @@ local function flush(userId: number)
 	end
 
 	local success, err = pcall(function()
-		orderedStore:SetAsync(tostring(userId), value)
+		orderedStore:UpdateAsync(tostring(userId), function(old)
+			return math.max(0, math.floor(tonumber(old) or 0), value)
+		end)
 	end)
 
 	if success then
