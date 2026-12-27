@@ -9,6 +9,7 @@ Config.DataStores = {
 	DonationReceipts = "MythicSummit_DonationReceipts_v1",
 	DonorTotals = "MythicSummit_DonorTotals_v1",
 	AuraProfiles = "MythicSummit_AuraProfiles_v1",
+	MemoryFragments = "MythicSummit_MemoryFragments_v1",
 }
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30

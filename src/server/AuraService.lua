@@ -15,6 +15,7 @@ local AuraService = {}
 local store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)
 local profiles: {[number]: AuraProfile} = {}
 local loaded: {[number]: boolean} = {}
+local saveLocks: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
 local zoneConnections: {[number]: RBXScriptConnection} = {}
 local remote: RemoteFunction
@@ -42,21 +43,35 @@ local function sanitize(raw: any): AuraProfile
 end
 
 local function save(userId: number): boolean
+	-- Serialize writes per player so an older autosave snapshot cannot overwrite
+	-- a newer equip/unequip request from the same server.
+	while saveLocks[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
 	if not profile then return false end
+	saveLocks[userId] = true
 	local snapshot = sanitize(profile)
-	local ok, err = pcall(function()
-		store:UpdateAsync(tostring(userId), function(raw)
-			local stored = sanitize(raw)
-			for auraId, owned in snapshot.Owned do
-				if owned then stored.Owned[auraId] = true end
-			end
-			stored.Equipped = snapshot.Equipped
-			return stored
+	local ok, err
+	for attempt = 1, 3 do
+		ok, err = pcall(function()
+			store:UpdateAsync(tostring(userId), function(raw)
+				local stored = sanitize(raw)
+				for auraId, owned in snapshot.Owned do
+					if owned then stored.Owned[auraId] = true end
+				end
+				stored.Equipped = snapshot.Equipped
+				return stored
+			end)
 		end)
-	end)
-	if not ok then warn("MYTHIC SUMMIT: Aura save failed", userId, err) end
-	return ok
+		if ok then
+			saveLocks[userId] = nil
+			return true
+		end
+		warn("MYTHIC SUMMIT: Aura save attempt failed", userId, attempt, err)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
+	warn("MYTHIC SUMMIT: Aura save failed after retries", userId, err)
+	saveLocks[userId] = nil
+	return false
 end
 
 local function hasAccess(player: Player, definition): boolean
@@ -116,14 +131,26 @@ local function refreshFreeUnlocks(player: Player)
 end
 
 local function loadPlayer(player: Player)
-	local ok, raw = pcall(function()
-		return store:GetAsync(tostring(player.UserId))
-	end)
+	local ok, raw
+	local lastError
+	-- Retry transient DataStore failures. Never mark a failed load as an empty profile:
+	-- doing so could overwrite existing ownership if the player later triggers a save.
+	for attempt = 1, 3 do
+		ok, raw = pcall(function()
+			return store:GetAsync(tostring(player.UserId))
+		end)
+		if ok then break end
+		lastError = raw
+		warn("MYTHIC SUMMIT: Aura profile load attempt failed", player.UserId, attempt, raw)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
 	if not ok then
-		warn("MYTHIC SUMMIT: Aura profile load failed", player.UserId, raw)
+		player:SetAttribute("AuraDataUnavailable", true)
+		warn("MYTHIC SUMMIT: Aura profile unavailable after retries", player.UserId, lastError)
 		return
 	end
 	if player.Parent ~= Players then return end
+	player:SetAttribute("AuraDataUnavailable", false)
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
 	AuraPurchaseService.Refresh(player)

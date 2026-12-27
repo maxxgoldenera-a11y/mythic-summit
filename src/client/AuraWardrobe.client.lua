@@ -120,15 +120,34 @@ local qualityIndex = 1
 local function applyLocalQuality(character: Model)
 	local multiplier = if qualityIndex == 1 then 1 elseif qualityIndex == 2 then 0.55 else 0.25
 	for _, descendant in character:GetDescendants() do
-		local auraFolder = descendant:FindFirstAncestor("MythicSummitAura")
+		-- The replicated Aura folder is a sibling of the character's body parts,
+		-- not an ancestor of their Attachments. Resolve it from the character Model.
+		local characterModel = descendant:FindFirstAncestorOfClass("Model")
+		local auraFolder = characterModel and characterModel:FindFirstChild("MythicSummitAura")
 		local state = auraFolder and auraFolder:GetAttribute("AdaptiveState") or "Idle"
 		local stateMultiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
+		local zone = auraFolder and auraFolder:GetAttribute("EnvironmentZone") or "Base Camp"
+		local zoneMultipliers = {
+			["Whispering Forest"] = 0.92,
+			["Azure Falls"] = 0.9,
+			["Forgotten Ridge"] = 1,
+			["Frozen Reverie"] = 0.82,
+			["Heaven's Edge"] = 1.08,
+			["Celestial Summit"] = 1.15,
+			["Base Camp"] = 1,
+		}
+		local environmentMultiplier = zoneMultipliers[zone] or 1
 		if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
 			local baseRate = descendant:GetAttribute("BaseRate")
-			if typeof(baseRate) == "number" then descendant.Rate = math.max(1, math.floor(baseRate * multiplier * stateMultiplier)) end
+			if typeof(baseRate) == "number" then
+				descendant.Rate = math.max(1, math.floor(baseRate * multiplier * stateMultiplier * environmentMultiplier))
+			end
 		elseif descendant:IsA("PointLight") and descendant.Name == "AuraLight" then
 			local baseBrightness = descendant:GetAttribute("BaseBrightness")
-			if typeof(baseBrightness) == "number" then descendant.Brightness = baseBrightness * multiplier end
+			if typeof(baseBrightness) == "number" then
+				local landingBoost = if state == "Landing" then 1.2 else 1
+				descendant.Brightness = baseBrightness * multiplier * landingBoost
+			end
 		end
 	end
 end
@@ -286,17 +305,22 @@ qualityButton.Activated:Connect(function()
 	end
 end)
 changed.OnClientEvent:Connect(refresh)
+local watchedAuraFolders: {[Instance]: boolean} = {}
+
 local function watchAuraFolder(folder: Instance)
-	if not folder:IsA("Folder") or folder.Name ~= "MythicSummitAura" then return end
-	local character = folder.Parent
-	if character and character:IsA("Model") then task.defer(applyLocalQuality, character) end
-	folder:GetAttributeChangedSignal("AdaptiveState"):Connect(function()
+	if not folder:IsA("Folder") or folder.Name ~= "MythicSummitAura" or watchedAuraFolders[folder] then return end
+	watchedAuraFolders[folder] = true
+	local function refreshCharacterQuality()
 		local currentCharacter = folder.Parent
 		if currentCharacter and currentCharacter:IsA("Model") then applyLocalQuality(currentCharacter) end
-	end)
+	end
+	refreshCharacterQuality()
+	folder:GetAttributeChangedSignal("AdaptiveState"):Connect(refreshCharacterQuality)
+	folder:GetAttributeChangedSignal("EnvironmentZone"):Connect(refreshCharacterQuality)
 end
 workspace.DescendantAdded:Connect(function(descendant)
-	if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
+	if (descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle")
+		or (descendant:IsA("PointLight") and descendant.Name == "AuraLight") then
 		task.defer(function()
 			local character = descendant:FindFirstAncestorOfClass("Model")
 			if character then applyLocalQuality(character) end

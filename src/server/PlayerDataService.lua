@@ -61,18 +61,28 @@ end
 
 function PlayerDataService.LoadPlayer(player: Player): boolean
 	local key = tostring(player.UserId)
-	local success, result = pcall(function()
-		return profileStore:GetAsync(key)
-	end)
+	local success, result
+	local lastError
+	for attempt = 1, 3 do
+		success, result = pcall(function()
+			return profileStore:GetAsync(key)
+		end)
+		if success then break end
+		lastError = result
+		warn("MYTHIC SUMMIT: profile load attempt failed", player.UserId, attempt, result)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
 
 	if not success then
-		warn("MYTHIC SUMMIT: profile load failed for", player.UserId, result)
+		player:SetAttribute("ProfileDataUnavailable", true)
+		warn("MYTHIC SUMMIT: profile unavailable after retries", player.UserId, lastError)
 		return false
 	end
 
 	if player.Parent ~= Players then return false end
 	profiles[player.UserId] = sanitize(result)
 	loaded[player.UserId] = true
+	player:SetAttribute("ProfileDataUnavailable", false)
 	player:SetAttribute("Summits", profiles[player.UserId].Summits)
 	return true
 end
@@ -105,8 +115,10 @@ end
 
 function PlayerDataService.SavePlayer(player: Player)
 	local userId = player.UserId
+	-- Wait for an in-flight autosave instead of silently skipping the leave/shutdown save.
+	while saving[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile or saving[userId] then return end
+	if not profile then return end
 
 	saving[userId] = true
 	local key = tostring(userId)

@@ -65,6 +65,74 @@ function AuraEffects.Clear(character: Model)
 	if folder then folder:Destroy() end
 end
 
+local function addBeam(parent: Instance, attachment0: Attachment, attachment1: Attachment, color: Color3, width: number)
+	local beam = Instance.new("Beam")
+	beam.Name = "MythicAuraBeam"
+	beam.Attachment0 = attachment0
+	beam.Attachment1 = attachment1
+	beam.Color = ColorSequence.new(color)
+	beam.Width0 = width
+	beam.Width1 = width * 0.72
+	beam.LightEmission = 0.9
+	beam.LightInfluence = 0
+	beam.FaceCamera = true -- Keep the signature readable from all camera angles.
+	beam.Segments = 1
+	beam.Transparency = NumberSequence.new(0.16, 0.42)
+	beam.Parent = parent
+end
+
+local function addRing(parent: Attachment, radius: number, height: number, color: Color3, width: number, vertical: boolean?)
+	local points = {}
+	local segments = 8
+	for index = 1, segments do
+		local angle = ((index - 1) / segments) * math.pi * 2
+		local offset = if vertical
+			then Vector3.new(math.cos(angle) * radius, math.sin(angle) * radius, height)
+			else Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
+		local point = Instance.new("Attachment")
+		point.Name = "MythicOrbitPoint"
+		point.Position = offset
+		point.Parent = parent
+		table.insert(points, point)
+	end
+	for index = 1, #points do
+		local nextIndex = (index % #points) + 1
+		addBeam(parent, points[index], points[nextIndex], color, width)
+	end
+end
+
+local function addMythicSignature(rootAttachment: Attachment, definition)
+	local style = definition.Style
+	if style == "Cosmos" then
+		addRing(rootAttachment, 1.35, 0.45, definition.Color, 0.12, false)
+		addRing(rootAttachment, 1.05, -0.35, definition.Accent, 0.09, true)
+	elseif style == "Seraphim" then
+		-- Two layered, feather-like light wings. Geometry stays close to the torso.
+		for side = -1, 1, 2 do
+			local inner = Instance.new("Attachment")
+			inner.Position = Vector3.new(side * 0.18, 0.25, 0.15)
+			inner.Parent = rootAttachment
+			local outer = Instance.new("Attachment")
+			outer.Position = Vector3.new(side * 1.15, 0.95, 0.2)
+			outer.Parent = rootAttachment
+			local tip = Instance.new("Attachment")
+			tip.Position = Vector3.new(side * 1.35, 0.1, 0.28)
+			tip.Parent = rootAttachment
+			addBeam(rootAttachment, inner, outer, definition.Color, 0.2)
+			addBeam(rootAttachment, outer, tip, definition.Accent, 0.16)
+			local lower = Instance.new("Attachment")
+			lower.Position = Vector3.new(side * 0.42, -0.25, 0.18)
+			lower.Parent = rootAttachment
+			addBeam(rootAttachment, inner, lower, definition.Accent, 0.11)
+		end
+	elseif style == "Genesis" then
+		addRing(rootAttachment, 1.2, 0.15, definition.Color, 0.16, false)
+		addRing(rootAttachment, 0.9, 0.75, definition.Accent, 0.1, true)
+	elseif style == "Aurora" then
+		addRing(rootAttachment, 1.05, 0.25, definition.Color, 0.1, false)
+	end
+end
+
 function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	AuraEffects.Clear(character)
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -84,6 +152,9 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	rootAttachment.Name = ROOT_ATTACHMENT
 	rootAttachment.Parent = root
 	makeEmitter(rootAttachment, definition.Color, definition.Accent, definition.Rate, if definition.Tier == "Mythic" then 0.8 else 0.55, 1.2, 1.4, definition.Style)
+	if definition.Tier == "Mythic" then
+		addMythicSignature(rootAttachment, definition)
+	end
 
 	if torso and torso:IsA("BasePart") then
 		local torsoAttachment = Instance.new("Attachment")
