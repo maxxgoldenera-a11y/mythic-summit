@@ -134,6 +134,20 @@ local fragmentIds = {
  "celestial_summit",
 }
 
+-- The route has four checkpoints in Heaven's Edge and two in Celestial Summit.
+-- Keep these ranges aligned with CheckpointService's 18 checkpoint definitions.
+local zoneFirstCheckpoint = {1, 4, 7, 10, 13, 17}
+local zoneLastCheckpoint = {3, 6, 9, 12, 16, 18}
+
+local function getZoneIndex(checkpointId: number): number
+ for zoneIndex = 1, #zoneLastCheckpoint do
+  if checkpointId <= zoneLastCheckpoint[zoneIndex] then
+   return zoneIndex
+  end
+ end
+ return #zoneLastCheckpoint
+end
+
 local function routePoint(index: number): Vector3
  local step = index - 1
  return Vector3.new(step * 100, 20 + step * 17, math.sin(step * 0.62) * 95)
@@ -189,7 +203,7 @@ local points: {[number]: Vector3} = {}
 for checkpointId = 1, 18 do
  local point = routePoint(checkpointId)
  points[checkpointId] = point
- local zoneIndex = math.ceil(checkpointId / 3)
+ local zoneIndex = getZoneIndex(checkpointId)
  local zoneFolder = folder(string.format("%02d_%s", zoneIndex, zoneNames[zoneIndex]), world)
  local platformColor = if zoneIndex == 1 then palette.Moss
   elseif zoneIndex == 2 then palette.Azure
@@ -222,7 +236,7 @@ end
 for checkpointId = 1, 18 do
  local startPoint = if checkpointId == 1 then base else points[checkpointId - 1]
  local endPoint = points[checkpointId]
- local zoneIndex = math.ceil(checkpointId / 3)
+ local zoneIndex = getZoneIndex(checkpointId)
  local obstacleFolder = folder(string.format("Segment_%02d", checkpointId), routeFolder)
  local direction = (endPoint - startPoint).Unit
  local side = Vector3.new(-direction.Z, 0, direction.X)
@@ -318,8 +332,8 @@ end
 -- Lightweight landmark dressing: recognizable silhouettes without dense meshes or particles.
 local landmarkFolder = folder("ZoneLandmarks", world)
 for zoneIndex = 1, 6 do
- local firstId = (zoneIndex - 1) * 3 + 1
- local lastId = firstId + 2
+ local firstId = zoneFirstCheckpoint[zoneIndex]
+ local lastId = zoneLastCheckpoint[zoneIndex]
  local center = (points[firstId] + points[lastId]) / 2
  local zoneDecor = folder(zoneNames[zoneIndex]:gsub("%W", "") .. "Landmarks", landmarkFolder)
  if zoneIndex == 1 then
@@ -372,8 +386,8 @@ end
 
 -- Aura-zone volumes and one optional Memory Fragment per region.
 for zoneIndex = 1, 6 do
- local firstId = (zoneIndex - 1) * 3 + 1
- local lastId = firstId + 2
+ local firstId = zoneFirstCheckpoint[zoneIndex]
+ local lastId = zoneLastCheckpoint[zoneIndex]
  local center = (points[firstId] + points[lastId]) / 2
  local volume = makePart("AuraZone_" .. zoneIndex, Vector3.new(205, 110, 260), CFrame.new(center + Vector3.new(0, 25, 0)), palette.White, Enum.Material.ForceField, triggers)
  volume.Transparency = 1
