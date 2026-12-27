@@ -8,6 +8,8 @@ Run this only after the server modules and the generated greybox have both been 
 - Run the Command Bar generator once. Confirm Workspace.MYTHIC_SUMMIT_GENERATED exists.
 - Confirm the 18 checkpoint pads have tag Checkpoint and integer CheckpointId attributes 1–18.
 - Confirm the finish pad has tag SummitFinish.
+- Confirm the generated global summit board has tag TopSummitsBoard and the donor sign has tag DonorHallOfFame.
+- Confirm checkpoint-to-zone mapping matches the route definitions: 1–3 Whispering Forest, 4–6 Azure Falls, 7–9 Forgotten Ridge, 10–12 Frozen Reverie, 13–16 Heaven's Edge, and 17–18 Celestial Summit.
 - Confirm all six AuraZone volumes have tag AuraZone and valid ZoneName attributes.
 - Confirm all six Memory Fragment parts have tag MemoryFragment, a valid FragmentId, and a ProximityPrompt.
 - Confirm the Waiting Place epilogue prompt has tag LonelySoulEpilogue.
@@ -29,6 +31,7 @@ Use a separate test universe/place and test accounts. Never use real player prog
 - Death/respawn returns the player to the saved checkpoint.
 - Rejoining preserves checkpoint and ExpeditionId.
 - Reaching checkpoint 18 and finishing awards one Summit.
+- Verify checkpoint 16 is still in Heaven's Edge and checkpoints 17–18 are in Celestial Summit, including their zone visuals and AuraZone volumes.
 - Force an interruption after the Summit receipt but before checkpoint reset; rejoin and retry. The same ExpeditionId must not award a second Summit, and reset must complete.
 - After successful reset, checkpoint is zero and a new ExpeditionId is stored.
 - A stale or mismatched generation cannot advance or reset a checkpoint.
@@ -40,6 +43,11 @@ Use a separate test universe/place and test accounts. Never use real player prog
 - Each zone updates CurrentMountainZone once the player enters its volume.
 - Each Memory Fragment can be collected once and persists across rejoin.
 - Six fragments unlock the epilogue; Beyond the Summit reward persists and repairs if the Aura write was interrupted.
+
+## Leaderboard checks
+- Confirm the TopSummitsBoard displays the global top ten summit totals and refreshes without duplicate rows.
+- Confirm the DonorHallOfFame board displays the global top three donor avatars, names, ranks, and Robux totals.
+- Verify both boards remain stable when their DataStore is empty or temporarily unavailable.
 
 ## Interactive obstacle checks
 - Confirm the Whispering Root rotates without blocking the only safe route.
