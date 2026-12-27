@@ -10,13 +10,13 @@ Config.DataStores = {
 	DonorTotals = "MythicSummit_DonorTotals_v1",
 	AuraProfiles = "MythicSummit_AuraProfiles_v1",
 	MemoryFragments = "MythicSummit_MemoryFragments_v1",
+	ProfileSessions = "MythicSummit_ProfileSessions_v1",
 }
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30
 -- Replace zero values with IDs created in the Roblox Creator Dashboard.
--- Aura is the Premium bundle Game Pass.
-Config.GamePasses = { VIP = 0, Radio = 0, Aura = 0 }
--- Each paid Mythic Aura has its own permanent Game Pass.
+-- Aura is the Premium bundle Game Pass. Radio is intentionally not monetized.
+Config.GamePasses = { VIP = 0, Aura = 0 }
 Config.MythicGamePasses = {
 	EternalCosmos = 0,
 	SeraphimRequiem = 0,
@@ -24,9 +24,6 @@ Config.MythicGamePasses = {
 }
 Config.DonationProducts = {
 	-- [PRODUCT_ID] = confirmed Robux value, e.g. [123456] = 10
-}
-Config.RadioSoundIds = {
-	-- Add only audio assets permitted for this experience.
 }
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
 
