@@ -17,6 +17,7 @@ export type Profile = {
 	BestTimeMs: number,
 	CreatedAt: number,
 	UpdatedAt: number,
+	AwardedExpeditions: {[string]: boolean},
 }
 
 local profiles: {[number]: Profile} = {}
@@ -30,7 +31,8 @@ local function newProfile(): Profile
 		BestTimeMs = 0,
 		CreatedAt = now,
 		UpdatedAt = now,
-	}
+		AwardedExpeditions = {},
+}
 end
 
 local function sanitize(raw: any): Profile
@@ -48,6 +50,11 @@ local function sanitize(raw: any): Profile
 	end
 	if typeof(raw.UpdatedAt) == "number" then
 		profile.UpdatedAt = math.max(0, math.floor(raw.UpdatedAt))
+	end
+	if typeof(raw.AwardedExpeditions) == "table" then
+		for runId, awarded in raw.AwardedExpeditions do
+			if typeof(runId) == "string" and awarded == true then profile.AwardedExpeditions[runId] = true end
+		end
 	end
 	return profile
 end
@@ -121,6 +128,33 @@ function PlayerDataService.AddSummit(player: Player): (boolean, number?)
 	return true, profile.Summits
 end
 
+function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId: string): (boolean, number?, boolean)
+	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) or expeditionId == "" then return false, nil, false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false, nil, false end
+	local awardedNow = false
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			if data.AwardedExpeditions[expeditionId] then return data end
+			data.Summits += 1
+			data.AwardedExpeditions[expeditionId] = true
+			data.UpdatedAt = os.time()
+			awardedNow = true
+			return data
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
+		warn("MYTHIC SUMMIT: expedition summit receipt failed", player.UserId, expeditionId, result)
+		return false, nil, false
+	end
+	local profile = sanitize(result)
+	profiles[player.UserId] = profile
+	player:SetAttribute("Summits", profile.Summits)
+	return true, profile.Summits, awardedNow
+end
+
 function PlayerDataService.SavePlayer(player: Player)
 	local userId = player.UserId
 	-- Wait for an in-flight autosave instead of silently skipping the leave/shutdown save.
@@ -140,6 +174,7 @@ function PlayerDataService.SavePlayer(player: Player)
 			-- Do not overwrite an increment that may have happened in another server.
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
 			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
+			for runId, awarded in snapshot.AwardedExpeditions do if awarded then stored.AwardedExpeditions[runId] = true end end
 			stored.UpdatedAt = os.time()
 			return stored
 		end)
