@@ -23,6 +23,27 @@ local RANKS = {
 type DisplayState = {UserId: number, Model: Model, Amount: number}
 local activeBoards: {[Instance]: boolean} = {}
 local boardThreads: {[Instance]: thread} = {}
+local nameCache: {[number]: string} = {}
+local nameResolving: {[number]: boolean} = {}
+
+local function resolveName(userId: number, label: TextLabel)
+	if nameCache[userId] then
+		label.Text = nameCache[userId]
+		return
+	end
+	label.Text = "Player " .. tostring(userId)
+	if nameResolving[userId] then return end
+	nameResolving[userId] = true
+	task.spawn(function()
+		local ok, result = pcall(function()
+			return Players:GetNameFromUserIdAsync(userId)
+		end)
+		local name = if ok and typeof(result) == "string" then result else ("Player " .. tostring(userId))
+		nameCache[userId] = name
+		nameResolving[userId] = nil
+		if label.Parent then label.Text = name end
+	end)
+end
 
 local function makeBillboard(head: BasePart, rank: number, username: string, amount: number)
 	local old = head:FindFirstChild("DonorNameplate")
@@ -121,29 +142,96 @@ local function setupBoard(board: BasePart)
 		folder.Name = "DonorHallOfFameDisplays"
 		folder.Parent = board
 	end
-	local sign = board:FindFirstChildWhichIsA("SurfaceGui")
-	if not sign then
-		local newSign = Instance.new("SurfaceGui")
-		newSign.Name = "DonorHallOfFameSign"
-		newSign.Face = Enum.NormalId.Front
-		newSign.CanvasSize = Vector2.new(900, 220)
-		newSign.LightInfluence = 0
-		newSign.Parent = board
-		sign = newSign
-	end
-	local title = sign:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel?
-	if not title then
-		title = Instance.new("TextLabel")
-		title.Name = "DonorHallOfFameTitle"
-		title.BackgroundTransparency = 1
-		title.Size = UDim2.fromScale(1, 1)
-		title.Font = Enum.Font.GothamBlack
-		title.TextScaled = true
-		title.Parent = sign
-	end
+
+	local oldGui = board:FindFirstChild("DonorHallOfFameSign")
+	if oldGui then oldGui:Destroy() end
+	local sign = Instance.new("SurfaceGui")
+	sign.Name = "DonorHallOfFameSign"
+	sign.Face = Enum.NormalId.Front
+	sign.CanvasSize = Vector2.new(1600, 900)
+	sign.LightInfluence = 0
+	sign.PixelsPerStud = 55
+	sign.Parent = board
+
+	local root = Instance.new("Frame")
+	root.Name = "Root"
+	root.Size = UDim2.fromScale(1, 1)
+	root.BackgroundColor3 = Color3.fromRGB(24, 30, 38)
+	root.BorderSizePixel = 0
+	root.Parent = sign
+
+	local accent = Instance.new("Frame")
+	accent.Size = UDim2.new(1, 0, 0, 10)
+	accent.BackgroundColor3 = Color3.fromRGB(238, 195, 91)
+	accent.BorderSizePixel = 0
+	accent.Parent = root
+
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.BackgroundTransparency = 1
+	title.Position = UDim2.fromOffset(34, 20)
+	title.Size = UDim2.new(1, -68, 0, 72)
+	title.Font = Enum.Font.GothamBlack
 	title.Text = "MYTHIC SUMMIT  •  DONOR HALL OF FAME"
+	title.TextSize = 43
 	title.TextColor3 = Color3.fromRGB(238, 219, 166)
-	title.TextStrokeTransparency = 0.35
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = root
+
+	local subtitle = Instance.new("TextLabel")
+	subtitle.Name = "Subtitle"
+	subtitle.BackgroundTransparency = 1
+	subtitle.Position = UDim2.fromOffset(36, 92)
+	subtitle.Size = UDim2.new(1, -72, 0, 42)
+	subtitle.Font = Enum.Font.GothamBold
+	subtitle.Text = "TOP 100 DONORS  •  GLOBAL  •  ROBUX CONTRIBUTIONS"
+	subtitle.TextSize = 23
+	subtitle.TextColor3 = Color3.fromRGB(183, 198, 207)
+	subtitle.TextXAlignment = Enum.TextXAlignment.Left
+	subtitle.Parent = root
+
+	local columns = Instance.new("Frame")
+	columns.Name = "Columns"
+	columns.BackgroundTransparency = 1
+	columns.Position = UDim2.fromOffset(38, 145)
+	columns.Size = UDim2.new(1, -76, 0, 32)
+	columns.Parent = root
+
+	local function columnLabel(name: string, text: string, x: number, width: number, align: Enum.TextXAlignment?)
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.Position = UDim2.fromOffset(x, 0)
+		label.Size = UDim2.fromOffset(width, 32)
+		label.Font = Enum.Font.GothamBold
+		label.Text = text
+		label.TextSize = 18
+		label.TextColor3 = Color3.fromRGB(238, 195, 91)
+		label.TextXAlignment = align or Enum.TextXAlignment.Left
+		label.Parent = columns
+	end
+	columnLabel("RankHeader", "RANK", 10, 130)
+	columnLabel("DonorHeader", "DONOR", 165, 850)
+	columnLabel("TotalHeader", "TOTAL DONATED", 1050, 440, Enum.TextXAlignment.Right)
+
+	local rows = Instance.new("ScrollingFrame")
+	rows.Name = "Rows"
+	rows.BackgroundTransparency = 1
+	rows.BorderSizePixel = 0
+	rows.Position = UDim2.fromOffset(30, 185)
+	rows.Size = UDim2.new(1, -60, 1, -205)
+	rows.CanvasSize = UDim2.new(0, 0, 0, 0)
+	rows.ScrollBarThickness = 14
+	rows.ScrollBarImageColor3 = Color3.fromRGB(238, 195, 91)
+	rows.ScrollingDirection = Enum.ScrollingDirection.Y
+	rows.Active = true
+	rows.Parent = root
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 3)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = rows
+
 	local base = board.Position - board.CFrame.UpVector * (board.Size.Y / 2 + 3.5)
 	local states: {[number]: DisplayState} = {}
 	for rank, definition in RANKS do
@@ -164,15 +252,74 @@ local function setupBoard(board: BasePart)
 
 	while board.Parent and CollectionService:HasTag(board, "DonorHallOfFame") do
 		local ok, page = pcall(function()
-			return donorStore:GetSortedAsync(false, 3):GetCurrentPage()
+			return donorStore:GetSortedAsync(false, 100):GetCurrentPage()
 		end)
 		if ok and typeof(page) == "table" then
+			for _, child in rows:GetChildren() do
+				if child:IsA("Frame") then child:Destroy() end
+			end
+
 			local seen: {[number]: boolean} = {}
 			for rank, entry in page do
 				local userId = tonumber(entry.key)
 				local amount = math.max(0, math.floor(tonumber(entry.value) or 0))
-				if userId and amount > 0 and RANKS[rank] then
-					seen[rank] = true
+				if userId and amount > 0 then
+					local row = Instance.new("Frame")
+					row.Name = "DonorRank" .. tostring(rank)
+					row.Size = UDim2.new(1, -8, 0, 39)
+					row.BackgroundColor3 = if rank <= 3 then Color3.fromRGB(63, 62, 52) else Color3.fromRGB(43, 53, 63)
+					row.BackgroundTransparency = 0.08
+					row.BorderSizePixel = 0
+					row.LayoutOrder = rank
+					row.Parent = rows
+
+					local rankLabel = Instance.new("TextLabel")
+					rankLabel.Name = "Rank"
+					rankLabel.BackgroundTransparency = 1
+					rankLabel.Position = UDim2.fromOffset(14, 0)
+					rankLabel.Size = UDim2.fromOffset(125, 39)
+					rankLabel.Font = Enum.Font.GothamBlack
+					rankLabel.Text = string.format("#%03d", rank)
+					rankLabel.TextSize = 20
+					rankLabel.TextColor3 = if rank == 1 then RANKS[1].Color elseif rank == 2 then RANKS[2].Color elseif rank == 3 then RANKS[3].Color else Color3.fromRGB(218, 225, 230)
+					rankLabel.TextXAlignment = Enum.TextXAlignment.Left
+					rankLabel.Parent = row
+
+					local donorLabel = Instance.new("TextLabel")
+					donorLabel.Name = "Donor"
+					donorLabel.BackgroundTransparency = 1
+					donorLabel.Position = UDim2.fromOffset(165, 0)
+					donorLabel.Size = UDim2.new(1, -650, 1, 0)
+					donorLabel.Font = Enum.Font.GothamBold
+					donorLabel.TextSize = 19
+					donorLabel.TextColor3 = Color3.fromRGB(240, 244, 246)
+					donorLabel.TextXAlignment = Enum.TextXAlignment.Left
+					donorLabel.TextTruncate = Enum.TextTruncate.AtEnd
+					donorLabel.Parent = row
+					resolveName(userId, donorLabel)
+
+					local totalLabel = Instance.new("TextLabel")
+					totalLabel.Name = "Total"
+					totalLabel.BackgroundTransparency = 1
+					totalLabel.Position = UDim2.new(1, -470, 0, 0)
+					totalLabel.Size = UDim2.fromOffset(445, 39)
+					totalLabel.Font = Enum.Font.GothamBlack
+					totalLabel.Text = "R$ " .. tostring(amount)
+					totalLabel.TextSize = 19
+					totalLabel.TextColor3 = Color3.fromRGB(238, 219, 166)
+					totalLabel.TextXAlignment = Enum.TextXAlignment.Right
+					totalLabel.Parent = row
+
+					if rank <= 3 then seen[rank] = true end
+				end
+			end
+			rows.CanvasSize = UDim2.new(0, 0, 0, math.max(rows.AbsoluteSize.Y, layout.AbsoluteContentSize.Y + 10))
+
+			for rank = 1, 3 do
+				local entry = page[rank]
+				local userId = if entry then tonumber(entry.key) else nil
+				local amount = if entry then math.max(0, math.floor(tonumber(entry.value) or 0)) else 0
+				if userId and amount > 0 then
 					local existing = states[rank]
 					if not existing or existing.UserId ~= userId then
 						if existing then existing.Model:Destroy() end
@@ -182,14 +329,14 @@ local function setupBoard(board: BasePart)
 						local head = existing.Model:FindFirstChild("Head")
 						if head and head:IsA("BasePart") then
 							local nameOk, username = pcall(function() return Players:GetNameFromUserIdAsync(userId) end)
-						makeBillboard(head, rank, if nameOk then username else ("Player " .. tostring(userId)), amount)
+							makeBillboard(head, rank, if nameOk then username else ("Player " .. tostring(userId)), amount)
 						end
 						existing.Amount = amount
 					end
+				elseif states[rank] then
+					states[rank].Model:Destroy()
+					states[rank] = nil
 				end
-			end
-			for rank, existing in states do
-				if not seen[rank] then existing.Model:Destroy(); states[rank] = nil end
 			end
 		else
 			warn("MYTHIC SUMMIT: donor leaderboard refresh failed", page)
@@ -198,6 +345,7 @@ local function setupBoard(board: BasePart)
 	end
 	for _, state in states do state.Model:Destroy() end
 	folder:Destroy()
+	sign:Destroy()
 end
 
 function Service.Init()
