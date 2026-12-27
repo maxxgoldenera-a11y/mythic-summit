@@ -152,14 +152,15 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 	return true, profile.Summits, awardedNow
 end
 
-function PlayerDataService.SavePlayer(player: Player)
+function PlayerDataService.SavePlayer(player: Player): boolean
 	local userId = player.UserId
 	-- Wait for an in-flight autosave instead of silently skipping the leave/shutdown save.
 	while saving[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile or not Session.IsReady(player) then return end
+	if not profile then return true end
+	if not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
-	if not generation then return end
+	if not generation then return false end
 
 	saving[userId] = true
 	local key = tostring(userId)
@@ -176,14 +177,14 @@ function PlayerDataService.SavePlayer(player: Player)
 			return stored
 		end)
 	end)
-	if not success or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
-		warn("MYTHIC SUMMIT: profile save failed or session fence rejected write for", userId, result)
-	end
+	local saved = success and typeof(result) == "table" and result.SessionGeneration == generation
+	if not saved then warn("MYTHIC SUMMIT: profile save failed or session fence rejected write for", userId, result) end
 	saving[userId] = nil
+	return saved
 end
 
-function PlayerDataService.Flush(player: Player)
-	PlayerDataService.SavePlayer(player)
+function PlayerDataService.Flush(player: Player): boolean
+	return PlayerDataService.SavePlayer(player)
 end
 
 function PlayerDataService.Init()
