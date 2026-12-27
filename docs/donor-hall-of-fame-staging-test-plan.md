@@ -12,9 +12,10 @@ Status: planned; not yet executed in Roblox Studio.
 ## Receipt and ranking integrity
 1. Purchase each configured test product once. Verify the receipt is persisted before the purchase is acknowledged and the lifetime total matches the receipt's actual Robux spend.
 2. Retry the same receipt through the Roblox test workflow. Verify the PurchaseId is counted once and the OrderedDataStore total remains unchanged.
-3. Simulate a ranking projection failure after the ledger write. Verify the receipt remains unacknowledged, retry repairs the ranking projection, and the total is not counted twice.
-4. Attempt a receipt for an unconfigured product. Verify it is not granted and no donor total changes.
-5. Verify the global Top 3 order and displayed totals against the authoritative donor ledger for the test accounts.
+3. Retry a pending receipt after the test account reconnects and receives a newer profile-session generation. Verify the receipt ledger is fenced to the new generation, the existing PurchaseId is recognized, and the lifetime total is not incremented again.
+4. Simulate a ranking projection failure after the ledger write. Verify the receipt remains unacknowledged, retry repairs the ranking projection, and the total is not counted twice.
+5. Attempt a receipt for an unconfigured product. Verify it is not granted and no donor total changes.
+6. Verify the global Top 3 order and displayed totals against the authoritative donor ledger for the test accounts.
 
 ## Avatar and board behavior
 1. With at least three donors, verify each podium shows the correct account avatar, rank, display name, and lifetime Robux total.
