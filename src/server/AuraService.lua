@@ -155,7 +155,12 @@ local function loadPlayer(player: Player)
 		warn("MYTHIC SUMMIT: Aura profile unavailable after retries", player.UserId, lastError)
 		return
 	end
-	if player.Parent ~= Players or typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return end
+	if player.Parent ~= Players then return end
+	if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then
+		player:SetAttribute("AuraDataUnavailable", true)
+		warn("MYTHIC SUMMIT: Aura session generation mismatch after fenced load", player.UserId)
+		return
+	end
 	player:SetAttribute("AuraDataUnavailable", false)
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
