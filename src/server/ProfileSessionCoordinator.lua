@@ -9,6 +9,8 @@ local failed: {[number]: boolean} = {}
 local generations: {[number]: number} = {}
 local flushers: {((Player) -> boolean)} = {}
 local flushing: {[number]: boolean} = {}
+-- Marks PlayerRemoving synchronously so a same-server rejoin cannot race the flush task.
+local departing: {[number]: boolean} = {}
 
 type FenceTarget = {
 	store: GlobalDataStore,
@@ -69,6 +71,26 @@ local function preparePlayer(player: Player)
 	local userId = player.UserId
 	player:SetAttribute("ProfileSessionReady", false)
 	player:SetAttribute("ProfileSessionUnavailable", false)
+
+	-- A PlayerRemoving flush from the previous Player instance must finish
+	-- before this server can acquire/reuse the same user's local lease.
+	local rejoinDeadline = os.clock() + SHUTDOWN_DEADLINE_SECONDS
+	while player.Parent == Players and departing[userId] and os.clock() < rejoinDeadline do
+		task.wait(0.05)
+	end
+	if player.Parent ~= Players then return end
+	if departing[userId] then
+		failed[userId] = true
+		player:SetAttribute("ProfileSessionUnavailable", true)
+		warn("MYTHIC SUMMIT: same-server rejoin blocked because previous profile flush did not finish", userId)
+		return
+	end
+
+	-- Clear terminal state left by an earlier Player instance before waiting
+	-- for this instance's new preparation result.
+	ready[userId] = nil
+	failed[userId] = nil
+	generations[userId] = nil
 	local acquired, generation = Lease.Acquire(player)
 	if not acquired or not generation then
 		failed[userId] = true
@@ -134,6 +156,7 @@ local function flushAndRelease(player: Player)
 	flushing[userId] = true
 	local function finishFlush()
 		flushing[userId] = nil
+		departing[userId] = nil
 	end
 	local function abandon(reason: string)
 		warn("MYTHIC SUMMIT: " .. reason .. "; profile lease will expire without renewal", userId)
@@ -192,6 +215,8 @@ function Coordinator.Init()
 	Players.PlayerAdded:Connect(setup)
 	for _, player in Players:GetPlayers() do setup(player) end
 	Players.PlayerRemoving:Connect(function(player)
+		-- Set synchronously before scheduling so PlayerAdded cannot overtake the flush.
+		departing[player.UserId] = true
 		task.spawn(flushAndRelease, player)
 	end)
 	game:BindToClose(function()
