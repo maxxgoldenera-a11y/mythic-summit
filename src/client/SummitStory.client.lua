@@ -83,6 +83,18 @@ soloButton.TextScaled = true
 soloButton.Font = Enum.Font.GothamBold
 soloButton.Parent = choicePanel
 Instance.new("UICorner", soloButton).CornerRadius = UDim.new(0, 8)
+
+local duoButton = Instance.new("TextButton")
+duoButton.Position = UDim2.fromScale(0.53, 0.52)
+duoButton.Size = UDim2.fromScale(0.42, 0.34)
+duoButton.BackgroundColor3 = Color3.fromRGB(244, 195, 211)
+duoButton.TextColor3 = Color3.fromRGB(35, 25, 35)
+duoButton.Text = "TWO SOULS, ONE HORIZON"
+duoButton.TextScaled = true
+duoButton.Font = Enum.Font.GothamBold
+duoButton.Parent = choicePanel
+Instance.new("UICorner", duoButton).CornerRadius = UDim.new(0, 8)
+
 soloButton.Activated:Connect(function()
 	choicePanel.Visible = false
 	remote:FireServer("StartSolo")
@@ -267,6 +279,15 @@ end
 inviteButton.Activated:Connect(function()
 	local target = nearestPlayer()
 	if target then remote:FireServer("Invite", target.UserId) end
+end)
+duoButton.Activated:Connect(function()
+	local target = nearestPlayer()
+	if target then
+		choicePanel.Visible = false
+		remote:FireServer("Invite", target.UserId)
+	else
+		choiceTitle.Text = "NO NEARBY PLAYER FOUND. YOU CAN STILL CHOOSE SOLO."
+	end
 end)
 
 task.spawn(function()
