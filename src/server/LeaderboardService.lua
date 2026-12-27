@@ -59,4 +59,30 @@ function LeaderboardService.SetSummits(userId: number, summits: number): boolean
 	return true
 end
 
+function LeaderboardService.GetTopSummits(limit: number?): ({[string]: number}?, string?)
+	local pageSize = math.clamp(math.floor(limit or 10), 1, 50)
+	local success, result = pcall(function()
+		local pages = orderedStore:GetSortedAsync(false, pageSize)
+		return pages:GetCurrentPage()
+	end)
+
+	if not success then
+		warn("MYTHIC SUMMIT: leaderboard read failed", result)
+		return nil, "Leaderboard temporarily unavailable"
+	end
+
+	local entries = {}
+	for _, entry in result do
+		local userId = tonumber(entry.key)
+		local score = tonumber(entry.value)
+		if userId and score then
+			table.insert(entries, {
+				UserId = userId,
+				Summits = score,
+			})
+		end
+	end
+	return entries, nil
+end
+
 return LeaderboardService
