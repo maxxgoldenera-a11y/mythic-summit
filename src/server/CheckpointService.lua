@@ -53,7 +53,12 @@ local function dataKey(userId: number): string
 end
 
 local function loadPlayer(player: Player)
-	if not Session.WaitForReady(player) then return end
+	if not Session.WaitForReady(player) then
+		playerLoadFailed[player.UserId] = true
+		player:SetAttribute("CheckpointDataReady", false)
+		player:SetAttribute("CheckpointStatus", "Profile session unavailable. Please rejoin and try again.")
+		return
+	end
 	local generation = Session.GetGeneration(player)
 	if not generation then return end
 	local userId = player.UserId
