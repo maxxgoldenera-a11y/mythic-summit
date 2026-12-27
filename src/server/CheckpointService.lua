@@ -85,7 +85,13 @@ local function loadPlayer(player: Player)
 		task.wait(attempt * 2)
 	end
 
-	if player.Parent ~= Players or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return end
+	if player.Parent ~= Players then return end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		playerLoadFailed[userId] = true
+		player:SetAttribute("CheckpointDataReady", false)
+		player:SetAttribute("CheckpointStatus", "Profile session lost. Please rejoin and try again.")
+		return
+	end
 	if not success then
 		playerLoadFailed[userId] = true
 		player:SetAttribute("CheckpointDataReady", false)
