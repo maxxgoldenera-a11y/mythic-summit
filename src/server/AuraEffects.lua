@@ -77,6 +77,7 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	folder:SetAttribute("Tier", definition.Tier)
 	folder:SetAttribute("AdaptiveState", adaptiveState or "Idle")
 	folder:SetAttribute("Style", definition.Style)
+	folder:SetAttribute("EnvironmentZone", "Base Camp")
 	folder.Parent = character
 
 	local rootAttachment = Instance.new("Attachment")
@@ -115,11 +116,39 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	light.Parent = rootAttachment
 end
 
+function AuraEffects.SetEnvironment(character: Model, zone: string?, definition)
+	local folder = character:FindFirstChild(ACTIVE_FOLDER)
+	if not folder then return end
+	local allowed = {
+		["Whispering Forest"] = true,
+		["Azure Falls"] = true,
+		["Forgotten Ridge"] = true,
+		["Frozen Reverie"] = true,
+		["Heaven's Edge"] = true,
+		["Celestial Summit"] = true,
+		["Base Camp"] = true,
+	}
+	local selectedZone = if typeof(zone) == "string" and allowed[zone] then zone else "Base Camp"
+	folder:SetAttribute("EnvironmentZone", selectedZone)
+	AuraEffects.SetAdaptiveState(character, folder:GetAttribute("AdaptiveState") or "Idle", definition)
+end
+
 function AuraEffects.SetAdaptiveState(character: Model, state: string, definition)
 	local folder = character:FindFirstChild(ACTIVE_FOLDER)
 	if not folder then return end
 	folder:SetAttribute("AdaptiveState", state)
-	local multiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
+	local stateMultiplier = if state == "Jump" then 1.35 elseif state == "Landing" then 1.6 elseif state == "Movement" then 1.15 else 0.72
+	local zone = folder:GetAttribute("EnvironmentZone")
+	local zoneMultipliers = {
+		["Whispering Forest"] = 0.92,
+		["Azure Falls"] = 0.9,
+			["Forgotten Ridge"] = 1,
+			["Frozen Reverie"] = 0.82,
+			["Heaven's Edge"] = 1.08,
+			["Celestial Summit"] = 1.15,
+			["Base Camp"] = 1,
+		}
+	local multiplier = stateMultiplier * (zoneMultipliers[zone] or 1)
 	local rootAttachment, torsoAttachment = getAttachments(character)
 	for _, attachment in {rootAttachment, torsoAttachment} do
 		if attachment then
