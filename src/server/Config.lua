@@ -9,20 +9,15 @@ Config.DataStores = {
 	DonationReceipts = "MythicSummit_DonationReceipts_v1",
 	DonorTotals = "MythicSummit_DonorTotals_v1",
 }
-
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30
-
-return Config
-
-
--- Replace these zero values with IDs created in the Roblox Creator Dashboard.
+-- Replace zero values with IDs created in the Roblox Creator Dashboard.
 Config.GamePasses = { VIP = 0, Radio = 0, Aura = 0 }
 Config.DonationProducts = {
 	-- [PRODUCT_ID] = confirmed Robux value, e.g. [123456] = 10
 }
 Config.RadioSoundIds = {
-	-- Add only audio assets that are permitted for this experience.
+	-- Add only audio assets permitted for this experience.
 }
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
 
