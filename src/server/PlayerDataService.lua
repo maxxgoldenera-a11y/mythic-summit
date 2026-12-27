@@ -106,6 +106,11 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	-- the profile award but before completing its leaderboard side effect.
 	local LeaderboardService = require(script.Parent.LeaderboardService)
 	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
+	local regionId = player:GetAttribute("RegionId")
+	if typeof(regionId) == "string" then
+		local RegionalLeaderboard = require(script.Parent.RegionLeaderboardService)
+		RegionalLeaderboard.SetSummits(player.UserId, regionId, profiles[player.UserId].Summits)
+	end
 	return true
 end
 
