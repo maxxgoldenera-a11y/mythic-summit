@@ -17,7 +17,7 @@ export type Profile = {
 	BestTimeMs: number,
 	CreatedAt: number,
 	UpdatedAt: number,
-	AwardedExpeditions: {[string]: boolean},
+	LastAwardedExpeditionId: string?,
 }
 
 local profiles: {[number]: Profile} = {}
@@ -31,7 +31,7 @@ local function newProfile(): Profile
 		BestTimeMs = 0,
 		CreatedAt = now,
 		UpdatedAt = now,
-		AwardedExpeditions = {},
+		LastAwardedExpeditionId = nil,
 }
 end
 
@@ -51,11 +51,7 @@ local function sanitize(raw: any): Profile
 	if typeof(raw.UpdatedAt) == "number" then
 		profile.UpdatedAt = math.max(0, math.floor(raw.UpdatedAt))
 	end
-	if typeof(raw.AwardedExpeditions) == "table" then
-		for runId, awarded in raw.AwardedExpeditions do
-			if typeof(runId) == "string" and awarded == true then profile.AwardedExpeditions[runId] = true end
-		end
-	end
+	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
 	return profile
 end
 
@@ -137,9 +133,10 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
-			if data.AwardedExpeditions[expeditionId] then return data end
+			awardedNow = false
+			if data.LastAwardedExpeditionId == expeditionId then return data end
 			data.Summits += 1
-			data.AwardedExpeditions[expeditionId] = true
+			data.LastAwardedExpeditionId = expeditionId
 			data.UpdatedAt = os.time()
 			awardedNow = true
 			return data
@@ -174,7 +171,7 @@ function PlayerDataService.SavePlayer(player: Player)
 			-- Do not overwrite an increment that may have happened in another server.
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
 			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
-			for runId, awarded in snapshot.AwardedExpeditions do if awarded then stored.AwardedExpeditions[runId] = true end end
+			if snapshot.LastAwardedExpeditionId then stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId end
 			stored.UpdatedAt = os.time()
 			return stored
 		end)
