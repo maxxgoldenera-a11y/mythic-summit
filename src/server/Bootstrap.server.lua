@@ -1,6 +1,7 @@
 --!strict
 -- Place this Script directly inside ServerScriptService.
 local ProfileSessionCoordinator = require(script.Parent.ProfileSessionCoordinator)
+local ObstacleMotionService = require(script.Parent.ObstacleMotionService)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local SummitService = require(script.Parent.SummitService)
 local LeaderboardBoardService = require(script.Parent.LeaderboardBoardService)
@@ -18,6 +19,7 @@ ProfileSessionCoordinator.RegisterFlush(CheckpointService.Flush)
 ProfileSessionCoordinator.RegisterFlush(AuraService.Flush)
 ProfileSessionCoordinator.RegisterFlush(MemoryFragmentService.Flush)
 ProfileSessionCoordinator.Init()
+ObstacleMotionService.Init()
 PlayerDataService.Init()
 CheckpointService.Init()
 SummitStoryService.Init()
