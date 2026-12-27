@@ -8,6 +8,7 @@ Audit scope: repository Luau modules and current route/story design. This is a s
 - Checkpoint progress is stored in a dedicated DataStore and restored on rejoin.
 - Checkpoint progress is applied only after an UpdateAsync save succeeds; failed loads fail closed and failed saves do not grant the new checkpoint.
 - Respawn waits for checkpoint data to load before moving the character to the saved checkpoint.
+- A completed summit resets the saved route to Base Camp before awarding the summit, preventing repeat awards by rejoining at checkpoint 18.
 - SummitService requires checkpoint 18 before awarding a summit.
 - Solo story requires a recent server-recorded summit award, not merely proximity to the summit finish.
 - Duo invitations require both players to have recent server-recorded summit awards, be present at the summit, and accept the invitation. Eligibility is consumed when a story starts.
