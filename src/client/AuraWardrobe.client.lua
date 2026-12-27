@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
+local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("AuraRemotes")
@@ -78,10 +79,21 @@ status.TextSize = 13
 status.TextXAlignment = Enum.TextXAlignment.Left
 status.Parent = panel
 
+local qualityButton = Instance.new("TextButton")
+qualityButton.Position = UDim2.fromScale(0.05, 0.88)
+qualityButton.Size = UDim2.fromScale(0.9, 0.08)
+qualityButton.BackgroundColor3 = Color3.fromRGB(38, 48, 65)
+qualityButton.TextColor3 = Color3.fromRGB(220, 232, 248)
+qualityButton.Font = Enum.Font.GothamBold
+qualityButton.TextSize = 12
+qualityButton.Text = "AURA QUALITY: FULL"
+qualityButton.Parent = panel
+Instance.new("UICorner", qualityButton).CornerRadius = UDim.new(0, 8)
+
 local list = Instance.new("ScrollingFrame")
 list.Name = "AuraList"
 list.Position = UDim2.fromScale(0.04, 0.2)
-list.Size = UDim2.fromScale(0.92, 0.7)
+list.Size = UDim2.fromScale(0.92, 0.66)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 5
@@ -100,6 +112,47 @@ local function colorFrom(data): Color3
 	local color = data.Color
 	if typeof(color) == "table" then return Color3.new(color[1] or 1, color[2] or 1, color[3] or 1) end
 	return Color3.new(1, 1, 1)
+end
+
+local qualityModes = {"Full", "Balanced", "Performance"}
+local qualityIndex = 1
+
+local function applyLocalQuality(character: Model)
+	local multiplier = if qualityIndex == 1 then 1 elseif qualityIndex == 2 then 0.55 else 0.25
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
+			local baseRate = descendant:GetAttribute("BaseRate")
+			if typeof(baseRate) == "number" then descendant.Rate = math.max(1, math.floor(baseRate * multiplier)) end
+		elseif descendant:IsA("PointLight") and descendant.Name == "AuraLight" then
+			local baseBrightness = descendant:GetAttribute("BaseBrightness")
+			if typeof(baseBrightness) == "number" then descendant.Brightness = baseBrightness * multiplier end
+		end
+	end
+end
+
+local function previewAura(item)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then status.Text = "Karakter belum siap untuk preview."; return end
+	local old = root:FindFirstChild("AuraLocalPreview")
+	if old then old:Destroy() end
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "AuraLocalPreview"
+	attachment.Parent = root
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "AuraPreviewParticle"
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	local color = colorFrom(item)
+	emitter.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
+	emitter.LightEmission = 1
+	emitter.Rate = if item.Tier == "Mythic" then 22 elseif item.Tier == "Premium" then 14 else 7
+	emitter.Lifetime = NumberRange.new(0.8, 1.5)
+	emitter.Speed = NumberRange.new(0.5, 1.5)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Size = NumberSequence.new(0.55, 0)
+	emitter.Parent = attachment
+	Debris:AddItem(attachment, 4)
+	status.Text = "Preview: " .. item.Name .. " · hanya terlihat olehmu"
 end
 
 local function promptPurchase(item)
@@ -137,6 +190,18 @@ local function buildItem(item, order: number)
 	name.TextSize = 13
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.Parent = row
+
+	local preview = Instance.new("TextButton")
+	preview.Position = UDim2.fromScale(0.65, 0.2)
+	preview.Size = UDim2.fromScale(0.14, 0.6)
+	preview.BackgroundColor3 = Color3.fromRGB(65, 83, 108)
+	preview.TextColor3 = Color3.new(1, 1, 1)
+	preview.Font = Enum.Font.GothamBold
+	preview.TextSize = 10
+	preview.Text = "VIEW"
+	preview.Parent = row
+	Instance.new("UICorner", preview).CornerRadius = UDim.new(0, 7)
+	preview.Activated:Connect(function() previewAura(item) end)
 
 	local tier = Instance.new("TextLabel")
 	tier.BackgroundTransparency = 1
@@ -210,7 +275,34 @@ openButton.Activated:Connect(function()
 	if panel.Visible then refresh() end
 end)
 close.Activated:Connect(function() panel.Visible = false end)
+qualityButton.Activated:Connect(function()
+	qualityIndex = qualityIndex % #qualityModes + 1
+	qualityButton.Text = "AURA QUALITY: " .. string.upper(qualityModes[qualityIndex])
+	for _, other in Players:GetPlayers() do
+		if other.Character then applyLocalQuality(other.Character) end
+	end
+end)
 changed.OnClientEvent:Connect(refresh)
+workspace.DescendantAdded:Connect(function(descendant)
+	if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then
+		task.defer(function()
+			local character = descendant:FindFirstAncestorOfClass("Model")
+			if character then applyLocalQuality(character) end
+		end)
+	end
+end)
+for _, other in Players:GetPlayers() do
+	if other.Character then
+		other.Character.DescendantAdded:Connect(function(descendant)
+			if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then task.defer(applyLocalQuality, other.Character) end
+		end)
+	end
+	other.CharacterAdded:Connect(function(character)
+		character.DescendantAdded:Connect(function(descendant)
+			if descendant:IsA("ParticleEmitter") and descendant.Name == "AuraParticle" then task.defer(applyLocalQuality, character) end
+		end)
+	end)
+end
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(_player, _passId, purchased)
 	if purchased then
 		task.wait(1)
