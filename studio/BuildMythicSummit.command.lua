@@ -164,6 +164,8 @@ spawn.Color = palette.Gold
 spawn.Material = Enum.Material.Neon
 spawn.Parent = world
 makeSign("BaseCampSign", "MYTHIC SUMMIT\nBEYOND THE SUMMIT", CFrame.new(base + Vector3.new(0, 12, -36)), signs)
+local donorBoard = makeSign("DonorHallOfFameBoard", "DONOR HALL OF FAME\\nTOP 3 SUPPORTERS", CFrame.new(base + Vector3.new(0, 12, 44)), signs)
+CollectionService:AddTag(donorBoard, "DonorHallOfFame")
 makePart("CampfireStone", Vector3.new(12, 2, 12), CFrame.new(base + Vector3.new(30, 1, 12)), palette.Stone, Enum.Material.Rock, decor, Enum.PartType.Cylinder)
 local fire = makePart("CampfireGlow", Vector3.new(4, 4, 4), CFrame.new(base + Vector3.new(30, 4, 12)), palette.Gold, Enum.Material.Neon, decor, Enum.PartType.Ball)
 fire.CanCollide = false
