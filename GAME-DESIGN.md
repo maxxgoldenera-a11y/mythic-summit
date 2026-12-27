@@ -1,7 +1,12 @@
 # Game Design — MYTHIC SUMMIT
 
+**BEYOND THE SUMMIT**  
+*Not Every Journey Is About Reaching the Top.*
+
 ## Experience
 A challenging mountain-climbing obby with cinematic atmosphere, clear obstacle language, and reliable checkpoints. Players spawn directly into the world; UI stays minimal and the mountain remains the focus.
+
+MYTHIC SUMMIT should work on two levels: a demanding climb for players who enjoy mastering obstacles, and an explorable world for players who want to discover its atmosphere and story. Neither playstyle should invalidate the other.
 
 ## Visual direction
 Dreamy Cinematic: misty distance, soft dawn/late-afternoon light, natural rock and forest silhouettes, restrained magical details. Keep play surfaces readable; effects must not hide edges or landing targets.
@@ -25,9 +30,16 @@ Extreme means demanding execution, not arbitrary punishment:
 - Place checkpoints sequentially after meaningful sections.
 - Make failure recovery reasonable; Heaven's Edge must not require replaying several cleared sections.
 
+## Narrative identity
+- **THE LONELY SOUL** is a fictional, symbolic reflection of the developer within the world, not a separate real-world identity.
+- The character's story is revealed gradually through environmental clues, memory fragments, and optional encounters.
+- Players should first become curious about and attached to the mountain before learning the tragedy behind its creator.
+- Keep the story optional: exploration enriches the climb but never blocks ordinary completion or speedrunning.
+- **THE CREATOR** is the proposed exclusive developer title. Validate the developer by immutable Roblox UserId on the server; never grant it based only on a display name or username.
+
 ## Story modes
 - **Solo — The Last Light:** reflective adventure, mystery, and self-discovery.
-- **Duo — Two Souls, One Horizon:** warm romantic-dreamy story for two consenting players; friends or partners may choose it.
+- **Duo — Two Souls, One Horizon:** a gentle, dreamy shared story for two consenting players; friends or partners may choose it.
 - Both stories connect to the shared Eternal Echo lore.
 - Duo is opt-in and requires both players to accept. Other players continue normally.
 - Both stories are skippable and local to participants.
