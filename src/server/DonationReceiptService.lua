@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local DataStoreService = game:GetService("DataStoreService")
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 
 local ReceiptService = {}
 local donorLedger = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts)
@@ -12,7 +13,9 @@ local donorRankings = DataStoreService:GetOrderedDataStore(Config.DataStores.Don
 
 local function processReceipt(receiptInfo)
 	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
-	if not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	if not player or not Session.IsReady(player) then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	local generation = Session.GetGeneration(player)
+	if not generation then return Enum.ProductPurchaseDecision.NotProcessedYet end
 
 	local amount = Config.DonationProducts[receiptInfo.ProductId]
 	if typeof(amount) ~= "number" or amount <= 0 then
@@ -24,21 +27,25 @@ local function processReceipt(receiptInfo)
 	local purchaseId = tostring(receiptInfo.PurchaseId)
 	local ok, ledger = pcall(function()
 		return donorLedger:UpdateAsync(key, function(old)
-			local data = if typeof(old) == "table" then old else {Total=0, Receipts={}}
-			data.Receipts = if typeof(data.Receipts) == "table" then data.Receipts else {}
+			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then return nil end
+			local data = table.clone(old)
+			data.Receipts = if typeof(data.Receipts) == "table" then table.clone(data.Receipts) else {}
 			if data.Receipts[purchaseId] then return data end
 			data.Total = math.max(0, tonumber(data.Total) or 0) + amount
 			data.Receipts[purchaseId] = true
+			data.SessionGeneration = generation
 			return data
 		end)
 	end)
-	if not ok or typeof(ledger) ~= "table" then
+	if not ok or typeof(ledger) ~= "table" or ledger.SessionGeneration ~= generation then
 		warn("MYTHIC SUMMIT: donation ledger update failed", receiptInfo.PlayerId, ledger)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
 	local rankOk, rankErr = pcall(function()
-		donorRankings:SetAsync(tostring(receiptInfo.PlayerId), math.floor(ledger.Total))
+		donorRankings:UpdateAsync(tostring(receiptInfo.PlayerId), function(old)
+			return math.max(0, math.floor(tonumber(old) or 0), math.floor(tonumber(ledger.Total) or 0))
+		end)
 	end)
 	if not rankOk then
 		warn("MYTHIC SUMMIT: donor ranking update failed", receiptInfo.PlayerId, rankErr)

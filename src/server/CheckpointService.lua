@@ -1,16 +1,31 @@
 --!strict
--- 18 sequential checkpoints. Tag each BasePart "Checkpoint" and set CheckpointId 1..18.
--- Checkpoints are session-only in this release candidate; persistence is a later migration.
+-- Persistent, sequential checkpoints for the 18-stage MYTHIC SUMMIT route.
+-- Tag each checkpoint BasePart with "Checkpoint" and set CheckpointId to 1..18.
+-- DataStore failures fail closed: players cannot advance or earn a summit until
+-- their checkpoint record has loaded successfully.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local DataStoreService = game:GetService("DataStoreService")
+
+local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
+local checkpointStore = DataStoreService:GetDataStore(Config.DataStores.Checkpoints)
 
 local CheckpointService = {}
 local checkpointCFrames: {[number]: CFrame} = {}
 local checkpointParts: {[number]: BasePart} = {}
 local playerCheckpoint: {[number]: number} = {}
+local playerExpeditionId: {[number]: string} = {}
+local playerReady: {[number]: boolean} = {}
+local playerLoadFailed: {[number]: boolean} = {}
 local touchDebounce: {[number]: number} = {}
+local saving: {[number]: boolean} = {}
+
 local TOTAL_CHECKPOINTS = 18
 local TOUCH_COOLDOWN = 0.65
+local LOAD_ATTEMPTS = 3
+local SAVE_ATTEMPTS = 3
 
 local DEFINITIONS = {
 	[1] = "Whispering Forest - Forest Trail",
@@ -33,11 +48,132 @@ local DEFINITIONS = {
 	[18] = "Celestial Summit - Eternal Echo",
 }
 
+local function dataKey(userId: number): string
+	return tostring(userId)
+end
+
+local function loadPlayer(player: Player)
+	if not Session.WaitForReady(player) then
+		playerLoadFailed[player.UserId] = true
+		player:SetAttribute("CheckpointDataReady", false)
+		player:SetAttribute("CheckpointStatus", "Profile session unavailable. Please rejoin and try again.")
+		return
+	end
+	local generation = Session.GetGeneration(player)
+	if not generation then return end
+	local userId = player.UserId
+	local success = false
+	local loadedId = 0
+	local expeditionId = ""
+
+	for attempt = 1, LOAD_ATTEMPTS do
+		local ok, result = pcall(function()
+			return checkpointStore:GetAsync(dataKey(userId))
+		end)
+		if ok then
+			success = true
+			if typeof(result) == "table" and result.SessionGeneration == generation then
+				loadedId = math.clamp(math.floor(tonumber(result.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
+				expeditionId = if typeof(result.ExpeditionId) == "string" then result.ExpeditionId else ""
+			else
+				warn("MYTHIC SUMMIT: checkpoint session generation mismatch for", userId)
+				success = false
+			end
+			break
+		end
+		warn("MYTHIC SUMMIT: checkpoint load attempt failed for", userId, result)
+		task.wait(attempt * 2)
+	end
+
+	if player.Parent ~= Players then return end
+	if not success then
+		playerLoadFailed[userId] = true
+		player:SetAttribute("CheckpointDataReady", false)
+		player:SetAttribute("CheckpointStatus", "Checkpoint data unavailable. Please rejoin and try again.")
+		return
+	end
+
+	if expeditionId == "" then
+		expeditionId = HttpService:GenerateGUID(false)
+		local migrated, saved = pcall(function()
+			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+				local currentId = if typeof(raw.ExpeditionId) == "string" then raw.ExpeditionId else expeditionId
+				return {SessionGeneration = generation, CheckpointId = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS), ExpeditionId = currentId}
+			end)
+		end)
+		if not migrated or typeof(saved) ~= "table" or saved.SessionGeneration ~= generation then
+			playerLoadFailed[userId] = true
+			player:SetAttribute("CheckpointDataReady", false)
+			player:SetAttribute("CheckpointStatus", "Expedition data unavailable. Please rejoin and try again.")
+			return
+		end
+		expeditionId = saved.ExpeditionId
+	end
+	playerCheckpoint[userId] = loadedId
+	playerExpeditionId[userId] = expeditionId
+	playerReady[userId] = true
+	player:SetAttribute("CheckpointId", loadedId)
+	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
+	player:SetAttribute("CheckpointDataReady", true)
+	player:SetAttribute("CheckpointStatus", "Ready")
+end
+
+local function persistCheckpoint(player: Player, targetId: number): (boolean, number?)
+	local userId = player.UserId
+	if saving[userId] or not Session.IsReady(player) then return false, nil end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false, nil end
+	saving[userId] = true
+
+	local success = false
+	local savedId: number? = nil
+	for attempt = 1, SAVE_ATTEMPTS do
+		local ok, result = pcall(function()
+			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+				local current = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
+				return {SessionGeneration = generation, CheckpointId = math.max(current, targetId), ExpeditionId = raw.ExpeditionId}
+			end)
+		end)
+		if ok then
+			success = true
+			if typeof(result) == "table" and result.SessionGeneration == generation then
+				savedId = math.clamp(math.floor(tonumber(result.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
+			end
+			break
+		end
+		warn("MYTHIC SUMMIT: checkpoint save attempt failed for", userId, result)
+		task.wait(attempt)
+	end
+
+	saving[userId] = nil
+	return success and savedId ~= nil, savedId
+end
+
+local function respawnAtCheckpoint(player: Player, character: Model)
+	local userId = player.UserId
+	while player.Parent == Players and not playerReady[userId] and not playerLoadFailed[userId] do
+		task.wait(0.1)
+	end
+	if player.Parent ~= Players or not playerReady[userId] then return end
+
+	local id = playerCheckpoint[userId] or 0
+	local target = checkpointCFrames[id]
+	if not target then return end
+
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root and root:IsA("BasePart") and character.Parent and player.Character == character then
+		character:PivotTo(target + Vector3.new(0, 4, 0))
+	end
+end
+
 local function registerCheckpoint(instance: Instance)
 	if not instance:IsA("BasePart") then
 		warn("Checkpoint tag must be on a BasePart:", instance:GetFullName())
 		return
 	end
+
 	local id = instance:GetAttribute("CheckpointId")
 	if typeof(id) ~= "number" or id % 1 ~= 0 or id < 1 or id > TOTAL_CHECKPOINTS then
 		warn("CheckpointId must be an integer from 1 to 18:", instance:GetFullName())
@@ -47,59 +183,125 @@ local function registerCheckpoint(instance: Instance)
 		warn("Duplicate CheckpointId", id, "— only one checkpoint may use each ID.")
 		return
 	end
+
 	checkpointParts[id] = instance
 	checkpointCFrames[id] = instance.CFrame
 	instance:SetAttribute("CheckpointName", DEFINITIONS[id])
+
 	instance.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if not player then return end
+		if not player or not playerReady[player.UserId] then return end
+
+		local userId = player.UserId
 		local now = os.clock()
-		if now - (touchDebounce[player.UserId] or 0) < TOUCH_COOLDOWN then return end
-		touchDebounce[player.UserId] = now
-		local current = playerCheckpoint[player.UserId] or 0
-		if id == current + 1 then
-			playerCheckpoint[player.UserId] = id
-			player:SetAttribute("CheckpointId", id)
-			player:SetAttribute("CheckpointName", DEFINITIONS[id])
-			player:SetAttribute("CheckpointNotice", DEFINITIONS[id])
-		elseif id > current + 1 then
-			-- Prevent skipping route sections by touching a later checkpoint.
-			return
-		end
+		if now - (touchDebounce[userId] or 0) < TOUCH_COOLDOWN then return end
+
+		local current = playerCheckpoint[userId] or 0
+		if id ~= current + 1 then return end
+
+		touchDebounce[userId] = now
+		task.spawn(function()
+			local saved, persistedId = persistCheckpoint(player, id)
+			if not saved or not persistedId or player.Parent ~= Players then
+				player:SetAttribute("CheckpointStatus", "Checkpoint save failed. Please retry this checkpoint.")
+				return
+			end
+
+			-- Apply only after the DataStore confirms the new checkpoint.
+			playerCheckpoint[userId] = persistedId
+			player:SetAttribute("CheckpointId", persistedId)
+			player:SetAttribute("CheckpointName", DEFINITIONS[persistedId] or "Base Camp")
+			player:SetAttribute("CheckpointNotice", DEFINITIONS[persistedId] or "Checkpoint saved")
+			player:SetAttribute("CheckpointStatus", "Saved")
+		end)
 	end)
 end
 
 function CheckpointService.GetCheckpointId(player: Player): number
+	if not playerReady[player.UserId] then return 0 end
 	return playerCheckpoint[player.UserId] or 0
 end
 
-function CheckpointService.RespawnAtCheckpoint(player: Player, character: Model)
-	local id = playerCheckpoint[player.UserId] or 0
-	local target = checkpointCFrames[id]
-	if not target then return end
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if root and root:IsA("BasePart") and character.Parent then
-		character:PivotTo(target + Vector3.new(0, 4, 0))
+function CheckpointService.GetExpeditionId(player: Player): string?
+	if not playerReady[player.UserId] or not Session.IsReady(player) then return nil end
+	return playerExpeditionId[player.UserId]
+end
+
+function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string): boolean
+	local userId = player.UserId
+	if not playerReady[userId] or saving[userId] or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	saving[userId] = true
+
+	local reset = false
+	for attempt = 1, SAVE_ATTEMPTS do
+		local ok, result = pcall(function()
+			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation or raw.ExpeditionId ~= expeditionId or (tonumber(raw.CheckpointId) or 0) < TOTAL_CHECKPOINTS then return nil end
+				return {SessionGeneration = generation, CheckpointId = 0, ExpeditionId = HttpService:GenerateGUID(false)}
+			end)
+		end)
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation and result.CheckpointId == 0 and typeof(result.ExpeditionId) == "string" then
+			playerExpeditionId[userId] = result.ExpeditionId
+			reset = true
+			break
+		end
+		warn("MYTHIC SUMMIT: checkpoint reset attempt failed for", userId, result)
+		task.wait(attempt)
 	end
+
+	saving[userId] = nil
+	if not reset or player.Parent ~= Players then return false end
+
+	playerCheckpoint[userId] = 0
+	player:SetAttribute("CheckpointId", 0)
+	player:SetAttribute("CheckpointName", "Base Camp")
+	player:SetAttribute("CheckpointNotice", "New expedition ready")
+	player:SetAttribute("CheckpointStatus", "Ready")
+	return true
+end
+
+function CheckpointService.Flush(player: Player)
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	return true
+end
+
+function CheckpointService.IsReady(player: Player): boolean
+	return playerReady[player.UserId] == true
 end
 
 function CheckpointService.Init()
-	for _, instance in CollectionService:GetTagged("Checkpoint") do registerCheckpoint(instance) end
-	CollectionService:GetInstanceAddedSignal("Checkpoint"):Connect(registerCheckpoint)
-	Players.PlayerAdded:Connect(function(player)
-		player.CharacterAdded:Connect(function(character)
-			task.defer(CheckpointService.RespawnAtCheckpoint, player, character)
-		end)
-	end)
-	for _, player in Players:GetPlayers() do
-		player.CharacterAdded:Connect(function(character)
-			task.defer(CheckpointService.RespawnAtCheckpoint, player, character)
-		end)
+	for _, instance in CollectionService:GetTagged("Checkpoint") do
+		registerCheckpoint(instance)
 	end
+	CollectionService:GetInstanceAddedSignal("Checkpoint"):Connect(registerCheckpoint)
+
+	local function setupPlayer(player: Player)
+		player:SetAttribute("CheckpointDataReady", false)
+		player.CharacterAdded:Connect(function(character)
+			task.spawn(respawnAtCheckpoint, player, character)
+		end)
+		task.spawn(loadPlayer, player)
+		if player.Character then
+			task.spawn(respawnAtCheckpoint, player, player.Character)
+		end
+	end
+
+	Players.PlayerAdded:Connect(setupPlayer)
+	for _, player in Players:GetPlayers() do
+		setupPlayer(player)
+	end
+
 	Players.PlayerRemoving:Connect(function(player)
-		playerCheckpoint[player.UserId] = nil
-		touchDebounce[player.UserId] = nil
+		local userId = player.UserId
+		playerCheckpoint[userId] = nil
+		playerExpeditionId[userId] = nil
+		playerReady[userId] = nil
+		playerLoadFailed[userId] = nil
+		touchDebounce[userId] = nil
 	end)
 end
 

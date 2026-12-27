@@ -17,7 +17,9 @@ end
 function RegionLeaderboardService.SetSummits(userId: number, regionId: string, total: number): boolean
 	local store = getStore(regionId)
 	if not store or total < 0 or total % 1 ~= 0 then return false end
-	local ok, err = pcall(function() store:SetAsync(tostring(userId), total) end)
+	local ok, err = pcall(function() store:UpdateAsync(tostring(userId), function(old)
+		return math.max(0, math.floor(tonumber(old) or 0), total)
+	end) end)
 	if not ok then warn("MYTHIC SUMMIT: regional ranking write failed", regionId, err) end
 	return ok
 end

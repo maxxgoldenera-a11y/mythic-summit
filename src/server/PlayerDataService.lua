@@ -1,12 +1,13 @@
 --!strict
 -- Persistent player profile service.
--- Summit increments are atomic via UpdateAsync. This starter does not implement
--- cross-server session locking; add that before a large public launch.
+-- Profile mutations are fenced by the shared cross-server session coordinator.
+-- Summit awards use an idempotent receipt keyed to the active expedition.
 
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local profileStore = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)
 
 local PlayerDataService = {}
@@ -16,6 +17,8 @@ export type Profile = {
 	BestTimeMs: number,
 	CreatedAt: number,
 	UpdatedAt: number,
+	LastAwardedExpeditionId: string?,
+	SessionGeneration: number,
 }
 
 local profiles: {[number]: Profile} = {}
@@ -29,7 +32,9 @@ local function newProfile(): Profile
 		BestTimeMs = 0,
 		CreatedAt = now,
 		UpdatedAt = now,
-	}
+		LastAwardedExpeditionId = nil,
+		SessionGeneration = 0,
+}
 end
 
 local function sanitize(raw: any): Profile
@@ -48,11 +53,13 @@ local function sanitize(raw: any): Profile
 	if typeof(raw.UpdatedAt) == "number" then
 		profile.UpdatedAt = math.max(0, math.floor(raw.UpdatedAt))
 	end
+	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
+	if typeof(raw.SessionGeneration) == "number" then profile.SessionGeneration = raw.SessionGeneration end
 	return profile
 end
 
 function PlayerDataService.IsLoaded(player: Player): boolean
-	return loaded[player.UserId] == true
+	return loaded[player.UserId] == true and Session.IsReady(player)
 end
 
 function PlayerDataService.GetProfile(player: Player): Profile?
@@ -60,6 +67,12 @@ function PlayerDataService.GetProfile(player: Player): Profile?
 end
 
 function PlayerDataService.LoadPlayer(player: Player): boolean
+	if not Session.WaitForReady(player) then
+		player:SetAttribute("ProfileDataUnavailable", true)
+		return false
+	end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
 	local key = tostring(player.UserId)
 	local success, result
 	local lastError
@@ -80,29 +93,47 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	end
 
 	if player.Parent ~= Players then return false end
+	if typeof(result) ~= "table" or result.SessionGeneration ~= generation then
+		player:SetAttribute("ProfileDataUnavailable", true)
+		warn("MYTHIC SUMMIT: profile generation mismatch after fenced load", player.UserId)
+		return false
+	end
 	profiles[player.UserId] = sanitize(result)
 	loaded[player.UserId] = true
 	player:SetAttribute("ProfileDataUnavailable", false)
 	player:SetAttribute("Summits", profiles[player.UserId].Summits)
+	-- Repair the global ranking if a prior server shut down after committing
+	-- the profile award but before completing its leaderboard side effect.
+	local LeaderboardService = require(script.Parent.LeaderboardService)
+	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
+	local regionId = player:GetAttribute("RegionId")
+	if typeof(regionId) == "string" then
+		local RegionalLeaderboard = require(script.Parent.RegionLeaderboardService)
+		RegionalLeaderboard.SetSummits(player.UserId, regionId, profiles[player.UserId].Summits)
+	end
 	return true
 end
 
 function PlayerDataService.AddSummit(player: Player): (boolean, number?)
-	if not PlayerDataService.IsLoaded(player) then
+	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) then
 		return false, nil
 	end
 
 	local key = tostring(player.UserId)
+	local generation = Session.GetGeneration(player)
+	if not generation then return false, nil end
 	local success, result = pcall(function()
 		return profileStore:UpdateAsync(key, function(raw)
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
 			data.Summits += 1
+			data.SessionGeneration = generation
 			data.UpdatedAt = os.time()
 			return data
 		end)
 	end)
 
-	if not success then
+	if not success or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
 		warn("MYTHIC SUMMIT: summit save failed for", player.UserId, result)
 		return false, nil
 	end
@@ -113,30 +144,72 @@ function PlayerDataService.AddSummit(player: Player): (boolean, number?)
 	return true, profile.Summits
 end
 
-function PlayerDataService.SavePlayer(player: Player)
+function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId: string): (boolean, number?, boolean)
+	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) or expeditionId == "" then return false, nil, false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false, nil, false end
+	local awardedNow = false
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			awardedNow = false
+			if data.LastAwardedExpeditionId == expeditionId then return data end
+			data.Summits += 1
+			data.LastAwardedExpeditionId = expeditionId
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			awardedNow = true
+			return data
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
+		warn("MYTHIC SUMMIT: expedition summit receipt failed", player.UserId, expeditionId, result)
+		return false, nil, false
+	end
+	local profile = sanitize(result)
+	profiles[player.UserId] = profile
+	player:SetAttribute("Summits", profile.Summits)
+	return true, profile.Summits, awardedNow
+end
+
+function PlayerDataService.SavePlayer(player: Player): boolean
 	local userId = player.UserId
 	-- Wait for an in-flight autosave instead of silently skipping the leave/shutdown save.
 	while saving[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile then return end
+	if not profile then return true end
+	if not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
 
 	saving[userId] = true
 	local key = tostring(userId)
 	local snapshot = sanitize(profile)
-	local success, err = pcall(function()
-		profileStore:UpdateAsync(key, function(raw)
+	local success, result = pcall(function()
+		return profileStore:UpdateAsync(key, function(raw)
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local stored = sanitize(raw)
 			-- Do not overwrite an increment that may have happened in another server.
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
 			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
+			-- Never regress the durable expedition receipt from a newer UpdateAsync award.
+			if not stored.LastAwardedExpeditionId and snapshot.LastAwardedExpeditionId then
+				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
+			end
+			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
 		end)
 	end)
-	if not success then
-		warn("MYTHIC SUMMIT: profile save failed for", userId, err)
-	end
+	local saved = success and typeof(result) == "table" and result.SessionGeneration == generation
+	if not saved then warn("MYTHIC SUMMIT: profile save failed or session fence rejected write for", userId, result) end
 	saving[userId] = nil
+	return saved
+end
+
+function PlayerDataService.Flush(player: Player): boolean
+	return PlayerDataService.SavePlayer(player)
 end
 
 function PlayerDataService.Init()

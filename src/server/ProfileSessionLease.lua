@@ -1,7 +1,6 @@
 --!strict
--- Cross-server profile lease foundation.
--- IMPORTANT: Every player-scoped DataStore record must validate the returned
--- Generation in its own UpdateAsync callback before this module is production-enabled.
+-- Cross-server profile lease primitive used by ProfileSessionCoordinator.
+-- Player services must validate their SessionGeneration in every UpdateAsync mutation.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 
@@ -43,31 +42,36 @@ end
 
 local function renew(userId: number, session: Session): boolean
  if sessions[userId] ~= session or not session.Active then return false end
- local now = os.time()
- local ok, result = pcall(function()
-  return store:UpdateAsync(keyFor(userId), function(raw)
-   if not leaseMatches(raw, session) then return nil end
-   if typeof(raw.ExpiresAt) ~= "number" or raw.ExpiresAt <= now then return nil end
-   return {
-    Version = 1,
-    Generation = session.Generation,
-    Token = session.Token,
-    JobId = game.JobId,
-    PlaceId = game.PlaceId,
-    ExpiresAt = now + LEASE_SECONDS,
-   }
+ for attempt = 1, 3 do
+  if sessions[userId] ~= session or not session.Active then return false end
+  local now = os.time()
+  local ok, result = pcall(function()
+   return store:UpdateAsync(keyFor(userId), function(raw)
+    if not leaseMatches(raw, session) then return nil end
+    if typeof(raw.ExpiresAt) ~= "number" or raw.ExpiresAt <= now then return nil end
+    return {
+     Version = 1,
+     Generation = session.Generation,
+     Token = session.Token,
+     JobId = game.JobId,
+     PlaceId = game.PlaceId,
+     ExpiresAt = now + LEASE_SECONDS,
+    }
+   end)
   end)
- end)
- if not ok then
-  markLost(userId, session, result)
-  return false
+  if ok then
+   if not leaseMatches(result, session) or typeof(result.ExpiresAt) ~= "number" or result.ExpiresAt <= now then
+    markLost(userId, session, "Lease ownership check failed during renewal")
+    return false
+   end
+   session.ExpiresAt = result.ExpiresAt
+   return true
+  end
+  warn("MYTHIC SUMMIT: transient profile lease renewal error", userId, attempt, result)
+  if attempt < 3 then task.wait(attempt * 2) end
  end
- if not leaseMatches(result, session) or typeof(result.ExpiresAt) ~= "number" or result.ExpiresAt <= now then
-  markLost(userId, session, "Lease ownership check failed during renewal")
-  return false
- end
- session.ExpiresAt = result.ExpiresAt
- return true
+ markLost(userId, session, "Lease renewal failed after three transient-error attempts")
+ return false
 end
 
 local function startRenewal(userId: number, session: Session)
@@ -182,9 +186,19 @@ function ProfileSessionLease.Release(player: Player): boolean
  return released or (typeof(result) == "table" and result.Token == "")
 end
 
+function ProfileSessionLease.Abandon(player: Player)
+	local userId = player.UserId
+	local session = sessions[userId]
+	if not session then return end
+	-- Stop renewal without releasing the durable lease. It will expire naturally,
+	-- allowing another server to take over without risking overlapping writers.
+	session.Active = false
+	session.Lost = true
+	sessions[userId] = nil
+end
+
 function ProfileSessionLease.Init()
- -- Lifecycle orchestration stays in Bootstrap until all player-scoped
- -- services expose a coordinated load/flush contract.
+ -- Lifecycle orchestration is owned by ProfileSessionCoordinator.
 end
 
 return ProfileSessionLease

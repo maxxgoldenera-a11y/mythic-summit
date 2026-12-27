@@ -5,6 +5,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local AuraConfig = require(script.Parent.AuraConfig)
 local AuraPurchaseService = require(script.Parent.AuraPurchaseService)
 local AuraEffects = require(script.Parent.AuraEffects)
@@ -43,33 +44,35 @@ local function sanitize(raw: any): AuraProfile
 end
 
 local function save(userId: number): boolean
-	-- Serialize writes per player so an older autosave snapshot cannot overwrite
-	-- a newer equip/unequip request from the same server.
 	while saveLocks[userId] do task.wait(0.05) end
 	local profile = profiles[userId]
-	if not profile then return false end
+	local player = Players:GetPlayerByUserId(userId)
+	if not profile or not player or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
 	saveLocks[userId] = true
 	local snapshot = sanitize(profile)
-	local ok, err
+	local ok, result
 	for attempt = 1, 3 do
-		ok, err = pcall(function()
-			store:UpdateAsync(tostring(userId), function(raw)
+		ok, result = pcall(function()
+			return store:UpdateAsync(tostring(userId), function(raw)
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local stored = sanitize(raw)
 				for auraId, owned in snapshot.Owned do
 					if owned then stored.Owned[auraId] = true end
 				end
 				stored.Equipped = snapshot.Equipped
+				stored.SessionGeneration = generation
 				return stored
 			end)
 		end)
-		if ok then
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation then
 			saveLocks[userId] = nil
 			return true
 		end
-		warn("MYTHIC SUMMIT: Aura save attempt failed", userId, attempt, err)
+		warn("MYTHIC SUMMIT: Aura save attempt failed or session fence rejected write", userId, attempt, result)
 		if attempt < 3 then task.wait(2 ^ attempt) end
 	end
-	warn("MYTHIC SUMMIT: Aura save failed after retries", userId, err)
 	saveLocks[userId] = nil
 	return false
 end
@@ -118,7 +121,7 @@ end
 
 local function refreshFreeUnlocks(player: Player)
 	local profile = profiles[player.UserId]
-	if not profile then return end
+	if not profile or not Session.IsReady(player) then return end
 	local summits = math.max(0, math.floor(player:GetAttribute("Summits") or 0))
 	local changedProfile = false
 	for _, definition in AuraConfig.Auras do
@@ -131,6 +134,12 @@ local function refreshFreeUnlocks(player: Player)
 end
 
 local function loadPlayer(player: Player)
+	if not Session.WaitForReady(player) then
+		player:SetAttribute("AuraDataUnavailable", true)
+		return
+	end
+	local generation = Session.GetGeneration(player)
+	if not generation then return end
 	local ok, raw
 	local lastError
 	-- Retry transient DataStore failures. Never mark a failed load as an empty profile:
@@ -150,6 +159,11 @@ local function loadPlayer(player: Player)
 		return
 	end
 	if player.Parent ~= Players then return end
+	if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then
+		player:SetAttribute("AuraDataUnavailable", true)
+		warn("MYTHIC SUMMIT: Aura session generation mismatch after fenced load", player.UserId)
+		return
+	end
 	player:SetAttribute("AuraDataUnavailable", false)
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
@@ -166,7 +180,7 @@ local function loadPlayer(player: Player)
 end
 
 local function invoke(player: Player, action: string, value: any?)
-	if not loaded[player.UserId] then return {ok = false, message = "Aura data belum siap."} end
+	if not loaded[player.UserId] or not Session.IsReady(player) then return {ok = false, message = "Aura data belum siap atau sesi tidak tersedia."} end
 	local now = os.clock()
 	if now - (lastRequest[player.UserId] or 0) < REQUEST_COOLDOWN then
 		return {ok = false, message = "Tunggu sebentar sebelum mencoba lagi."}
@@ -213,13 +227,18 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	-- Server-only reward hook. Never expose this function through a client RemoteEvent.
 	local definition = AuraConfig.Get(auraId)
 	local profile = profiles[player.UserId]
-	if not definition or not profile or not loaded[player.UserId] then return false end
+	if not definition or not profile or not loaded[player.UserId] or not Session.IsReady(player) then return false end
 	local wasOwned = profile.Owned[auraId] == true
 	profile.Owned[auraId] = true
 	local saved = save(player.UserId)
 	if not saved and not wasOwned then profile.Owned[auraId] = nil end
 	if saved then changed:FireClient(player, "Updated") end
 	return saved
+end
+
+function AuraService.Flush(player: Player): boolean
+	if not profiles[player.UserId] then return true end
+	return save(player.UserId)
 end
 
 function AuraService.Init()

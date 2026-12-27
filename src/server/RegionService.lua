@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 
 local RegionService = {}
 local store = DataStoreService:GetDataStore(Config.DataStores.Regions)
@@ -33,19 +34,22 @@ end
 function RegionService.SetRegion(player: Player, regionId: string): (boolean, string)
 	local region = regions[regionId]
 	if not region then return false, "Invalid region selection" end
+	if not Session.IsReady(player) then return false, "Profile session unavailable" end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false, "Profile session unavailable" end
 	local key = tostring(player.UserId)
 	local now = os.time()
 	local success, result = pcall(function()
 		return store:UpdateAsync(key, function(old)
-			old = if typeof(old) == "table" then old else {}
+			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then return nil end
 			local changedAt = tonumber(old.ChangedAt) or 0
 			if old.RegionId and now - changedAt < Config.RegionChangeCooldownSeconds then
 				return old
 			end
-			return {RegionId=regionId, ChangedAt=now}
+			return {RegionId=regionId, ChangedAt=now, SessionGeneration=generation}
 		end)
 	end)
-	if not success then return false, "Region service unavailable" end
+	if not success or typeof(result) ~= "table" or result.SessionGeneration ~= generation then return false, "Region service unavailable" end
 	if result.RegionId ~= regionId then return false, "Region change is on cooldown" end
 	player:SetAttribute("RegionId", regionId)
 	player:SetAttribute("RegionLabel", region.Label)
@@ -58,16 +62,33 @@ function RegionService.Init()
 		if typeof(regionId) ~= "string" or #regionId > 32 then return false, "Invalid region selection" end
 		return RegionService.SetRegion(player, regionId)
 	end
-	Players.PlayerAdded:Connect(function(player)
+	local function loadRegion(player: Player)
+		if not Session.WaitForReady(player) then
+			player:SetAttribute("RegionDataUnavailable", true)
+			return
+		end
+		local generation = Session.GetGeneration(player)
+		if not generation then return end
 		local ok, data = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
-		if ok and typeof(data) == "table" then
-			local region = regions[data.RegionId]
-			if region then
-				player:SetAttribute("RegionId", data.RegionId)
-				player:SetAttribute("RegionLabel", region.Label)
+		if not ok or typeof(data) ~= "table" or data.SessionGeneration ~= generation then
+			player:SetAttribute("RegionDataUnavailable", true)
+			return
+		end
+		player:SetAttribute("RegionDataUnavailable", false)
+		local region = regions[data.RegionId]
+		if region then
+			player:SetAttribute("RegionId", data.RegionId)
+			player:SetAttribute("RegionLabel", region.Label)
+			-- Reconcile a regional ranking after an interrupted post-summit update.
+			local summits = math.max(0, math.floor(tonumber(player:GetAttribute("Summits")) or 0))
+			if summits > 0 then
+				local RegionalLeaderboard = require(script.Parent.RegionLeaderboardService)
+				RegionalLeaderboard.SetSummits(player.UserId, data.RegionId, summits)
 			end
 		end
-	end)
+	end
+	Players.PlayerAdded:Connect(function(player) task.spawn(loadRegion, player) end)
+	for _, player in Players:GetPlayers() do task.spawn(loadRegion, player) end
 end
 
 return RegionService
