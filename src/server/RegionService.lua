@@ -41,6 +41,8 @@ function RegionService.SetRegion(player: Player, regionId: string): (boolean, st
 	local now = os.time()
 	local success, result = pcall(function()
 		return store:UpdateAsync(key, function(old)
+			-- A yielded request may resume after this server has lost its lease.
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then return nil end
 			local changedAt = tonumber(old.ChangedAt) or 0
 			if old.RegionId and now - changedAt < Config.RegionChangeCooldownSeconds then
