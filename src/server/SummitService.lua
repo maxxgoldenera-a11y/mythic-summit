@@ -10,6 +10,7 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local RegionLeaderboardService = require(script.Parent.RegionLeaderboardService)
 local SummitStoryService = require(script.Parent.SummitStoryService)
+local CheckpointService = require(script.Parent.CheckpointService)
 
 local SummitService = {}
 local connected: {[Instance]: boolean} = {}
@@ -21,6 +22,8 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 
 	local player = Players:GetPlayerFromCharacter(character)
 	if not player or not PlayerDataService.IsLoaded(player) then return end
+	-- Summit awards require the complete ordered route, not merely touching the finish.
+	if CheckpointService.GetCheckpointId(player) < 18 then return end
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
