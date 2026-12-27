@@ -116,14 +116,26 @@ local function refreshFreeUnlocks(player: Player)
 end
 
 local function loadPlayer(player: Player)
-	local ok, raw = pcall(function()
-		return store:GetAsync(tostring(player.UserId))
-	end)
+	local ok, raw
+	local lastError
+	-- Retry transient DataStore failures. Never mark a failed load as an empty profile:
+	-- doing so could overwrite existing ownership if the player later triggers a save.
+	for attempt = 1, 3 do
+		ok, raw = pcall(function()
+			return store:GetAsync(tostring(player.UserId))
+		end)
+		if ok then break end
+		lastError = raw
+		warn("MYTHIC SUMMIT: Aura profile load attempt failed", player.UserId, attempt, raw)
+		if attempt < 3 then task.wait(2 ^ attempt) end
+	end
 	if not ok then
-		warn("MYTHIC SUMMIT: Aura profile load failed", player.UserId, raw)
+		player:SetAttribute("AuraDataUnavailable", true)
+		warn("MYTHIC SUMMIT: Aura profile unavailable after retries", player.UserId, lastError)
 		return
 	end
 	if player.Parent ~= Players then return end
+	player:SetAttribute("AuraDataUnavailable", false)
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
 	AuraPurchaseService.Refresh(player)
