@@ -43,6 +43,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
 | Flush success | Leave normally | Registered flushers complete before lease release |
 | Flush failure | Cause one flusher to fail | Lease is abandoned and expires naturally; it is not released as if data were saved |
+| Leave-flush cleanup race | Force PlayerData/Aura persistence to fail while PlayerRemoving handlers execute | Cached profiles remain available until the coordinator finishes or abandons the flush; a missing cache cannot make a failed save look successful |
 | Flush timeout | Hold a staging flusher beyond the deadline | Coordinator stops waiting, abandons lease, and stale writes remain generation-fenced |
 | Fast rejoin | Rejoin while previous server is still flushing | New session waits for safe ownership or fails closed; no overlapping writers |
 | Shutdown with multiple players | Shut down a staging server with multiple test players | Flushes run concurrently within shutdown deadline; unfinished leases expire for recovery |
