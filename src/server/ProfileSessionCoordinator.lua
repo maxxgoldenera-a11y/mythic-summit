@@ -41,7 +41,7 @@ local function fenceStore(store: GlobalDataStore, key: string, generation: numbe
 					return nil
 				end
 				if currentGeneration > generation then return nil end
-				if typeof(payload) ~= "table" then payload = {} end
+				if typeof(payload) ~= "table" then payload = {} else payload = table.clone(payload) end
 				payload.SessionGeneration = generation
 				return payload
 			end)
@@ -185,8 +185,18 @@ function Coordinator.Init()
 		task.spawn(flushAndRelease, player)
 	end)
 	game:BindToClose(function()
+		local pendingCount = 0
 		for _, player in Players:GetPlayers() do
-			flushAndRelease(player)
+			pendingCount += 1
+			task.spawn(function()
+				flushAndRelease(player)
+				pendingCount -= 1
+			end)
+		end
+		local deadline = os.clock() + 25
+		while pendingCount > 0 and os.clock() < deadline do task.wait(0.1) end
+		if pendingCount > 0 then
+			warn("MYTHIC SUMMIT: shutdown flush deadline reached with players still pending", pendingCount)
 		end
 	end)
 	task.spawn(function()
