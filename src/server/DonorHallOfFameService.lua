@@ -1,5 +1,5 @@
 --!strict
--- Global Top 3 donor display. Tag one anchored BasePart with "DonorHallOfFame".
+-- Global Top 100 donor board with Top 3 avatar podiums. Tag one anchored BasePart with "DonorHallOfFame".
 -- Donor totals are read from the server-owned OrderedDataStore written by DonationReceiptService.
 -- This module only displays verified totals; it never accepts client-supplied scores.
 
@@ -336,6 +336,7 @@ local function setupBoard(board: BasePart)
 					local existing = states[rank]
 					if not existing or existing.UserId ~= userId then
 						if existing then existing.Model:Destroy() end
+						states[rank] = nil
 						local avatar = createAvatar(board, folder, rank, userId, amount)
 						if avatar then states[rank] = {UserId = userId, Model = avatar, Amount = amount} end
 					elseif existing.Amount ~= amount then
