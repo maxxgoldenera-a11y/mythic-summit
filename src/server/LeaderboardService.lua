@@ -28,9 +28,7 @@ local function flush(userId: number)
 	end
 
 	local success, err = pcall(function()
-		orderedStore:UpdateAsync(tostring(userId), function(old)
-			return math.max(0, math.floor(tonumber(old) or 0), value)
-		end)
+		orderedStore:SetAsync(tostring(userId), value)
 	end)
 
 	if success then
@@ -62,7 +60,7 @@ function LeaderboardService.SetSummits(userId: number, summits: number): boolean
 end
 
 function LeaderboardService.GetTopSummits(limit: number?): ({{UserId: number, Summits: number}}?, string?)
-	local pageSize = math.clamp(math.floor(limit or 10), 1, 100)
+	local pageSize = math.clamp(math.floor(limit or 10), 1, 50)
 	local success, result = pcall(function()
 		local pages = orderedStore:GetSortedAsync(false, pageSize)
 		return pages:GetCurrentPage()
