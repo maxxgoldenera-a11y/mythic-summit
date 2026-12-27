@@ -35,6 +35,10 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Aura persistence | Unlock/equip an earned aura, leave, and rejoin | Owned and equipped state is restored |
 | Memory Fragment persistence | Collect fragments and complete epilogue, then rejoin | Fragment state and story reward recover without duplicate grants |
 | Region preference | Set a region, leave, and rejoin | Voluntary region preference is restored and cooldown remains enforced |
+| Global leaderboard recovery | Complete a summit while the leaderboard write is unavailable, then rejoin after service recovery | Global ranking is reconciled from the durable profile total |
+| Regional leaderboard recovery | Complete a summit before region data finishes loading, then allow region load to finish | Current region ranking is reconciled from the durable summit total |
+| Region transition | Change from one region to another | Previous regional entry is removed, new region receives current total, and transition marker is cleared only after both writes succeed |
+| Interrupted region transition | Fail old-region removal or new-region projection, then rejoin | Transition marker remains durable and the next join retries the unfinished projection |
 | DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
 | Flush success | Leave normally | Registered flushers complete before lease release |
 | Flush failure | Cause one flusher to fail | Lease is abandoned and expires naturally; it is not released as if data were saved |
