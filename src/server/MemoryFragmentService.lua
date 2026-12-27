@@ -94,7 +94,10 @@ local function updateStored(userId: number, transform: StoryMutator): (boolean, 
 end
 
 local function loadPlayer(player: Player)
-	if not Session.WaitForReady(player) then return end
+	if not Session.WaitForReady(player) then
+		player:SetAttribute("MemoryFragmentDataUnavailable", true)
+		return
+	end
 	local generation = Session.GetGeneration(player)
 	if not generation then return end
 	local ok, raw
