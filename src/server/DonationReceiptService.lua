@@ -49,7 +49,7 @@ local function processReceipt(receiptInfo)
 	-- Product IDs are an explicit server-side allowlist. Use the receipt's
 	-- actual spend rather than a configured sticker price so price optimization
 	-- cannot make the donor total inaccurate.
-	if Config.DonationProducts[receiptInfo.ProductId] == nil then
+	if Config.DonationProducts[receiptInfo.ProductId] ~= true then
 		warn("MYTHIC SUMMIT: unconfigured donation product", receiptInfo.ProductId)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
