@@ -164,14 +164,20 @@ local function collectFragment(player: Player, fragmentId: string, part: BasePar
 	if not profile or profile.Collected[fragmentId] then return end
 
 	busy[userId] = true
-	local ok, updated = updateStored(userId, function(stored)
-		stored.Collected[fragmentId] = true
+	local operationOk, operationError = pcall(function()
+		local saved, updated = updateStored(userId, function(stored)
+			stored.Collected[fragmentId] = true
+		end)
+		if saved and updated and player.Parent == Players then
+			profiles[userId] = updated
+			publish(player)
+		end
 	end)
-	if ok and updated and player.Parent == Players then
-		profiles[userId] = updated
-		publish(player)
-	end
+	-- Always release the per-player operation lock, even if an unexpected error occurs.
 	busy[userId] = nil
+	if not operationOk then
+		warn("MYTHIC SUMMIT: unexpected Memory Fragment collection error", userId, operationError)
+	end
 end
 
 local function completeEpilogue(player: Player, part: BasePart, prompt: ProximityPrompt)
@@ -181,45 +187,54 @@ local function completeEpilogue(player: Player, part: BasePart, prompt: Proximit
 	if not profile or countCollected(profile) ~= FRAGMENT_COUNT then return end
 
 	busy[userId] = true
-	if not profile.EpilogueCompleted then
-		local ok, updated = updateStored(userId, function(stored)
-			if countCollected(stored) == FRAGMENT_COUNT then
-				stored.EpilogueCompleted = true
-			end
-		end)
-		if not ok or not updated or not updated.EpilogueCompleted then
-			busy[userId] = nil
-			return
-		end
-		profiles[userId] = updated
-	end
-
-	-- This is the server-side epilogue completion point. The client cannot invoke it.
-	local granted = AuraService.GrantAura(player, "beyond_the_summit")
-	if granted then
-		profiles[userId].EpilogueCompleted = true
-		publish(player)
-		player:SetAttribute("BeyondTheSummitUnlocked", true)
-	else
-		player:SetAttribute("BeyondTheSummitUnlockPending", true)
-		task.spawn(function()
-			for _ = 1, 30 do
-				if player.Parent ~= Players then return end
-				local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
-				if auraDataUnavailable == false then
-					if AuraService.GrantAura(player, "beyond_the_summit") then
-						player:SetAttribute("BeyondTheSummitUnlockPending", false)
-						player:SetAttribute("BeyondTheSummitUnlocked", true)
-					end
-					return
-				elseif auraDataUnavailable == true then
-					return
+	local operationOk, operationError = pcall(function()
+		if not profile.EpilogueCompleted then
+			local saved, updated = updateStored(userId, function(stored)
+				if countCollected(stored) == FRAGMENT_COUNT then
+					stored.EpilogueCompleted = true
 				end
-				task.wait(1)
-			end
-		end)
-	end
+			end)
+			if not saved or not updated or not updated.EpilogueCompleted then return end
+			profiles[userId] = updated
+		end
+
+		-- Persist story completion before granting its Aura reward. If the reward
+		-- save is interrupted, loadPlayer retries the grant on the next session.
+		local granted = AuraService.GrantAura(player, "beyond_the_summit")
+		if granted then
+			profiles[userId].EpilogueCompleted = true
+			publish(player)
+			player:SetAttribute("BeyondTheSummitUnlocked", true)
+		else
+			player:SetAttribute("BeyondTheSummitUnlockPending", true)
+			task.spawn(function()
+				for _ = 1, 30 do
+					if player.Parent ~= Players then return end
+					local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
+					if auraDataUnavailable == false then
+						local retryOk, retryGranted = pcall(function()
+							return AuraService.GrantAura(player, "beyond_the_summit")
+						end)
+						if retryOk and retryGranted then
+							player:SetAttribute("BeyondTheSummitUnlockPending", false)
+							player:SetAttribute("BeyondTheSummitUnlocked", true)
+						end
+						return
+					elseif auraDataUnavailable == true then
+						return
+					end
+					task.wait(1)
+				end
+			end)
+		end
+	end)
+
+	-- Never leave Flush waiting forever because an unexpected reward error left
+	-- this player's Memory Fragment operation marked busy.
 	busy[userId] = nil
+	if not operationOk then
+		warn("MYTHIC SUMMIT: unexpected epilogue completion error", userId, operationError)
+	end
 end
 
 local function register(instance: Instance, tag: string)
