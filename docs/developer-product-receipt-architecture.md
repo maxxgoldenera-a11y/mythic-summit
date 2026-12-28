@@ -121,12 +121,13 @@ A retry after the inventory commit but before global receipt completion sees the
 same receipt identity and returns success without incrementing again. A conflicting
 ProductId or item mapping fails closed.
 
-The inventory service currently exposes server APIs to grant and read balances and
-publishes balance attributes after session readiness. It deliberately does not yet
-expose client-authoritative spending or revive/hint gameplay. Those consume flows
-must be implemented with the specific server-side gameplay action and their own
-idempotent use-request design; never decrement inventory directly from a client
-RemoteEvent.
+The inventory service exposes server APIs to grant, read, and atomically consume balances.
+Consume requires a unique useId and records it in the same UpdateAsync transaction as the
+decrement. A retry with the same useId returns success without a second decrement; reusing
+that ID for another item fails closed. Callers must retain the same ID when retrying an
+uncertain operation. Gameplay effects must be granted only after Consume returns true;
+never decrement inventory directly from a client RemoteEvent. The actual revive and hint
+gameplay triggers are still pending integration.
 
 Receipt identities are retained with the inventory record to guarantee idempotency.
 The record has a 3.5 MB safety cap and fails closed before Roblox's per-key limit.
