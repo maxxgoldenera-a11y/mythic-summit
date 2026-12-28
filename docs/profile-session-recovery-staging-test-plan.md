@@ -170,6 +170,21 @@ Do not mark these cases passed until executed in a separate staging universe.
 
 
 
+
+### Client/server RemoteEvent and RemoteFunction abuse tests
+
+| Remote | Test | Expected result |
+|---|---|---|
+| `AuraRequest` | Send unknown action, non-string action, malformed Aura ID, and unowned Aura ID | Request is rejected; no ownership/equip state changes |
+| `AuraRequest` | Spam `GetState` and `Equip` faster than the request cooldown | Server throttles calls; no DataStore write storm |
+| `AuraRequest` | Spam `RefreshEntitlements` faster than its dedicated cooldown | MarketplaceService ownership checks remain throttled |
+| `AuraRequest` | Try to call server-only Aura grant behavior through the remote | No remote action exists for granting ownership |
+| `SummitStoryRemote` | Send unknown/non-string actions and malformed invite target IDs (NaN, infinity, fractional, negative, oversized) | Server ignores invalid input without throwing |
+| `SummitStoryRemote` | Spam StartSolo, Invite, and Respond | General remote cooldown and invitation-specific cooldown prevent request flooding |
+| `SummitStoryRemote` | Invite a player not at Summit or without a recent server-awarded Summit | No invite is created |
+| `SummitStoryRemote` | Accept after invitation expiry, inviter disconnect, or inviter consumes their own story | Duo story does not start |
+| All remotes | Change/lose profile session while an action yields | No stale session publishes or mutates authoritative player data |
+
 ### Aura entitlement refresh race and abuse tests
 
 | Case | Action | Expected result |
