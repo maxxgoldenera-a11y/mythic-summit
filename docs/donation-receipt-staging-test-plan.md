@@ -21,7 +21,7 @@ Applies to: `feat/donation-receipt-hardening` / PR #15.
 
 ## Planned sharded-ledger v2 validation
 
-The proposed deterministic 16-shard design is documented in `docs/donation-receipt-ledger-scalability.md`. These tests are mandatory before replacing the current v1 single-key ledger:
+The deterministic 16-shard v2 design is implemented in `DonationReceiptService.lua` and documented in `docs/donation-receipt-ledger-scalability.md`. These tests are mandatory before enabling production donations:
 
 - Verify the same PurchaseId always maps to the same shard across separate servers and server restarts.
 - Deliver the same PurchaseId concurrently to multiple servers; exactly one shard increment must occur.
@@ -45,7 +45,7 @@ The proposed deterministic 16-shard design is documented in `docs/donation-recei
 | Ranking write interruption | Cause a controlled staging-only ranking write failure after ledger commit | Callback returns `NotProcessedYet`; retry updates ranking from durable ledger total without adding the receipt again |
 | Player not ready | Deliver while profile session is unavailable | `NotProcessedYet`; no receipt is granted |
 | Lease lost during ledger mutation | Force a controlled session-loss race in staging | Old generation cannot mutate a newer ledger generation |
-| Ledger near size ceiling | Exercise a disposable staging ledger near the configured cap | New receipt fails closed; no receipt is silently discarded and no duplicate grant occurs |
+| Receipt shard near size ceiling | Exercise a disposable staging receipt shard near the configured cap | New receipt fails closed; no receipt is silently discarded and no duplicate grant occurs |
 | Concurrent duplicate processing | Exercise Roblox receipt redelivery across two staging servers | Exactly one ledger increment for a given `PurchaseId`; both callbacks converge to the durable result |
 | Rejoin recovery | Leave with an unresolved receipt and rejoin | Roblox redelivery is handled idempotently; no duplicate lifetime total |
 
@@ -66,7 +66,7 @@ The proposed deterministic 16-shard design is documented in `docs/donation-recei
 - A duplicate receipt never increases the ledger total twice.
 - A ranking projection failure never causes a second ledger increment.
 - Product IDs remain unset in production configuration until the owner intentionally configures them.
-- Review the receipt ledger capacity strategy before launch: the current single-key ledger deliberately fails closed at its safety ceiling and is not an unlimited-retention design.
+- Review the receipt ledger capacity strategy before launch: the each receipt shard deliberately fails closed at its safety ceiling; the 16-shard layout is bounded headroom, not unlimited storage.
 
 ## Important limitation
 
