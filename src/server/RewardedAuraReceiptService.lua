@@ -12,7 +12,10 @@ local Service = {}
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local auraId = Config.RewardedAuraId
-	if typeof(auraId) ~= "string" or auraId == ""
+	-- This entitlement is exclusive to rewarded-video completion. A direct
+	-- Robux purchase of the same Developer Product must never grant the Aura.
+	if receiptInfo.ProductPurchaseChannel ~= Enum.ProductPurchaseChannel.AdReward
+		or typeof(auraId) ~= "string" or auraId == ""
 		or receiptInfo.ProductId ~= Config.RewardedAuraProductId then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
