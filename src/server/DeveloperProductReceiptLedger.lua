@@ -1,11 +1,13 @@
 --!strict
 -- Durable, idempotent completion ledger for non-donation Developer Products.
--- Call only AFTER the product family's grant has been durably committed.
+-- Call MarkCompleted only AFTER the product family's grant is durably committed.
 local DataStoreService = game:GetService("DataStoreService")
 local Config = require(script.Parent.Config)
 
 local Ledger = {}
 local store = DataStoreService:GetDataStore(Config.DataStores.DeveloperProductReceipts)
+
+export type ReceiptStatus = "Completed" | "Pending" | "Unavailable" | "Conflict"
 
 local function validReceipt(receiptInfo: any): boolean
 	return typeof(receiptInfo) == "table"
@@ -20,20 +22,28 @@ local function validReceipt(receiptInfo: any): boolean
 		and receiptInfo.PlayerId == math.floor(receiptInfo.PlayerId)
 end
 
-function Ledger.IsCompleted(receiptInfo: any): boolean
-	if not validReceipt(receiptInfo) then return false end
+local function matches(record: any, receiptInfo: any): boolean
+	return typeof(record) == "table"
+		and record.Status == "Completed"
+		and record.PurchaseId == receiptInfo.PurchaseId
+		and record.ProductId == receiptInfo.ProductId
+		and record.PlayerId == receiptInfo.PlayerId
+end
+
+function Ledger.GetStatus(receiptInfo: any): ReceiptStatus
+	if not validReceipt(receiptInfo) then return "Conflict" end
 	local ok, result = pcall(function()
 		return store:GetAsync("p_" .. receiptInfo.PurchaseId)
 	end)
 	if not ok then
-		warn("MYTHIC SUMMIT: Developer Product receipt lookup failed", receiptInfo.PurchaseId, result)
-		return false
+		warn("MYTHIC SUMMIT: Developer Product receipt lookup unavailable", receiptInfo.PurchaseId, result)
+		return "Unavailable"
 	end
-	return typeof(result) == "table"
-		and result.Status == "Completed"
-		and result.PurchaseId == receiptInfo.PurchaseId
-		and result.ProductId == receiptInfo.ProductId
-		and result.PlayerId == receiptInfo.PlayerId
+	if result == nil then return "Pending" end
+	if matches(result, receiptInfo) then return "Completed" end
+	-- A record for the same PurchaseId with different identity/schema must never
+	-- be treated as a fresh receipt.
+	return "Conflict"
 end
 
 function Ledger.MarkCompleted(receiptInfo: any): boolean
@@ -41,14 +51,8 @@ function Ledger.MarkCompleted(receiptInfo: any): boolean
 	local key = "p_" .. receiptInfo.PurchaseId
 	local ok, result = pcall(function()
 		return store:UpdateAsync(key, function(raw)
-			if typeof(raw) == "table" then
-				-- A matching completion is idempotent; a mismatched identity fails closed.
-				if raw.Status == "Completed"
-					and raw.PurchaseId == receiptInfo.PurchaseId
-					and raw.ProductId == receiptInfo.ProductId
-					and raw.PlayerId == receiptInfo.PlayerId then
-					return raw
-				end
+			if raw ~= nil then
+				if matches(raw, receiptInfo) then return raw end
 				return nil
 			end
 			return {
@@ -64,11 +68,7 @@ function Ledger.MarkCompleted(receiptInfo: any): boolean
 		warn("MYTHIC SUMMIT: Developer Product receipt completion write failed", receiptInfo.PurchaseId, result)
 		return false
 	end
-	return typeof(result) == "table"
-		and result.Status == "Completed"
-		and result.PurchaseId == receiptInfo.PurchaseId
-		and result.ProductId == receiptInfo.ProductId
-		and result.PlayerId == receiptInfo.PlayerId
+	return matches(result, receiptInfo)
 end
 
 return Ledger
