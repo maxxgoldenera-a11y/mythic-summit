@@ -79,7 +79,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Revive and Trail Hint inventory grant ledger with PurchaseId idempotency.
 - [x] Atomic inventory spend with unique use IDs and explicit new-use/replay results.
 - [x] Rewarded Ad Aura receipt handler that grants permanent Aura ownership when explicitly configured.
-- [ ] Design durable effect-recovery flows for Revive and Trail Hint before connecting gameplay triggers.
+- [x] Durable consumable pending-effect journal with replay after rejoin and idempotent completion acknowledgment.
+- [ ] Implement idempotent server gameplay handlers for Revive and Trail Hint; never enable products until crash/rejoin tests pass.
 - [ ] Integrate and test Revive at a safe checkpoint respawn and Trail Hint at actual obstacle prompts.
 - [ ] Select and approve the separate Rewarded Ad Aura identity.
 - [ ] Configure its Developer Product ID and integrate Roblox Rewarded Video using the current Creator eligibility and API requirements.
