@@ -95,3 +95,10 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - The inventory API's `Consume(player, itemId, useId)` is server-only and returns `(success, newlyConsumed)`. It atomically decrements one balance, records the use ID, and creates a durable pending-effect intent. Reuse the same unique use ID for retries.
 - `GetPendingEffects(player)` returns unacknowledged effects after reconnect. The server must apply each action idempotently, then call `CompleteEffect(player, itemId, useId)`. A replay returns `(true, false)` and must not decrement again; recover the effect only if its pending intent still exists.
 - Revive and Trail Hint gameplay triggers are not yet connected. Their idempotent action handlers and crash/rejoin tests must pass before product IDs are configured.
+
+
+## Checkpoint integrity
+- Checkpoint activation now requires the next sequential ID, a server-observed minimum travel interval based on segment distance, and the character root to be close to the checkpoint part.
+- Respawning resets the traversal timer. Summit completion requires a short interval after checkpoint 18.
+- These checks deter instant checkpoint teleports; they are not a complete anti-cheat system. Add server-validated obstacle completion tokens before relying on competitive progression integrity.
+- Install CheckpointStatus.client.lua in StarterPlayerScripts to display save confirmations and progression/save errors.
