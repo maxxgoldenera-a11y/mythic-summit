@@ -28,7 +28,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 1. **Consumable effect recovery:** Revive and Trail Hint are not connected to gameplay. Design durable pending/completed effect state and idempotent effect application before enabling either product.
 2. **Rewarded Video integration:** the receipt handler exists, but the client/server ad prompt flow is not implemented. Select and approve the separate Aura identity first; keep IDs empty until the flow is ready.
-3. **Luau static analysis:** no Luau analyzer has been run. Add a reliable CI toolchain and resolve all reported type/syntax issues before Studio import.
+3. **Luau static analysis:** a pinned Luau syntax-compilation workflow is committed, but no run is reported for the current PR head yet. It checks parsing only; a Roblox-aware type analyzer is still needed, and all results must be reviewed before Studio import.
 4. **Client/server contract audit:** review all RemoteEvent/RemoteFunction inputs, rate limits, authorization, and failure handling. Client code must never grant purchases, Aura ownership, Summit totals, or inventory.
 5. **Configuration:** all Game Pass and Developer Product IDs remain placeholders/empty. Do not expose purchase paths until IDs and staging receipts are verified.
 6. **World integration:** the greybox generator and server tags are prepared, but final map assembly, six AuraZone volumes, checkpoint placement, prompts, board placement, and collision tuning require Studio.
