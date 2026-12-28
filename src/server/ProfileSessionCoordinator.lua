@@ -84,10 +84,17 @@ end
 
 local function failPreparation(player: Player, userId: number, reason: string)
 	failed[userId] = true
+	ready[userId] = nil
+	generations[userId] = nil
+	player:SetAttribute("ProfileSessionReady", false)
 	player:SetAttribute("ProfileSessionUnavailable", true)
 	warn("MYTHIC SUMMIT: profile session preparation failed", userId, reason)
-	-- No player services have loaded yet, so releasing this partially prepared lease is safe.
+	-- Preparation has not published a ready profile, so releasing this partial
+	-- lease is safe. Do not leave a connected player in a permanently unusable server.
 	Lease.Release(player)
+	if player.Parent == Players then
+		player:Kick("Your saved data could not be loaded safely. Please rejoin.")
+	end
 end
 
 local function preparePlayer(player: Player)
@@ -106,6 +113,7 @@ local function preparePlayer(player: Player)
 		failed[userId] = true
 		player:SetAttribute("ProfileSessionUnavailable", true)
 		warn("MYTHIC SUMMIT: same-server rejoin blocked because previous profile flush did not finish", userId)
+		player:Kick("Your previous session is still saving. Please rejoin in a moment.")
 		return
 	end
 
@@ -119,6 +127,7 @@ local function preparePlayer(player: Player)
 		failed[userId] = true
 		player:SetAttribute("ProfileSessionUnavailable", true)
 		warn("MYTHIC SUMMIT: profile session lease could not be acquired", userId)
+		player:Kick("Your saved data is temporarily busy on another server. Please rejoin shortly.")
 		return
 	end
 	for _, target in stores do
@@ -155,8 +164,16 @@ function Coordinator.GetGeneration(player: Player): number?
 end
 
 function Coordinator.WaitForReady(player: Player): boolean
-	while player.Parent == Players and not ready[player.UserId] and not failed[player.UserId] do task.wait(0.1) end
-	return player.Parent == Players and Coordinator.IsReady(player)
+	-- Readiness belongs to this Player instance. A prior Player with the same
+	-- UserId may still have a true entry while its removal flush is finishing.
+	while player.Parent == Players
+		and player:GetAttribute("ProfileSessionReady") ~= true
+		and player:GetAttribute("ProfileSessionUnavailable") ~= true do
+		task.wait(0.1)
+	end
+	return player.Parent == Players
+		and player:GetAttribute("ProfileSessionReady") == true
+		and Coordinator.IsReady(player)
 end
 
 function Coordinator.RegisterFlush(callback: (Player) -> boolean)
@@ -244,21 +261,45 @@ function Coordinator.Init()
 			local ok, err = pcall(preparePlayer, player)
 			preparingPlayers[player] = nil
 			if not ok then
-				Lease.Abandon(player)
-				ready[player.UserId] = nil
-				failed[player.UserId] = true
+				local userId = player.UserId
+				if ready[userId] then
+					task.spawn(flushAndRelease, player)
+				else
+					-- No service may write before readiness is published.
+					Lease.Release(player)
+				end
+				ready[userId] = nil
+				failed[userId] = true
 				player:SetAttribute("ProfileSessionReady", false)
 				player:SetAttribute("ProfileSessionUnavailable", true)
-				warn("MYTHIC SUMMIT: unexpected profile preparation error", player.UserId, err)
+				warn("MYTHIC SUMMIT: unexpected profile preparation error", userId, err)
+				if player.Parent == Players then
+					player:Kick("Your saved data could not be loaded safely. Please rejoin.")
+				end
 			end
 		end)
 	end
 	Players.PlayerAdded:Connect(setup)
 	for _, player in Players:GetPlayers() do setup(player) end
 	Players.PlayerRemoving:Connect(function(player)
-		-- Set synchronously before scheduling so PlayerAdded cannot overtake the flush.
-		departing[player.UserId] = true
-		task.spawn(flushAndRelease, player)
+		local userId = player.UserId
+		-- Set synchronously before scheduling so PlayerAdded cannot overtake cleanup.
+		departing[userId] = true
+		if preparingPlayers[player] then
+			-- Preparation owns a partially acquired lease until it either publishes
+			-- readiness or releases the lease itself. Never abandon it mid-load.
+			task.spawn(function()
+				while preparingPlayers[player] do task.wait(0.05) end
+				if ready[userId] then
+					flushAndRelease(player)
+				else
+					if Lease.IsActive(player) then Lease.Release(player) end
+					departing[userId] = nil
+				end
+			end)
+		else
+			task.spawn(flushAndRelease, player)
+		end
 	end)
 	game:BindToClose(function()
 		local players = Players:GetPlayers()
@@ -267,20 +308,13 @@ function Coordinator.Init()
 		end
 		local deadline = os.clock() + SHUTDOWN_DEADLINE_SECONDS
 		while os.clock() < deadline do
-			local pending = false
-			for _, player in players do
-				if flushing[player.UserId] then
-					pending = true
-					break
-				end
-			end
-			if not pending then return end
+			-- Include flushes started by PlayerRemoving for users no longer present
+			-- in Players:GetPlayers(); those tasks still own profile leases.
+			if next(flushing) == nil then return end
 			task.wait(0.05)
 		end
-		for _, player in players do
-			if flushing[player.UserId] then
-				warn("MYTHIC SUMMIT: shutdown deadline reached; active lease will expire safely", player.UserId)
-			end
+		for userId in flushing do
+			warn("MYTHIC SUMMIT: shutdown deadline reached; active lease will expire safely", userId)
 		end
 	end)
 	task.spawn(function()
@@ -292,6 +326,7 @@ function Coordinator.Init()
 					failed[player.UserId] = true
 					player:SetAttribute("ProfileSessionReady", false)
 					player:SetAttribute("ProfileSessionUnavailable", true)
+					player:Kick("Your saved-data session was interrupted. Please rejoin.")
 				end
 			end
 		end
