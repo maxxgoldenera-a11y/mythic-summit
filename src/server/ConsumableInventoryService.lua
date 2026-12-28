@@ -19,6 +19,7 @@ type InventoryRecord = {
 	SessionGeneration: number,
 	Balances: {[string]: number},
 	Receipts: {[string]: {ProductId: number, ItemId: string}},
+	UseReceipts: {[string]: string},
 }
 
 local function validReceipt(receipt: any): boolean
@@ -46,6 +47,7 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 		SessionGeneration = generation,
 		Balances = {},
 		Receipts = {},
+		UseReceipts = {},
 	}
 	for itemId, count in raw.Balances do
 		if typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId]
@@ -61,6 +63,15 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 			return nil
 		end
 		result.Receipts[purchaseId] = {ProductId = itemId.ProductId, ItemId = itemId.ItemId}
+	end
+	-- Added compatibly: existing schema-v1 inventories without this field remain readable.
+	if raw.UseReceipts ~= nil then
+		if typeof(raw.UseReceipts) ~= "table" then return nil end
+		for useId, itemId in raw.UseReceipts do
+			if typeof(useId) ~= "string" or #useId < 1 or #useId > 64
+				or typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId] then return nil end
+			result.UseReceipts[useId] = itemId
+		end
 	end
 	return result
 end
@@ -126,15 +137,16 @@ end
 
 -- Consume one item atomically. Concurrent requests cannot drive a balance below zero.
 -- A failed/ambiguous DataStore operation returns false; callers must not grant the effect.
-function Inventory.Consume(player: Player, itemId: string): boolean
-	if not ALLOWED_ITEMS[itemId] or not Session.IsReady(player) then return false end
+function Inventory.Consume(player: Player, itemId: string, useId: string): boolean
+	if not ALLOWED_ITEMS[itemId] or typeof(useId) ~= "string" or #useId < 1 or #useId > 64
+		or not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
-	local didConsume = false
+	local didConsumeOrAlreadyConsume = false
 	local rejection: string? = nil
 	local ok, result = pcall(function()
 		return store:UpdateAsync(tostring(player.UserId), function(raw)
-			didConsume = false
+			didConsumeOrAlreadyConsume = false
 			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 				rejection = "session generation changed"
 				return nil
@@ -144,13 +156,28 @@ function Inventory.Consume(player: Player, itemId: string): boolean
 				rejection = "inventory unavailable or schema mismatch"
 				return nil
 			end
+			local previousUse = record.UseReceipts[useId]
+			if previousUse ~= nil then
+				if previousUse ~= itemId then
+					rejection = "use request ID belongs to another item"
+					return nil
+				end
+				didConsumeOrAlreadyConsume = true
+				return record
+			end
 			local balance = record.Balances[itemId] or 0
 			if balance < 1 then
 				rejection = "insufficient inventory"
 				return record
 			end
 			record.Balances[itemId] = balance - 1
-			didConsume = true
+			record.UseReceipts[useId] = itemId
+			local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(record) end)
+			if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
+				rejection = "inventory safety size limit reached"
+				return nil
+			end
+			didConsumeOrAlreadyConsume = true
 			return record
 		end)
 	end)
@@ -159,8 +186,8 @@ function Inventory.Consume(player: Player, itemId: string): boolean
 		return false
 	end
 	local saved = sanitize(result, generation)
-	if not saved or not didConsume or not Session.IsReady(player)
-		or Session.GetGeneration(player) ~= generation then
+	if not saved or not didConsumeOrAlreadyConsume or saved.UseReceipts[useId] ~= itemId
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		return false
 	end
 	player:SetAttribute("Consumable_" .. itemId, saved.Balances[itemId] or 0)
