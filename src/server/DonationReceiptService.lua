@@ -172,12 +172,8 @@ local function processReceipt(receiptInfo)
 				return nil
 			end
 
-			if old ~= nil and (
-				typeof(old) ~= "table"
-				or old.SchemaVersion ~= 2
-				or typeof(old.ShardTotals) ~= "table"
-			) then
-				rejectionReason = "receipt aggregate index schema is invalid"
+			if old ~= nil and typeof(old) ~= "table" then
+				rejectionReason = "receipt aggregate index has an invalid stored type"
 				return nil
 			end
 			local oldIndex = if typeof(old) == "table" then old else {}
@@ -185,6 +181,9 @@ local function processReceipt(receiptInfo)
 				rejectionReason = "receipt aggregate index session generation mismatch"
 				return nil
 			end
+			-- ProfileSessionCoordinator fences this key before receipts are enabled.
+			-- Its first-write record contains only SessionGeneration, so accept that
+			-- empty shape and initialize the fixed v2 index below.
 			if old ~= nil and oldIndex.SchemaVersion == nil then
 				if oldIndex.ShardTotals ~= nil then
 					rejectionReason = "empty receipt aggregate index contains unexpected data"
