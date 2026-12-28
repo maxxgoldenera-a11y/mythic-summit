@@ -169,6 +169,17 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Product mapping conflict | Deliver receipt whose PurchaseId exists with a different ProductId | Inventory grant rejects conflict; no extra unit |
 
 
+
+### Aura entitlement refresh race and abuse tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| Overlapping entitlement refreshes | Start two MarketplaceService ownership refreshes and let the older one finish last | Only the latest refresh revision publishes cache/attributes |
+| Player leaves during refresh | Trigger PlayerRemoving while ownership checks are yielding | The completed stale refresh does not repopulate the removed player's cache or attributes |
+| Client refresh spam | Invoke RefreshEntitlements repeatedly faster than its dedicated cooldown | Marketplace ownership checks are throttled; cached catalog is returned without a new Marketplace call |
+| Legitimate purchase completion | Complete a staging Game Pass purchase | Server PromptGamePassPurchaseFinished refreshes entitlements independently of the client throttle |
+| Session lost during client refresh | Replace/expire the profile lease while Marketplace checks yield | Remote response reports session unavailable and does not continue a stale profile operation |
+
 ### Rewarded Ad Aura receipt integration
 
 | Case | Action | Expected result |
