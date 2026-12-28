@@ -9,6 +9,9 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 local RegionLeaderboardService = require(script.Parent.RegionLeaderboardService)
 
 local RegionService = {}
+local lastRemoteRequest: {[Player]: number} = {}
+local remoteInFlight: {[Player]: boolean} = {}
+local REMOTE_COOLDOWN_SECONDS = 2
 local store = DataStoreService:GetDataStore(Config.DataStores.Regions)
 local regions = {
 	["ID"] = {Country="Indonesia", Label="Indonesia"},
@@ -130,8 +133,28 @@ function RegionService.Init()
 		if typeof(regionId) ~= "string" or #regionId > 32 then
 			return false, "Invalid region selection"
 		end
-		return RegionService.SetRegion(player, regionId)
+		local now = os.clock()
+		if remoteInFlight[player] then
+			return false, "A region update is already in progress"
+		end
+		if now - (lastRemoteRequest[player] or 0) < REMOTE_COOLDOWN_SECONDS then
+			return false, "Please wait before changing region again"
+		end
+		lastRemoteRequest[player] = now
+		remoteInFlight[player] = true
+		local ok, changed, message = pcall(RegionService.SetRegion, player, regionId)
+		remoteInFlight[player] = nil
+		if not ok then
+			warn("MYTHIC SUMMIT: SetRegion remote failed", player.UserId, changed)
+			return false, "Region service temporarily unavailable"
+		end
+		return changed, message
 	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		lastRemoteRequest[player] = nil
+		remoteInFlight[player] = nil
+	end)
 
 	local function loadRegion(player: Player)
 		if not Session.WaitForReady(player) then
