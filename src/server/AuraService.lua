@@ -294,9 +294,8 @@ function AuraService.Init()
 			for userId in profiles do task.spawn(save, userId) end
 		end
 	end)
-	game:BindToClose(function()
-		for userId in profiles do save(userId) end
-	end)
+	-- ProfileSessionCoordinator is the sole shutdown owner. AuraService.Flush
+	-- participates in its per-player barrier before the session lease is released.
 
 	-- Adaptive state is observed on the server so effects replicate to every client.
 	local function bindCharacter(player: Player, character: Model)
