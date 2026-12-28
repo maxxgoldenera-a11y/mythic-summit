@@ -26,6 +26,10 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 	if not player or player.Character ~= character or not PlayerDataService.IsLoaded(player) then return end
 	-- Summit awards require the complete ordered route, not merely touching the finish.
 	if CheckpointService.GetCheckpointId(player) < 18 then return end
+	-- Require a short server-observed traversal interval after checkpoint 18;
+	-- this blocks an instant teleport from the final checkpoint into the finish.
+	local finalCheckpointAt = CheckpointService.GetLastCheckpointAt(player)
+	if not finalCheckpointAt or os.clock() - finalCheckpointAt < 2.5 then return end
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
