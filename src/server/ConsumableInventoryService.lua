@@ -18,7 +18,7 @@ type InventoryRecord = {
 	SchemaVersion: number,
 	SessionGeneration: number,
 	Balances: {[string]: number},
-	Receipts: {[string]: string},
+	Receipts: {[string]: {ProductId: number, ItemId: string}},
 }
 
 local function validReceipt(receipt: any): boolean
@@ -55,10 +55,12 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 		result.Balances[itemId] = count
 	end
 	for purchaseId, itemId in raw.Receipts do
-		if typeof(purchaseId) ~= "string" or typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId] then
+		if typeof(purchaseId) ~= "string" or typeof(itemId) ~= "table"
+			or typeof(itemId.ProductId) ~= "number" or itemId.ProductId <= 0
+			or typeof(itemId.ItemId) ~= "string" or not ALLOWED_ITEMS[itemId.ItemId] then
 			return nil
 		end
-		result.Receipts[purchaseId] = itemId
+		result.Receipts[purchaseId] = {ProductId = itemId.ProductId, ItemId = itemId.ItemId}
 	end
 	return result
 end
@@ -92,14 +94,14 @@ function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
 
 			local previousItem = record.Receipts[receipt.PurchaseId]
 			if previousItem ~= nil then
-				if previousItem ~= itemId then
+				if previousItem.ItemId ~= itemId or previousItem.ProductId ~= receipt.ProductId then
 					rejection = "PurchaseId already belongs to another product family item"
 					return nil
 				end
 				return record
 			end
 
-			record.Receipts[receipt.PurchaseId] = itemId
+			record.Receipts[receipt.PurchaseId] = {ProductId = receipt.ProductId, ItemId = itemId}
 			record.Balances[itemId] = (record.Balances[itemId] or 0) + 1
 			local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(record) end)
 			if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
@@ -114,7 +116,9 @@ function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
 		return false
 	end
 	local saved = sanitize(result, generation)
-	if not saved or saved.Receipts[receipt.PurchaseId] ~= itemId then return false end
+	if not saved or saved.Receipts[receipt.PurchaseId] == nil
+		or saved.Receipts[receipt.PurchaseId].ItemId ~= itemId
+		or saved.Receipts[receipt.PurchaseId].ProductId ~= receipt.ProductId then return false end
 	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return false end
 	player:SetAttribute("Consumable_" .. itemId, saved.Balances[itemId] or 0)
 	return true
