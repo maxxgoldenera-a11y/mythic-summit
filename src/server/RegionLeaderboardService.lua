@@ -7,6 +7,8 @@ local Config = require(script.Parent.Config)
 local RegionLeaderboardService = {}
 local stores: {[string]: OrderedDataStore} = {}
 local regionStore = DataStoreService:GetDataStore(Config.DataStores.Regions)
+local regionReadOptions = Instance.new("DataStoreGetOptions")
+regionReadOptions.UseCache = false
 
 local allowed = {
 	["ID"]="Indonesia", ["ID-JB"]="Jawa Barat", ["ID-JB-BDG"]="Bandung",
@@ -50,7 +52,7 @@ function RegionLeaderboardService.GetTop(regionId: string, limit: number?): ({{U
 			-- A delayed old-server write may remain in OrderedDataStore; filter it
 			-- against the authoritative region preference before displaying it.
 			local regionOk, regionData = pcall(function()
-				return regionStore:GetAsync(tostring(userId))
+				return regionStore:GetAsync(tostring(userId), regionReadOptions)
 			end)
 			if not regionOk then
 				warn("MYTHIC SUMMIT: regional membership verification failed", userId, regionData)
