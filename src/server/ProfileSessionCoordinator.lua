@@ -262,19 +262,24 @@ function Coordinator.Init()
 			preparingPlayers[player] = nil
 			if not ok then
 				local userId = player.UserId
-				if ready[userId] then
-					task.spawn(flushAndRelease, player)
-				else
-					-- No service may write before readiness is published.
-					Lease.Release(player)
-				end
-				ready[userId] = nil
-				failed[userId] = true
-				player:SetAttribute("ProfileSessionReady", false)
-				player:SetAttribute("ProfileSessionUnavailable", true)
 				warn("MYTHIC SUMMIT: unexpected profile preparation error", userId, err)
-				if player.Parent == Players then
-					player:Kick("Your saved data could not be loaded safely. Please rejoin.")
+				if ready[userId] then
+					-- Preserve readiness until PlayerRemoving runs the normal flush barrier.
+					-- Clearing it here would make every service flush reject its own writes.
+					if player.Parent == Players then
+						player:Kick("Your saved data could not be loaded safely. Please rejoin.")
+					end
+				else
+					-- No player service may write before readiness is published.
+					Lease.Release(player)
+					ready[userId] = nil
+					generations[userId] = nil
+					failed[userId] = true
+					player:SetAttribute("ProfileSessionReady", false)
+					player:SetAttribute("ProfileSessionUnavailable", true)
+					if player.Parent == Players then
+						player:Kick("Your saved data could not be loaded safely. Please rejoin.")
+					end
 				end
 			end
 		end)
