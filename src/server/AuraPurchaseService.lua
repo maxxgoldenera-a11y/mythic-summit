@@ -6,6 +6,7 @@ local AuraConfig = require(script.Parent.AuraConfig)
 
 local AuraPurchaseService = {}
 local cache: {[number]: {[string]: boolean}} = {}
+local refreshRevision: {[number]: number} = {}
 
 local function ownsPass(userId: number, passId: number): boolean
 	if passId <= 0 then return false end
@@ -20,6 +21,9 @@ local function ownsPass(userId: number, passId: number): boolean
 end
 
 function AuraPurchaseService.Refresh(player: Player): {[string]: boolean}
+	local userId = player.UserId
+	local revision = (refreshRevision[userId] or 0) + 1
+	refreshRevision[userId] = revision
 	local entitlements: {[string]: boolean} = {}
 	local premiumId = Config.GamePasses.Aura
 	entitlements.Premium = ownsPass(player.UserId, premiumId)
@@ -27,7 +31,12 @@ function AuraPurchaseService.Refresh(player: Player): {[string]: boolean}
 		local passId = Config.MythicGamePasses[passKey] or 0
 		entitlements[auraId] = ownsPass(player.UserId, passId)
 	end
-	cache[player.UserId] = entitlements
+	-- Marketplace ownership checks yield. A later refresh or PlayerRemoving may
+	-- overtake this call; only the latest refresh for a still-connected player may publish.
+	if player.Parent ~= game:GetService("Players") or refreshRevision[userId] ~= revision then
+		return cache[userId] or {}
+	end
+	cache[userId] = entitlements
 	player:SetAttribute("HasPremiumAura", entitlements.Premium)
 	for auraId, owned in entitlements do
 		if auraId ~= "Premium" then
@@ -54,6 +63,7 @@ function AuraPurchaseService.Init()
 		end
 	end)
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
+		refreshRevision[player.UserId] = (refreshRevision[player.UserId] or 0) + 1
 		cache[player.UserId] = nil
 	end)
 end
