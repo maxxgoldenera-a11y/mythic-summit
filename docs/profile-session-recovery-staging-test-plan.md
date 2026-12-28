@@ -190,6 +190,7 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Case | Action | Expected result |
 |---|---|---|
 | Overlapping entitlement refreshes | Start two MarketplaceService ownership refreshes and let the older one finish last | Only the latest refresh revision publishes cache/attributes |
+| Game Pass refresh during leave | Start VIP/Aura pass checks and remove the player before the calls finish | The stale refresh cannot repopulate the cache or set entitlement attributes after cleanup |
 | Player leaves during refresh | Trigger PlayerRemoving while ownership checks are yielding | The completed stale refresh does not repopulate the removed player's cache or attributes |
 | Client refresh spam | Invoke RefreshEntitlements repeatedly faster than its dedicated cooldown | Marketplace ownership checks are throttled; cached catalog is returned without a new Marketplace call |
 | Legitimate purchase completion | Complete a staging Game Pass purchase | Server PromptGamePassPurchaseFinished refreshes entitlements independently of the client throttle |
