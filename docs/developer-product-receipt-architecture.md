@@ -1,6 +1,6 @@
 # Developer Product Receipt Architecture
 
-Status: router implemented; product-family handlers and Studio validation remain pending.
+Status: router and generic receipt-completion ledger implemented; product-family handlers and Studio validation remain pending.
 Branch: `feat/data-recovery-shutdown-hardening` / PR #16.
 
 ## Single entry point
@@ -26,41 +26,68 @@ the router until every product family has registered its configured IDs.
 | Family | Intended benefit | Durable record |
 |---|---|---|
 | Donations | Lifetime donor total and donor leaderboard projection | Existing v2 sharded donation receipt ledger |
-| Revive / Second Chance | One-time use in the current expedition | Dedicated consumable receipt/grant ledger |
-| Trail Hint / Explorer assistance | One-time hint or assistance grant | Dedicated consumable receipt/grant ledger |
-| Rewarded-ad Aura | Permanent ownership of the dedicated cosmetic Aura | Aura ownership + dedicated receipt idempotency record |
+| Revive / Second Chance | One-time use in the current expedition | Dedicated consumable grant + receipt completion |
+| Trail Hint / Explorer assistance | One-time hint or assistance grant | Dedicated consumable grant + receipt completion |
+| Rewarded-ad Aura | Permanent ownership of the dedicated cosmetic Aura | Aura ownership + non-donation receipt completion |
 
 Donation totals must include only donation products. Never infer a donation from
 price, product name, or client input; route by configured product ID.
 
+## Recoverable receipt completion
+
+`DeveloperProductReceiptLedger.lua` uses the separate
+`MythicSummit_DeveloperProductReceipts_v1` DataStore. It is intentionally not part
+of the per-player session-fencing set: records are keyed by Roblox PurchaseId and
+are globally idempotent, rather than mutable player profile snapshots.
+
+The supported two-phase pattern is:
+
+1. Validate the exact product ID and current player session.
+2. Check whether the matching PurchaseId is already marked Completed.
+3. If not completed, commit the product-family grant durably. The grant operation
+   itself must be idempotent (for Aura, ownership is a boolean set to true).
+4. Mark the receipt Completed using UpdateAsync, validating PurchaseId, ProductId,
+   and PlayerId identity.
+5. Return PurchaseGranted only after the completion record is confirmed.
+
+If the grant commits but the completion write fails, return NotProcessedYet.
+Roblox may retry; the handler repeats the idempotent grant and then completes the
+receipt. A conflicting record or storage uncertainty fails closed. Never mark a
+receipt completed before the durable benefit exists.
+
+The ledger accepts PurchaseIds up to 48 characters because its key uses the
+`p_` prefix and Roblox DataStore key names have a bounded length. Verify the actual
+receipt format in Studio before enabling products.
+
 ## Required handler contract
 
-Every new product-family handler must:
-1. Validate the receipt fields and the configured product ID.
+Every product-family handler must:
+1. Validate receipt fields and the configured product ID.
 2. Require the player's current session to be ready when the grant mutates player data.
-3. Use `PurchaseId` as the idempotency key.
-4. Atomically persist the grant and receipt completion, or use a recoverable two-phase
-   ledger whose retry path can finish a committed-but-incomplete grant.
-5. Return `PurchaseGranted` only after the durable grant is confirmed.
-6. Return `NotProcessedYet` for unavailable player data, session loss, malformed
+3. Use PurchaseId as the idempotency key.
+4. Use a durable idempotent grant followed by receipt completion, or another reviewed
+   recoverable transaction design.
+5. Return PurchaseGranted only after the durable grant and completion are confirmed.
+6. Return NotProcessedYet for unavailable player data, session loss, malformed
    records, storage errors, or any uncertain outcome.
 
 Roblox can deliver the same unresolved receipt to two servers concurrently. A handler
 must therefore be safe across servers, not merely protected by a local Lua table or
-per-server debounce. A receipt may also remain unresolved after the callback returns,
-so retries must be idempotent.
+per-server debounce. Session fencing and the product grant's own idempotency remain
+mandatory; the global receipt ledger alone does not make a non-idempotent grant safe.
 
 ## Configuration and release gate
 
 Product IDs are intentionally not invented. `Config.DonationProducts` remains empty
 until the creator configures real IDs. No consumable or rewarded-ad product IDs are
-registered yet, so the router safely leaves those purchases unresolved.
+registered yet, so the router safely leaves those purchases unresolved. The rewarded
+Aura's identity/design is also not selected; no Aura ID is assigned to the ad reward.
 
 Before enabling a product:
 - Create its Developer Product in the correct universe.
-- Add its ID to the server-only configuration and register its family handler.
+- Add its ID to server-only configuration and register its family handler.
 - Test first purchase, duplicate receipt, simultaneous cross-server delivery,
-  DataStore failure, session loss, and retry after rejoin in a staging universe.
+  DataStore failure between grant and completion, session loss, and retry after rejoin.
 - Verify consumables do not modify donor totals.
 - Verify permanent Aura rewards survive rejoin and cannot be granted twice.
 
