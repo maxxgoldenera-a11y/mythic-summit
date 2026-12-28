@@ -33,6 +33,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Lease loss during load | Expire or replace the lease while profile/checkpoint/Aura/Memory Fragment GetAsync is yielding | Load completion rechecks the active generation and does not publish stale loaded state |
 | Renewal transient failure | Inject transient staging-only renewal errors below the retry limit | Lease remains active if a later retry succeeds |
 | Renewal ownership mismatch | Replace/expire the lease in a controlled staging test | Old session becomes unavailable and stops accepting profile mutations |
+| Abandon during in-flight renewal | Hold a renewal UpdateAsync in a controlled staging test, abandon the session due to a failed flush, then allow the callback to resume | The renewal callback rechecks local session identity/activity and does not extend the abandoned durable lease |
 | Checkpoint persistence | Advance through checkpoints, leave, and rejoin | Highest durable checkpoint and expedition ID are restored |
 | Summit completion | Complete a summit and rejoin | Summit award is not duplicated for the same expedition; checkpoint reset is durable |
 | Aura persistence | Unlock/equip an earned aura, leave, and rejoin | Owned and equipped state is restored |
