@@ -58,7 +58,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Beyond the Summit is a persistent story-earned Aura.
 - [ ] Configure real Premium and Mythic Game Pass IDs in Creator Dashboard.
 - [ ] Build the physical Aura Sanctuary in Base Camp.
-- [ ] Verify all seven AuraZone volumes and exact ZoneName attributes in Studio.
+- [ ] Verify all six AuraZone volumes and exact ZoneName attributes in Studio; Base Camp remains the default zone.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, multiplayer visibility, and low-end Android performance.
 - [ ] Implement and test the VIP nameplate/lounge.
 - [ ] Design the separate Rewarded Ad Aura. It is an additional permanent cosmetic entitlement outside the 24-Aura main catalog; its name, appearance, Aura ID, and product ID are not approved/configured yet.
