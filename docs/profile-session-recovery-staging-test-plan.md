@@ -371,3 +371,8 @@ Time-and-distance gates plus root proximity reduce trivial teleport-based progre
 | Product ID is configured but handler registration conflicts | Router disables the ambiguous product; staging must confirm the receipt remains NotProcessedYet |
 
 Verify that adding the first enabled donation product causes all 17 receipt keys to be fenced before ProfileSessionReady becomes true. Verify that removing all enabled donation products skips those 17 writes while every donation receipt is rejected by the allowlist.
+
+
+### Donation ledger v1 migration gate
+
+The active donation ledger namespace is v2. The current configuration has no enabled donation Developer Product IDs, so there is no expected production v2 receipt history from this branch. Before launch, verify whether any earlier build ever accepted real donations into a v1 ledger. If it did, stop and design a tested migration/reconciliation; do not assume v2 is populated or silently discard v1 lifetime totals. If no production receipts ever existed, document that confirmation and start v2 cleanly.
