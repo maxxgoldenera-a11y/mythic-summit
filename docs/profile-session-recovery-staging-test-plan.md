@@ -360,3 +360,14 @@ Successful purchase IDs are now compacted from the per-player inventory after th
 ### Checkpoint integrity limitation
 
 Time-and-distance gates plus root proximity reduce trivial teleport-based progression, but do not prove that every obstacle was completed legitimately. Do not describe this as a complete anti-cheat system. Add server-validated obstacle completion tokens for any checkpoint segment that needs stronger competitive integrity.
+
+
+### Conditional donation receipt join fencing
+
+| Configuration | Expected join fencing |
+|---|---|
+| DonationProducts is empty or all values are false | Six core player-store fences plus lease acquisition; no donation receipt writes |
+| At least one donation product is enabled | Six core player-store fences plus all 17 donation receipt fences and lease acquisition |
+| Product ID is configured but handler registration conflicts | Router disables the ambiguous product; staging must confirm the receipt remains NotProcessedYet |
+
+Verify that adding the first enabled donation product causes all 17 receipt keys to be fenced before ProfileSessionReady becomes true. Verify that removing all enabled donation products skips those 17 writes while every donation receipt is rejected by the allowlist.
