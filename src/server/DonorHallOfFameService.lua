@@ -166,7 +166,10 @@ local function setupBoard(board: BasePart)
 					seen[rank] = true
 					local existing = states[rank]
 					if not existing or existing.UserId ~= userId then
-						if existing then existing.Model:Destroy() end
+						if existing then
+							existing.Model:Destroy()
+							states[rank] = nil
+						end
 						local avatar = createAvatar(board, folder, rank, userId, amount)
 						if avatar then states[rank] = {UserId = userId, Model = avatar, Amount = amount} end
 					elseif existing.Amount ~= amount then
