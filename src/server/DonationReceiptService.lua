@@ -1,9 +1,7 @@
 --!strict
 -- Developer Product receipts: grant only server-configured products.
--- The per-user ledger keeps the PurchaseId and lifetime total in one atomic key.
--- A defensive size ceiling prevents a receipt history from exceeding Roblox's
--- 4 MiB per-key DataStore limit. Reaching the ceiling fails closed; it never
--- silently drops receipt IDs or grants a potentially duplicate donation.
+-- A deterministic sharded ledger stores PurchaseIds; a small index aggregates
+-- shard subtotals. Every receipt shard fails closed below Roblox's per-key limit.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 local DataStoreService = game:GetService("DataStoreService")
@@ -69,6 +67,7 @@ local function processReceipt(receiptInfo)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local amount = receiptInfo.CurrencySpent
+	local purchaseId = receiptInfo.PurchaseId
 
 	-- PurchaseId hashing is deterministic across servers and retries.
 	-- The shard count and algorithm are persisted schema and must not change in place.
