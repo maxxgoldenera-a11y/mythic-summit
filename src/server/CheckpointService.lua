@@ -15,6 +15,7 @@ local checkpointStore = DataStoreService:GetDataStore(Config.DataStores.Checkpoi
 local CheckpointService = {}
 local checkpointCFrames: {[number]: CFrame} = {}
 local checkpointParts: {[number]: BasePart} = {}
+local checkpointConnections: {[Instance]: RBXScriptConnection} = {}
 local playerCheckpoint: {[number]: number} = {}
 local playerExpeditionId: {[number]: string} = {}
 local playerReady: {[number]: boolean} = {}
@@ -193,6 +194,7 @@ local function respawnAtCheckpoint(player: Player, character: Model)
 end
 
 local function registerCheckpoint(instance: Instance)
+	if checkpointConnections[instance] then return end
 	if not instance:IsA("BasePart") then
 		warn("Checkpoint tag must be on a BasePart:", instance:GetFullName())
 		return
@@ -212,10 +214,10 @@ local function registerCheckpoint(instance: Instance)
 	checkpointCFrames[id] = instance.CFrame
 	instance:SetAttribute("CheckpointName", DEFINITIONS[id])
 
-	instance.Touched:Connect(function(hit)
+	checkpointConnections[instance] = instance.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if not player or not playerReady[player.UserId] then return end
+		if not player or player.Character ~= character or not playerReady[player.UserId] or not Session.IsReady(player) then return end
 
 		local userId = player.UserId
 		local now = os.clock()
@@ -227,7 +229,7 @@ local function registerCheckpoint(instance: Instance)
 		touchDebounce[userId] = now
 		task.spawn(function()
 			local saved, persistedId = persistCheckpoint(player, id)
-			if not saved or not persistedId or player.Parent ~= Players or not Session.IsReady(player) then
+			if not saved or not persistedId or player.Parent ~= Players or player.Character ~= character or not Session.IsReady(player) then
 				player:SetAttribute("CheckpointStatus", "Checkpoint save failed. Please retry this checkpoint.")
 				return
 			end
@@ -306,6 +308,18 @@ function CheckpointService.Init()
 		registerCheckpoint(instance)
 	end
 	CollectionService:GetInstanceAddedSignal("Checkpoint"):Connect(registerCheckpoint)
+	CollectionService:GetInstanceRemovedSignal("Checkpoint"):Connect(function(instance)
+		local connection = checkpointConnections[instance]
+		if connection then connection:Disconnect() end
+		checkpointConnections[instance] = nil
+		if instance:IsA("BasePart") then
+			local id = instance:GetAttribute("CheckpointId")
+			if typeof(id) == "number" and checkpointParts[id] == instance then
+				checkpointParts[id] = nil
+				checkpointCFrames[id] = nil
+			end
+		end
+	end)
 
 	local function setupPlayer(player: Player)
 		player:SetAttribute("CheckpointDataReady", false)
