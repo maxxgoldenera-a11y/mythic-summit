@@ -148,6 +148,42 @@ function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
 	return true
 end
 
+-- Remove a purchase marker only after the global receipt ledger durably records
+-- completion. Completed receipts are checked in that global ledger before any
+-- inventory grant, so retaining every historical PurchaseId in this profile is
+-- unnecessary. If this cleanup fails, the extra marker is harmless and retriable.
+function Inventory.AcknowledgeReceipt(player: Player, receipt: any): boolean
+	if not validReceipt(receipt) or receipt.PlayerId ~= player.UserId or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local rejection: string? = nil
+	local ok, result = pcall(function()
+		return store:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				rejection = "session generation changed"
+				return nil
+			end
+			local record = sanitize(raw, generation)
+			if not record then rejection = "inventory unavailable or schema mismatch"; return nil end
+			local prior = record.Receipts[receipt.PurchaseId]
+			if prior == nil then return record end
+			if prior.ProductId ~= receipt.ProductId then
+				rejection = "receipt identity conflict during acknowledgement"
+				return nil
+			end
+			record.Receipts[receipt.PurchaseId] = nil
+			return record
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" then
+		warn("MYTHIC SUMMIT: consumable receipt marker cleanup failed", player.UserId, receipt.PurchaseId, rejection or result)
+		return false
+	end
+	local saved = sanitize(result, generation)
+	return saved ~= nil and saved.Receipts[receipt.PurchaseId] == nil
+		and Session.IsReady(player) and Session.GetGeneration(player) == generation
+end
+
 -- Consume one item atomically. Concurrent requests cannot drive a balance below zero.
 -- A failed/ambiguous DataStore operation returns false; callers must not grant the effect.
 function Inventory.Consume(player: Player, itemId: string, useId: string): (boolean, boolean)
