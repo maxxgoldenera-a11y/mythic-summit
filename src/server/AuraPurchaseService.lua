@@ -2,6 +2,7 @@
 -- Server-authoritative entitlement checks for Hybrid Aura ownership.
 local MarketplaceService = game:GetService("MarketplaceService")
 local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local AuraConfig = require(script.Parent.AuraConfig)
 
 local AuraPurchaseService = {}
@@ -22,6 +23,8 @@ end
 
 function AuraPurchaseService.Refresh(player: Player): {[string]: boolean}
 	local userId = player.UserId
+	local generation = Session.GetGeneration(player)
+	if not generation then return cache[userId] or {} end
 	local revision = (refreshRevision[player] or 0) + 1
 	refreshRevision[player] = revision
 	local entitlements: {[string]: boolean} = {}
@@ -33,7 +36,8 @@ function AuraPurchaseService.Refresh(player: Player): {[string]: boolean}
 	end
 	-- Marketplace ownership checks yield. A later refresh or PlayerRemoving may
 	-- overtake this call; only the latest refresh for a still-connected player may publish.
-	if player.Parent ~= game:GetService("Players") or refreshRevision[player] ~= revision then
+	if player.Parent ~= game:GetService("Players") or refreshRevision[player] ~= revision
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		return cache[userId] or {}
 	end
 	cache[userId] = entitlements
