@@ -166,6 +166,11 @@ function RegionService.Init()
 			if lastError then warn("MYTHIC SUMMIT: region preference unavailable after retries", player.UserId, lastError) end
 			return
 		end
+		-- A newly fenced record contains only SessionGeneration. Treat a player
+		-- with no saved preference as Global instead of marking region data broken.
+		if data.RegionId == nil and data.PreviousRegionId == nil then
+			data = {RegionId = "GLOBAL", SessionGeneration = generation}
+		end
 		local region = regions[data.RegionId]
 		if not region then
 			player:SetAttribute("RegionDataUnavailable", true)
