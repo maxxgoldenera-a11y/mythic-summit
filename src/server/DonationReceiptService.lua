@@ -95,7 +95,18 @@ local function processReceipt(receiptInfo)
 				return nil
 			end
 			local oldRecord = if typeof(old) == "table" then old else {}
-			if old ~= nil and (
+			if old ~= nil and oldRecord.SessionGeneration ~= generation then
+				rejectionReason = "receipt shard session generation mismatch"
+				return nil
+			end
+			if old ~= nil and oldRecord.SchemaVersion == nil then
+				-- ProfileSessionCoordinator creates a generation-only empty record
+				-- when fencing a shard before its first donation.
+				if oldRecord.Receipts ~= nil or oldRecord.Total ~= nil then
+					rejectionReason = "empty receipt shard contains unexpected data"
+					return nil
+				end
+			elseif old ~= nil and (
 				oldRecord.SchemaVersion ~= 2
 				or typeof(oldRecord.Total) ~= "number"
 				or oldRecord.Total < 0
@@ -112,8 +123,9 @@ local function processReceipt(receiptInfo)
 				-- Normalize to the v2 schema while preserving the committed total.
 				return {
 					Receipts = receipts,
-					Total = math.floor(oldRecord.Total),
+					Total = math.floor(tonumber(oldRecord.Total) or 0),
 					SchemaVersion = 2,
+					SessionGeneration = generation,
 				}
 			end
 
@@ -122,6 +134,7 @@ local function processReceipt(receiptInfo)
 				Receipts = receipts,
 				Total = math.max(0, math.floor(tonumber(oldRecord.Total) or 0)) + amount,
 				SchemaVersion = 2,
+				SessionGeneration = generation,
 			}
 
 			local encodedOk, serialized = pcall(function()
@@ -168,6 +181,21 @@ local function processReceipt(receiptInfo)
 				return nil
 			end
 			local oldIndex = if typeof(old) == "table" then old else {}
+			if old ~= nil and oldIndex.SessionGeneration ~= generation then
+				rejectionReason = "receipt aggregate index session generation mismatch"
+				return nil
+			end
+			if old ~= nil and oldIndex.SchemaVersion == nil then
+				if oldIndex.ShardTotals ~= nil then
+					rejectionReason = "empty receipt aggregate index contains unexpected data"
+					return nil
+				end
+			elseif old ~= nil and (
+				oldIndex.SchemaVersion ~= 2 or typeof(oldIndex.ShardTotals) ~= "table"
+			) then
+				rejectionReason = "receipt aggregate index schema is invalid"
+				return nil
+			end
 			local oldTotals = if typeof(oldIndex.ShardTotals) == "table" then oldIndex.ShardTotals else {}
 			-- Rebuild only the fixed shard slots so the index cannot grow with
 			-- unknown fields or an obsolete schema payload.
@@ -188,6 +216,7 @@ local function processReceipt(receiptInfo)
 			return {
 				ShardTotals = totals,
 				SchemaVersion = 2,
+				SessionGeneration = generation,
 			}
 		end)
 	end)
