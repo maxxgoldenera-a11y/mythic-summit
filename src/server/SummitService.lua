@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local RegionLeaderboardService = require(script.Parent.RegionLeaderboardService)
 local SummitStoryService = require(script.Parent.SummitStoryService)
@@ -49,19 +50,21 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 		awardedCharacters[character] = nil
 		return
 	end
-	if not CheckpointService.ResetAfterSummit(player, expeditionId) then
+	if not CheckpointService.ResetAfterSummit(player, expeditionId) or not Session.IsReady(player) then
 		awardedCharacters[character] = nil
 		return
 	end
 
-	-- Run post-award effects only after route reset succeeds. If the server
-	-- previously committed the receipt but failed before reset, this retry still
-	-- reaches the same post-reset effects without awarding another Summit.
+	-- Run post-award effects only while this generation still owns the profile.
+	-- If the durable award/reset completed just before lease loss, the next valid
+	-- session restores the saved state; this stale server must not start the story.
 	LeaderboardService.SetSummits(player.UserId, total)
+	if not Session.IsReady(player) then return end
 	local regionId = player:GetAttribute("RegionId")
 	if typeof(regionId) == "string" then
 		RegionLeaderboardService.SetSummits(player.UserId, regionId, total)
 	end
+	if not Session.IsReady(player) then return end
 	player:SetAttribute("LastSummitAt", os.time())
 	SummitStoryService.OnSummitReached(player)
 end
