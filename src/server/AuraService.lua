@@ -275,18 +275,26 @@ function AuraService.Init()
 	remote.OnServerInvoke = invoke
 
 	AuraPurchaseService.Init()
-	Players.PlayerAdded:Connect(function(player)
+	local function bindPlayer(player: Player)
 		player:GetAttributeChangedSignal("Summits"):Connect(function()
 			if loaded[player.UserId] then refreshFreeUnlocks(player) end
 		end)
-		task.spawn(loadPlayer, player)
-	end)
-	for _, player in Players:GetPlayers() do
-		player:GetAttributeChangedSignal("Summits"):Connect(function()
-			if loaded[player.UserId] then refreshFreeUnlocks(player) end
+		-- Immediately clear replicated cosmetic effects when the coordinator
+		-- marks this Player instance unavailable or its lease is lost.
+		player:GetAttributeChangedSignal("ProfileSessionReady"):Connect(function()
+			if not Session.IsReady(player) and player.Character then
+				AuraEffects.Clear(player.Character)
+			end
+		end)
+		player:GetAttributeChangedSignal("ProfileSessionUnavailable"):Connect(function()
+			if player:GetAttribute("ProfileSessionUnavailable") == true and player.Character then
+				AuraEffects.Clear(player.Character)
+			end
 		end)
 		task.spawn(loadPlayer, player)
 	end
+	Players.PlayerAdded:Connect(bindPlayer)
+	for _, player in Players:GetPlayers() do bindPlayer(player) end
 	Players.PlayerRemoving:Connect(function(player)
 		if player.Character then AuraEffects.Clear(player.Character) end
 		-- Keep the cached profile available to the coordinator's flush barrier.
