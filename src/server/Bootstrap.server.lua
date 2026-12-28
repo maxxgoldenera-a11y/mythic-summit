@@ -1,5 +1,13 @@
 --!strict
 -- Place this Script directly inside ServerScriptService.
+
+-- Install the receipt callback before loading/initializing the rest of the game.
+-- If a receipt arrives before player data is ready, its handler returns NotProcessedYet.
+local DeveloperProductReceiptRouter = require(script.Parent.DeveloperProductReceiptRouter)
+local DonationReceiptService = require(script.Parent.DonationReceiptService)
+DonationReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
+DeveloperProductReceiptRouter.Init()
+
 local ProfileSessionCoordinator = require(script.Parent.ProfileSessionCoordinator)
 local PlayerDataService = require(script.Parent.PlayerDataService)
 local SummitService = require(script.Parent.SummitService)
@@ -8,18 +16,11 @@ local DonorHallOfFameService = require(script.Parent.DonorHallOfFameService)
 local ObstacleMotionService = require(script.Parent.ObstacleMotionService)
 local RegionService = require(script.Parent.RegionService)
 local MonetizationService = require(script.Parent.MonetizationService)
-local DonationReceiptService = require(script.Parent.DonationReceiptService)
-local DeveloperProductReceiptRouter = require(script.Parent.DeveloperProductReceiptRouter)
 local CheckpointService = require(script.Parent.CheckpointService)
 local SummitStoryService = require(script.Parent.SummitStoryService)
 local AuraService = require(script.Parent.AuraService)
 local AuraZoneService = require(script.Parent.AuraZoneService)
 local MemoryFragmentService = require(script.Parent.MemoryFragmentService)
-
--- Install the sole receipt callback before player/service initialization.
--- Receipts arriving before a profile is ready safely return NotProcessedYet.
-DonationReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
-DeveloperProductReceiptRouter.Init()
 
 ProfileSessionCoordinator.RegisterFlush(PlayerDataService.Flush)
 ProfileSessionCoordinator.RegisterFlush(CheckpointService.Flush)
