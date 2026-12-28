@@ -112,3 +112,25 @@ Regional leaderboard reads now perform one authoritative Regions GetAsync per Or
 ## Static-review caveat
 
 A timeout does not cancel a yielded Roblox task. Safety therefore depends on each durable mutation rechecking the local session state inside its UpdateAsync callback and on the stored SessionGeneration fence. Regional OrderedDataStore rows are derived and are never trusted without checking the authoritative Regions record. This plan must verify those assumptions under real staging races; it is not an executed test report.
+
+
+### Durable non-donation receipt ledger tests
+
+`DeveloperProductReceiptLedger.lua` writes completion records to the separate
+`MythicSummit_DeveloperProductReceipts_v1` DataStore. Product-family handlers are
+not yet registered; test this module with staging-only harness calls before enabling
+any product.
+
+| Case | Action | Expected result |
+|---|---|---|
+| First completion | Mark a valid staging receipt completed | One record is stored with matching PurchaseId, ProductId, PlayerId, and Completed status |
+| Duplicate completion | Mark the same receipt completed again | Existing matching completion is returned idempotently; no identity fields change |
+| Conflicting identity | Reuse a PurchaseId with a different ProductId or PlayerId | UpdateAsync fails closed; existing record is not overwritten |
+| Completion storage outage | Inject UpdateAsync failure | MarkCompleted returns false; receipt handler must return NotProcessedYet |
+| Lookup storage outage | Inject GetAsync failure | IsCompleted returns false; handler may safely repeat only an idempotent grant before attempting completion |
+| Grant succeeds, completion fails | Commit a durable Aura ownership grant, then fail ledger completion | Handler returns NotProcessedYet; retry repeats the idempotent ownership grant and completes the same receipt |
+| Completion exists | Deliver a receipt already marked completed | Handler returns PurchaseGranted without granting a second consumable |
+| Invalid PurchaseId length | Pass a PurchaseId that would exceed the DataStore key limit with the prefix | Ledger rejects it; no DataStore write occurs |
+| Cross-server duplicate | Deliver same PurchaseId concurrently to two servers | Durable grant remains idempotent and the completion record converges to one matching record |
+
+Do not mark these cases passed until executed in a separate staging universe.
