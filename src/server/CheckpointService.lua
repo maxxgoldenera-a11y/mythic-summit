@@ -24,9 +24,15 @@ local playerReady: {[number]: boolean} = {}
 local playerLoadFailed: {[number]: boolean} = {}
 local touchDebounce: {[number]: number} = {}
 local saving: {[number]: boolean} = {}
+local lastCheckpointAt: {[number]: number} = {}
 
 local TOTAL_CHECKPOINTS = 18
 local TOUCH_COOLDOWN = 0.65
+-- Generous lower bound to reject instant checkpoint teleports while allowing
+-- normal sprint/jump movement. Segment distance adds a proportional travel floor.
+local MIN_CHECKPOINT_TRAVEL_SECONDS = 2.5
+local MAX_CHECKPOINT_TRAVEL_SECONDS = 18
+local ASSUMED_MAX_ROUTE_SPEED = 55
 local LOAD_ATTEMPTS = 3
 local SAVE_ATTEMPTS = 3
 
@@ -135,6 +141,7 @@ local function loadPlayer(player: Player)
 	end
 	playerCheckpoint[userId] = loadedId
 	playerExpeditionId[userId] = expeditionId
+	lastCheckpointAt[userId] = os.clock()
 	playerReady[userId] = true
 	player:SetAttribute("CheckpointId", loadedId)
 	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
@@ -245,6 +252,27 @@ local function registerCheckpoint(instance: Instance)
 		local current = playerCheckpoint[userId] or 0
 		if id ~= current + 1 then return end
 
+		-- Touched alone is not proof of a legitimate route traversal: a client
+		-- may teleport directly onto a checkpoint. Require a minimum server-timed
+		-- interval based on the distance from the previous checkpoint, and verify
+		-- the character root is physically close to the checkpoint part.
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then return end
+		local rootDistance = (root.Position - instance.Position).Magnitude
+		if rootDistance > math.max(12, instance.Size.Magnitude / 2 + 6) then return end
+		local previousFrame = checkpointCFrames[current]
+		local segmentDistance = if previousFrame then (instance.Position - previousFrame.Position).Magnitude else 0
+		local requiredTravel = math.clamp(
+			segmentDistance / ASSUMED_MAX_ROUTE_SPEED,
+			MIN_CHECKPOINT_TRAVEL_SECONDS,
+			MAX_CHECKPOINT_TRAVEL_SECONDS
+		)
+		local elapsed = now - (lastCheckpointAt[userId] or now)
+		if elapsed < requiredTravel then
+			player:SetAttribute("CheckpointStatus", "Keep following the trail before activating this checkpoint.")
+			return
+		end
+
 		touchDebounce[userId] = now
 		task.spawn(function()
 			local saved, persistedId = persistCheckpoint(player, id)
@@ -255,6 +283,7 @@ local function registerCheckpoint(instance: Instance)
 
 			-- Apply only after the DataStore confirms the new checkpoint.
 			playerCheckpoint[userId] = persistedId
+			lastCheckpointAt[userId] = os.clock()
 			player:SetAttribute("CheckpointId", persistedId)
 			player:SetAttribute("CheckpointName", DEFINITIONS[persistedId] or "Base Camp")
 			player:SetAttribute("CheckpointNotice", DEFINITIONS[persistedId] or "Checkpoint saved")
@@ -271,6 +300,11 @@ end
 function CheckpointService.GetExpeditionId(player: Player): string?
 	if not playerReady[player.UserId] or not Session.IsReady(player) then return nil end
 	return playerExpeditionId[player.UserId]
+end
+
+function CheckpointService.GetLastCheckpointAt(player: Player): number?
+	if not playerReady[player.UserId] or not Session.IsReady(player) then return nil end
+	return lastCheckpointAt[player.UserId]
 end
 
 function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string): boolean
@@ -315,6 +349,7 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	end
 
 	playerCheckpoint[userId] = 0
+	lastCheckpointAt[userId] = os.clock()
 	player:SetAttribute("CheckpointId", 0)
 	player:SetAttribute("CheckpointName", "Base Camp")
 	player:SetAttribute("CheckpointNotice", "New expedition ready")
@@ -353,6 +388,11 @@ function CheckpointService.Init()
 	local function setupPlayer(player: Player)
 		player:SetAttribute("CheckpointDataReady", false)
 		player.CharacterAdded:Connect(function(character)
+			-- Respawn starts a new traversal attempt; do not let elapsed time from
+			-- the previous life satisfy the next checkpoint's travel gate.
+			if playerReady[player.UserId] then
+				lastCheckpointAt[player.UserId] = os.clock()
+			end
 			task.spawn(respawnAtCheckpoint, player, character)
 		end)
 		task.spawn(loadPlayer, player)
@@ -375,6 +415,7 @@ function CheckpointService.Init()
 			playerReady[userId] = nil
 			playerLoadFailed[userId] = nil
 			touchDebounce[userId] = nil
+			lastCheckpointAt[userId] = nil
 		end)
 	end)
 end
