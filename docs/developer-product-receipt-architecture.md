@@ -133,3 +133,19 @@ The record has a 3.5 MB safety cap and fails closed before Roblox's per-key limi
 This is a deliberate bounded first implementation; monitor record size before
 launch and design a sharded/compacted transaction history before approaching the cap.
 No consumable Product IDs are configured or registered.
+
+
+## Rewarded Ad Aura permanent entitlement
+
+`RewardedAuraReceiptService.lua` is registered with the unified receipt router.
+It is intentionally dormant until both `Config.RewardedAuraProductId` and
+`Config.RewardedAuraId` are explicitly configured. No Aura name, identity, or
+Developer Product ID has been invented.
+
+When configured, the handler requires an active player session, checks the global
+receipt ledger, and calls `AuraService.GrantAura`. That operation persists the
+Aura's boolean ownership in the existing session-fenced Aura profile. If the server
+stops after the Aura ownership write but before global receipt completion, a retry
+sets the same ownership flag again and then completes the receipt without creating
+a duplicate entitlement. The Aura remains permanent and cosmetic; no consumable
+balance or donor total is changed.
