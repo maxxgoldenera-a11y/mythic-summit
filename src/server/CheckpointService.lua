@@ -262,7 +262,10 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	end
 
 	saving[userId] = nil
-	if not reset or player.Parent ~= Players then return false end
+	if not reset or player.Parent ~= Players or not Session.IsReady(player)
+		or Session.GetGeneration(player) ~= generation then
+		return false
+	end
 
 	playerCheckpoint[userId] = 0
 	player:SetAttribute("CheckpointId", 0)
