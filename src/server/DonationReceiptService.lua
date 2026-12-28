@@ -248,7 +248,12 @@ local function processReceipt(receiptInfo)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
-	player:SetAttribute("LifetimeDonatedRobux", lifetimeTotal)
+	-- All durable receipt, aggregate, and ranking commits are complete. If the
+	-- player session changed during the final projection, resolve the receipt
+	-- without publishing an attribute into the stale server's local Player.
+	if Session.IsReady(player) and Session.GetGeneration(player) == generation then
+		player:SetAttribute("LifetimeDonatedRobux", lifetimeTotal)
+	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
