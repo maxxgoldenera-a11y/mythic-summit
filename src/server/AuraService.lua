@@ -69,7 +69,9 @@ local function save(userId: number, playerOverride: Player?): boolean
 		end)
 		if ok and typeof(result) == "table" and result.SessionGeneration == generation then
 			saveLocks[userId] = nil
-			return true
+			-- A committed write is durable, but a lease lost during the yield must
+			-- not let this server continue publishing stale Aura state.
+			return Session.IsReady(player) and Session.GetGeneration(player) == generation
 		end
 		warn("MYTHIC SUMMIT: Aura save attempt failed or session fence rejected write", userId, attempt, result)
 		if attempt < 3 then task.wait(2 ^ attempt) end
