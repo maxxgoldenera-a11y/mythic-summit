@@ -26,7 +26,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 ## Remaining off-Studio blockers
 
-1. **Consumable effect recovery:** Revive and Trail Hint are not connected to gameplay. Design durable pending/completed effect state and idempotent effect application before enabling either product.
+1. **Consumable effect recovery:** the inventory now atomically records pending effects and exposes recovery/completion APIs. Revive and Trail Hint are not connected to gameplay yet; implement idempotent server action handlers and test crash-before/after-effect recovery before enabling either product.
 2. **Rewarded Video integration:** the receipt handler exists, but the client/server ad prompt flow is not implemented. Select and approve the separate Aura identity first; keep IDs empty until the flow is ready.
 3. **Luau static analysis:** a pinned Luau syntax-compilation workflow is committed, but no run is reported for the current PR head yet. It checks parsing only; a Roblox-aware type analyzer is still needed, and all results must be reviewed before Studio import.
 4. **Client/server contract audit:** review all RemoteEvent/RemoteFunction inputs, rate limits, authorization, and failure handling. Client code must never grant purchases, Aura ownership, Summit totals, or inventory.
