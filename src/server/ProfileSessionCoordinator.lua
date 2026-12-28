@@ -64,6 +64,8 @@ local function fenceStore(store: GlobalDataStore, key: string, generation: numbe
 					if payload.SchemaVersion == nil then payload.SchemaVersion = 1 end
 					if payload.Balances == nil then payload.Balances = {} end
 					if payload.Receipts == nil then payload.Receipts = {} end
+					if payload.UseReceipts == nil then payload.UseReceipts = {} end
+					if payload.PendingEffects == nil then payload.PendingEffects = {} end
 				end
 				payload.SessionGeneration = generation
 				return payload
