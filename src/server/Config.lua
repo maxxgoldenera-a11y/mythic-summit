@@ -6,7 +6,7 @@ Config.DataStores = {
 	PlayerProfiles = "MythicSummit_PlayerProfiles_v1",
 	TopSummits = "MythicSummit_TopSummits_v1",
 	Regions = "MythicSummit_Regions_v1",
-	DonationReceipts = "MythicSummit_DonationReceipts_v1",
+	DonationReceipts = "MythicSummit_DonationReceipts_v2",
 	DonorTotals = "MythicSummit_DonorTotals_v1",
 	AuraProfiles = "MythicSummit_AuraProfiles_v1",
 	MemoryFragments = "MythicSummit_MemoryFragments_v1",
@@ -24,7 +24,7 @@ Config.MythicGamePasses = {
 	GenesisOverlord = 0,
 }
 Config.DonationProducts = {
-	-- [PRODUCT_ID] = confirmed Robux value, e.g. [123456] = 10
+	-- [PRODUCT_ID] = true (server-side allowlist; receipt CurrencySpent is authoritative)
 }
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
 
