@@ -17,9 +17,9 @@ Applies to: `feat/donation-receipt-hardening` / PR #15.
 - `ProcessReceipt` is assigned once by `DonationReceiptService.Init()`.
 - DataStore access is enabled only in the staging universe.
 - A clean test donor account has no prior staging receipt ledger or donor ranking entry.
-- Record the initial `LifetimeDonatedRobux`, the per-user ledger `Total`, and OrderedDataStore donor total.
+- Record the initial `LifetimeDonatedRobux`, the selected receipt shard `Total` and the aggregate index's summed subtotals, and OrderedDataStore donor total.
 
-## Planned sharded-ledger v2 validation
+## Sharded-ledger v2 validation
 
 The deterministic 16-shard v2 design is implemented in `DonationReceiptService.lua` and documented in `docs/donation-receipt-ledger-scalability.md`. These tests are mandatory before enabling production donations:
 
@@ -36,13 +36,13 @@ The deterministic 16-shard v2 design is implemented in `DonationReceiptService.l
 
 | Case | Action | Expected result |
 |---|---|---|
-| First-ever donation | Purchase an allowlisted staging product with no existing `DonationReceipts` key | Missing ledger is initialized; receipt is recorded once; total increases by actual `CurrencySpent`; donor ranking catches up |
+| First-ever donation | Purchase an allowlisted staging product with no existing `DonationReceipts` key | Missing receipt shard and aggregate index are initialized; receipt is recorded once; summed total increases by actual `CurrencySpent`; donor ranking catches up |
 | Returning donor | Rejoin with a new profile session generation, then purchase another allowlisted product | Existing durable receipt ledger is accepted across sessions; lifetime total increases exactly once |
 | Unconfigured product | Deliver a receipt for a product ID absent from the allowlist through Roblox's supported staging setup | `NotProcessedYet`; no total or ranking increase |
 | Invalid allowlist value | Configure a staging product value other than boolean `true` | Product is rejected |
 | Duplicate delivery | Allow Roblox to redeliver an unresolved staging receipt, including after the player rejoins with a new session generation | Same `PurchaseId` is not added twice; callback can complete after ranking projection succeeds |
-| Session changes after ledger commit | Cause the player session to end after the receipt ledger commits but before ranking projection | Callback returns `NotProcessedYet`; a later retry recognizes the durable receipt and repairs the ranking projection without another increment |
-| Ranking write interruption | Cause a controlled staging-only ranking write failure after ledger commit | Callback returns `NotProcessedYet`; retry updates ranking from durable ledger total without adding the receipt again |
+| Session changes after shard and aggregate-index commit | Cause the player session to end after the receipt shard commits but before aggregate-index or ranking projection | Callback returns `NotProcessedYet`; a later retry recognizes the durable receipt and repairs the aggregate index and ranking projection without another increment |
+| Ranking write interruption | Cause a controlled staging-only ranking write failure after ledger commit | Callback returns `NotProcessedYet`; retry updates ranking from durable aggregate-index total without adding the receipt again |
 | Player not ready | Deliver while profile session is unavailable | `NotProcessedYet`; no receipt is granted |
 | Lease lost during ledger mutation | Force a controlled session-loss race in staging | Old generation cannot mutate a newer ledger generation |
 | Receipt shard near size ceiling | Exercise a disposable staging receipt shard near the configured cap | New receipt fails closed; no receipt is silently discarded and no duplicate grant occurs |
@@ -66,7 +66,7 @@ The deterministic 16-shard v2 design is implemented in `DonationReceiptService.l
 - A duplicate receipt never increases the ledger total twice.
 - A ranking projection failure never causes a second ledger increment.
 - Product IDs remain unset in production configuration until the owner intentionally configures them.
-- Review the receipt ledger capacity strategy before launch: the each receipt shard deliberately fails closed at its safety ceiling; the 16-shard layout is bounded headroom, not unlimited storage.
+- Review the receipt ledger capacity strategy before launch: each receipt shard deliberately fails closed at its safety ceiling; the 16-shard layout is bounded headroom, not unlimited storage.
 
 ## Important limitation
 
