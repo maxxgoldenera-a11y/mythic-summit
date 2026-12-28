@@ -87,7 +87,14 @@ local function updateStored(userId: number, transform: StoryMutator): (boolean, 
 				return profile
 			end)
 		end)
-		if ok and typeof(result) == "table" and result.SessionGeneration == generation then return true, sanitize(result) end
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation then
+			-- The durable write may finish just as the lease is lost; do not let
+			-- the stale server publish that result into its local player state.
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				return false, nil
+			end
+			return true, sanitize(result)
+		end
 		lastError = result
 		warn("MYTHIC SUMMIT: Memory Fragment save attempt failed", userId, attempt, result)
 		if attempt < 3 then task.wait(2 ^ attempt) end
