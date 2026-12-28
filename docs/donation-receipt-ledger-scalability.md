@@ -13,7 +13,7 @@ Roblox recommends keeping data that must change atomically in the same key, and 
 
 Use a fixed, versioned set of 16 receipt shards per player plus one small per-player aggregate index:
 
-- Receipt shard key: `user_<PlayerId>_r2_<ShardNumber>`
+- Receipt shard key: `user_<PlayerId>_r2_s<ShardNumber>`
 - Aggregate index key: `user_<PlayerId>_r2_index`
 - Shard number: stable hash of the immutable Roblox `PurchaseId`, modulo 16.
 - Each shard stores only its own `PurchaseId -> true` membership and its cumulative Robux subtotal.
@@ -26,7 +26,7 @@ The shard count and hash algorithm are part of the persisted schema. They must n
 1. Validate the receipt and active profile-session generation.
 2. Select the shard deterministically from PurchaseId.
 3. UpdateAsync the shard:
-   - If PurchaseId already exists, return the existing shard unchanged.
+   - If PurchaseId already exists, return its existing committed subtotal without incrementing it.
    - Otherwise add PurchaseId and increase that shard's subtotal by CurrencySpent.
    - Never mutate the callback's old table.
    - Enforce the serialized per-key safety ceiling.
@@ -51,8 +51,8 @@ The shard count and hash algorithm are part of the persisted schema. They must n
 - Every receipt requires multiple UpdateAsync operations. Monitor standard and ordered DataStore budgets and throttle/retry transient failures with bounded backoff and jitter.
 - Never use a time-based partition unless a stable purchase timestamp is part of the authoritative receipt. A retry crossing a time boundary must not map to a different shard.
 - Never increase the shard count or alter the hash algorithm without a versioned migration.
-- The existing v1 single-key ledger cannot be silently reinterpreted as v2. Because production donation products are still unconfigured, v2 can be introduced before launch; any staging data must be disposable or explicitly migrated.
-- Do not enable production donations until the v2 migration, concurrent retry tests, per-shard capacity tests, and multi-server staging tests pass.
+- The v2 namespace is separate from v1. Production donation products remain unconfigured, so no production receipt data should exist in v1; existing staging v1 data is isolated and is not migrated.
+- Do not enable production donations until v2 concurrent retry tests, per-shard capacity tests, and multi-server staging tests pass.
 
 ## Rollout status
 
