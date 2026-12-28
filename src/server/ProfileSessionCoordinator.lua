@@ -36,6 +36,7 @@ local stores: {FenceTarget} = {
 	{store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory)},
 	{
 		store = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts),
 		keyPrefix = "user_",
