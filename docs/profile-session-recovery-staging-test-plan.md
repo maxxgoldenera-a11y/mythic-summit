@@ -208,3 +208,20 @@ only when this method returns true; clients must never decrement balances or awa
 | DataStore write failure | Inject UpdateAsync failure | Returns false; caller grants no gameplay effect |
 | Invalid item ID | Call Consume with an unrecognized item | Returns false and performs no DataStore write |
 | Inventory schema mismatch | Seed malformed or wrong-generation data | Returns false; record is not overwritten with defaults |
+
+
+## Consumable use transaction tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| First use | Consume one item with a new useId and a positive balance | Returns `(true, true)`; balance decreases exactly once |
+| Idempotent replay | Retry the same item with the same useId | Returns `(true, false)`; balance is unchanged and the gameplay effect is not repeated |
+| Cross-item ID conflict | Reuse a useId already assigned to Revive for Trail Hint | Returns `(false, false)`; neither balance changes |
+| Insufficient balance | Consume an item with zero balance | Returns `(false, false)`; no receipt is written and no effect is granted |
+| Concurrent spends | Issue two different useIds concurrently with one item in balance | Exactly one new consume succeeds; balance never becomes negative |
+| Ambiguous write retry | Let the first consume commit but simulate a lost response, then retry with the same useId | Retry is recognized as already consumed; caller does not apply the effect twice |
+| Session loss | Replace/expire the lease while UpdateAsync is pending | Old-generation use is rejected or reported uncertain; no stale local attribute is published |
+| Record size cap | Grow the staging record to the configured safety limit | Consume fails closed; no balance decrement or effect occurs |
+| Effect recovery gate | Simulate server shutdown after spend commit but before gameplay effect completion | The feature must not ship until the gameplay action has a durable recoverable state that can resume without a second spend or duplicate effect |
+
+The `Consume` API only makes the inventory decrement idempotent. It does not by itself provide exactly-once gameplay effects. Revive and Trail Hint must each implement a durable pending/completed effect state or an equivalent idempotent recovery design before their product IDs are enabled.
