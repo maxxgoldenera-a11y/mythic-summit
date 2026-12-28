@@ -5,7 +5,9 @@
 -- If a receipt arrives before player data is ready, its handler returns NotProcessedYet.
 local DeveloperProductReceiptRouter = require(script.Parent.DeveloperProductReceiptRouter)
 local DonationReceiptService = require(script.Parent.DonationReceiptService)
+local ConsumableReceiptService = require(script.Parent.ConsumableReceiptService)
 DonationReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
+ConsumableReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
 DeveloperProductReceiptRouter.Init()
 
 local ProfileSessionCoordinator = require(script.Parent.ProfileSessionCoordinator)
