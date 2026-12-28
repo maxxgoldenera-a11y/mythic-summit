@@ -20,6 +20,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - Separate consumable inventory ledger with atomic PurchaseId grants, atomic spend deduplication, and a durable pending-effect recovery journal.
 - Permanent Rewarded Ad Aura receipt handler; deliberately dormant until its identity and product ID are configured.
 - Aura entitlement refresh uses revision fencing so stale Marketplace checks cannot republish after a newer refresh/player leave; client-triggered refreshes have a dedicated cooldown.
+- Summit Story remote validates action types and finite integer invite UserIds, and applies a per-player request cooldown in addition to the invitation cooldown.
 - Server-authoritative moving, rotating, and collapsing obstacle controller.
 
 ## Corrections made during the current off-Studio audit
