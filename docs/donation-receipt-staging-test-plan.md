@@ -38,7 +38,7 @@ The deterministic 16-shard v2 design is implemented in `DonationReceiptService.l
 
 | Case | Action | Expected result |
 |---|---|---|
-| First-ever donation | Purchase an allowlisted staging product with no existing `DonationReceipts` key | Missing receipt shard and aggregate index are initialized; receipt is recorded once; summed total increases by actual `CurrencySpent`; donor ranking catches up |
+| First-ever donation | Purchase an allowlisted staging product with generation-only fenced shard/index records and no prior receipt data | Generation-only shard and aggregate-index records are initialized with v2 schema; receipt is recorded once; summed total increases by actual `CurrencySpent`; donor ranking catches up |
 | Returning donor | Rejoin with a new profile session generation, then purchase another allowlisted product | Existing durable receipt ledger is accepted across sessions; lifetime total increases exactly once |
 | Unconfigured product | Deliver a receipt for a product ID absent from the allowlist through Roblox's supported staging setup | `NotProcessedYet`; no total or ranking increase |
 | Invalid allowlist value | Configure a staging product value other than boolean `true` | Product is rejected |
