@@ -70,7 +70,8 @@ end
 
 local function updateStored(userId: number, transform: StoryMutator): (boolean, StoryProfile?)
 	local player = Players:GetPlayerByUserId(userId)
-	local generation = player and Session.GetGeneration(player)
+	if not player then return false, nil end
+	local generation = Session.GetGeneration(player)
 	if not generation then return false, nil end
 	local ok, result
 	local lastError
