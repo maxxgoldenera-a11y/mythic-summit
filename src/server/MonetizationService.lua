@@ -6,6 +6,7 @@ local Config = require(script.Parent.Config)
 
 local MonetizationService = {}
 local cache: {[number]: {[string]: boolean}} = {}
+local refreshRevision: {[number]: number} = {}
 
 local function owns(player: Player, passId: number): boolean
 	if passId <= 0 then return false end
@@ -20,12 +21,20 @@ local function owns(player: Player, passId: number): boolean
 end
 
 function MonetizationService.Refresh(player: Player)
+	local userId = player.UserId
+	local revision = (refreshRevision[userId] or 0) + 1
+	refreshRevision[userId] = revision
 	local userCache = {}
 	for name, passId in Config.GamePasses do
 		userCache[name] = owns(player, passId)
-		player:SetAttribute("Has" .. name, userCache[name])
 	end
-	cache[player.UserId] = userCache
+	-- Marketplace ownership checks yield. Do not republish stale results after a
+	-- newer refresh or after the PlayerRemoving cleanup has run.
+	if player.Parent ~= Players or refreshRevision[userId] ~= revision then return end
+	cache[userId] = userCache
+	for name, owned in userCache do
+		player:SetAttribute("Has" .. name, owned)
+	end
 end
 
 function MonetizationService.HasPass(player: Player, name: string): boolean
@@ -40,7 +49,10 @@ function MonetizationService.Init()
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if purchased then task.spawn(MonetizationService.Refresh, player) end
 	end)
-	Players.PlayerRemoving:Connect(function(player) cache[player.UserId] = nil end)
+	Players.PlayerRemoving:Connect(function(player)
+		refreshRevision[player.UserId] = (refreshRevision[player.UserId] or 0) + 1
+		cache[player.UserId] = nil
+	end)
 end
 
 return MonetizationService
