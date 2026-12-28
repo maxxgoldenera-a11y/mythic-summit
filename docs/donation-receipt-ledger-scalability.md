@@ -1,6 +1,6 @@
 # Donation Receipt Ledger Scalability Decision
 
-Status: architecture proposal; implementation and Studio validation pending.
+Status: implemented in PR #15 as schema v2; Studio validation pending.
 Applies to: PR #15 and the donation receipt subsystem.
 
 ## Current constraint
@@ -9,7 +9,7 @@ The current implementation stores a player's complete PurchaseId set and lifetim
 
 Roblox recommends keeping data that must change atomically in the same key, and splitting records into a small number of deterministic keys only when access patterns or per-key limits require it. Updates across multiple keys are not atomic.
 
-## Proposed v2 layout
+## Implemented v2 layout
 
 Use a fixed, versioned set of 16 receipt shards per player plus one small per-player aggregate index:
 
@@ -54,6 +54,6 @@ The shard count and hash algorithm are part of the persisted schema. They must n
 - The existing v1 single-key ledger cannot be silently reinterpreted as v2. Because production donation products are still unconfigured, v2 can be introduced before launch; any staging data must be disposable or explicitly migrated.
 - Do not enable production donations until the v2 migration, concurrent retry tests, per-shard capacity tests, and multi-server staging tests pass.
 
-## Decision
+## Rollout status
 
-Keep the current v1 ledger and its 3.5 MB fail-closed ceiling until the v2 implementation is complete and tested. Do not attempt ad-hoc receipt pruning: deleting old PurchaseIds before Roblox has acknowledged a receipt can permit duplicate credit after a crash/retry.
+The code now uses the v2 DataStore namespace and deterministic 16-shard layout. The old v1 namespace is not read or migrated. This is intentional because production donation products remain unconfigured and no production receipt ledger should exist. Any existing v1 staging data is isolated and must not be treated as migrated. Keep production donations disabled until the Studio test plan passes. Do not attempt ad-hoc receipt pruning: deleting old PurchaseIds before Roblox has acknowledged a receipt can permit duplicate credit after a crash/retry.
