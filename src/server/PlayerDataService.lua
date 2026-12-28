@@ -168,6 +168,11 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 		warn("MYTHIC SUMMIT: expedition summit receipt failed", player.UserId, expeditionId, result)
 		return false, nil, false
 	end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		-- The expedition receipt may already be durable. A later valid session
+		-- can retry the checkpoint reset without receiving another Summit.
+		return false, nil, false
+	end
 	local profile = sanitize(result)
 	profiles[player.UserId] = profile
 	player:SetAttribute("Summits", profile.Summits)
