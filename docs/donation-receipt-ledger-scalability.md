@@ -42,7 +42,7 @@ The shard count and hash algorithm are part of the persisted schema. They must n
 - If two receipts update different shards concurrently, UpdateAsync on the aggregate index merges each shard's maximum subtotal without overwriting the other shard's progress.
 - If two deliveries of the same PurchaseId race, both resolve to the same shard; shard UpdateAsync permits only one increment.
 - If ranking projection fails, a retry recomputes the total from the index and repairs the monotonic projection.
-- Each shard and the aggregate index carry SessionGeneration. The coordinator advances those fences on rejoin while preserving receipt IDs and subtotals; the durable purchase history itself is not reset between sessions.
+- Each shard and the aggregate index carry SessionGeneration. PR #16 extends ProfileSessionCoordinator to advance all 17 key fences on rejoin while preserving receipt IDs and subtotals; the durable purchase history itself is not reset between sessions. PR #15 must not be treated as launch-ready without this PR #16 integration.
 
 ## Important limitations and safeguards
 
