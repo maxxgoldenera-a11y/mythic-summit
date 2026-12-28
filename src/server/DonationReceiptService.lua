@@ -136,10 +136,15 @@ local function processReceipt(receiptInfo)
 
 			local oldIndex = if typeof(old) == "table" then old else {}
 			local oldTotals = if typeof(oldIndex.ShardTotals) == "table" then oldIndex.ShardTotals else {}
-			local totals = table.clone(oldTotals)
+			-- Rebuild only the fixed shard slots so the index cannot grow with
+			-- unknown fields or an obsolete schema payload.
+			local totals: {[string]: number} = {}
+			for shardIndex = 1, RECEIPT_SHARD_COUNT do
+				local slot = tostring(shardIndex)
+				totals[slot] = math.max(0, math.floor(tonumber(oldTotals[slot]) or 0))
+			end
 			totals[shardKey] = math.max(
-				0,
-				math.floor(tonumber(oldTotals[shardKey]) or 0),
+				totals[shardKey],
 				math.floor(tonumber(shard.Total) or 0)
 			)
 			local updated = table.clone(oldIndex)
