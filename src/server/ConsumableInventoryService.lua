@@ -20,6 +20,7 @@ type InventoryRecord = {
 	Balances: {[string]: number},
 	Receipts: {[string]: {ProductId: number, ItemId: string}},
 	UseReceipts: {[string]: string},
+	PendingEffects: {[string]: {ItemId: string, CreatedAt: number}},
 }
 
 local function validReceipt(receipt: any): boolean
@@ -48,6 +49,7 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 		Balances = {},
 		Receipts = {},
 		UseReceipts = {},
+		PendingEffects = {},
 	}
 	for itemId, count in raw.Balances do
 		if typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId]
@@ -73,6 +75,17 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 			result.UseReceipts[useId] = itemId
 		end
 	end
+	-- Pending effects are durable recovery intents. Existing schema-v1 records
+	-- without this field remain readable and are upgraded on their next write.
+	if raw.PendingEffects ~= nil then
+		if typeof(raw.PendingEffects) ~= "table" then return nil end
+		for useId, effect in raw.PendingEffects do
+			if typeof(useId) ~= "string" or #useId < 1 or #useId > 64
+				or typeof(effect) ~= "table" or not ALLOWED_ITEMS[effect.ItemId]
+				or typeof(effect.CreatedAt) ~= "number" then return nil end
+			result.PendingEffects[useId] = {ItemId = effect.ItemId, CreatedAt = effect.CreatedAt}
+		end
+	end
 	return result
 end
 
@@ -93,7 +106,7 @@ function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
 			end
 			local record: InventoryRecord
 			if raw == nil then
-				record = {SchemaVersion = 1, SessionGeneration = generation, Balances = {}, Receipts = {}, UseReceipts = {}}
+				record = {SchemaVersion = 1, SessionGeneration = generation, Balances = {}, Receipts = {}, UseReceipts = {}, PendingEffects = {}}
 			else
 				local clean = sanitize(raw, generation)
 				if not clean then
@@ -176,6 +189,7 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): (bool
 			end
 			record.Balances[itemId] = balance - 1
 			record.UseReceipts[useId] = itemId
+			record.PendingEffects[useId] = {ItemId = itemId, CreatedAt = os.time()}
 			local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(record) end)
 			if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
 				rejection = "inventory safety size limit reached"
@@ -197,6 +211,62 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): (bool
 	end
 	player:SetAttribute("Consumable_" .. itemId, saved.Balances[itemId] or 0)
 	return true, didConsumeNew
+end
+
+
+-- Return durable effects that were consumed but not yet acknowledged as applied.
+-- Callers must apply each effect idempotently, then call CompleteEffect.
+function Inventory.GetPendingEffects(player: Player): {{UseId: string, ItemId: string, CreatedAt: number}}?
+	if not Session.IsReady(player) then return nil end
+	local generation = Session.GetGeneration(player)
+	if not generation then return nil end
+	local ok, raw = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+	if not ok or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+	local record = sanitize(raw, generation)
+	if not record then return nil end
+	local pending = {}
+	for useId, effect in record.PendingEffects do
+		table.insert(pending, {UseId = useId, ItemId = effect.ItemId, CreatedAt = effect.CreatedAt})
+	end
+	table.sort(pending, function(a, b) return a.CreatedAt < b.CreatedAt end)
+	return pending
+end
+
+-- Acknowledge a pending effect only after its idempotent gameplay action is applied.
+function Inventory.CompleteEffect(player: Player, itemId: string, useId: string): boolean
+	if not ALLOWED_ITEMS[itemId] or typeof(useId) ~= "string" or #useId < 1 or #useId > 64
+		or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local rejection: string? = nil
+	local ok, result = pcall(function()
+		return store:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				rejection = "session generation changed"
+				return nil
+			end
+			local record = sanitize(raw, generation)
+			if not record or record.UseReceipts[useId] ~= itemId then
+				rejection = "use receipt missing or item mismatch"
+				return nil
+			end
+			local pending = record.PendingEffects[useId]
+			if pending and pending.ItemId ~= itemId then
+				rejection = "pending effect item mismatch"
+				return nil
+			end
+			record.PendingEffects[useId] = nil
+			return record
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" then
+		warn("MYTHIC SUMMIT: consumable effect completion failed", player.UserId, useId, rejection or result)
+		return false
+	end
+	local saved = sanitize(result, generation)
+	return saved ~= nil and saved.UseReceipts[useId] == itemId
+		and saved.PendingEffects[useId] == nil
+		and Session.IsReady(player) and Session.GetGeneration(player) == generation
 end
 
 function Inventory.GetBalance(player: Player, itemId: string): number?
