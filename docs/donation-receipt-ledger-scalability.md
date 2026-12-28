@@ -23,7 +23,7 @@ The shard count and hash algorithm are part of the persisted schema. They must n
 
 ## Receipt processing protocol
 
-1. Validate the receipt and active profile-session generation.
+1. Validate the receipt and active profile-session generation. ProfileSessionCoordinator fences every receipt shard and the aggregate index to that generation before the session becomes ready.
 2. Select the shard deterministically from PurchaseId.
 3. UpdateAsync the shard:
    - If PurchaseId already exists, return its existing committed subtotal without incrementing it.
@@ -42,7 +42,7 @@ The shard count and hash algorithm are part of the persisted schema. They must n
 - If two receipts update different shards concurrently, UpdateAsync on the aggregate index merges each shard's maximum subtotal without overwriting the other shard's progress.
 - If two deliveries of the same PurchaseId race, both resolve to the same shard; shard UpdateAsync permits only one increment.
 - If ranking projection fails, a retry recomputes the total from the index and repairs the monotonic projection.
-- Session generation fences the current attempt, not the durable receipt history.
+- Each shard and the aggregate index carry SessionGeneration. The coordinator advances those fences on rejoin while preserving receipt IDs and subtotals; the durable purchase history itself is not reset between sessions.
 
 ## Important limitations and safeguards
 
