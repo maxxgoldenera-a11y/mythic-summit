@@ -177,6 +177,12 @@ local function loadPlayer(player: Player)
 	profiles[player.UserId] = sanitize(raw)
 	loaded[player.UserId] = true
 	AuraPurchaseService.Refresh(player)
+	-- Marketplace ownership checks yield; do not continue publishing Aura state
+	-- if the profile lease changed while those checks were in flight.
+	if player.Parent ~= Players or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		player:SetAttribute("AuraDataUnavailable", true)
+		return
+	end
 	refreshFreeUnlocks(player)
 	if profiles[player.UserId].Equipped and not hasAccess(player, AuraConfig.Get(profiles[player.UserId].Equipped)) then
 		profiles[player.UserId].Equipped = nil
