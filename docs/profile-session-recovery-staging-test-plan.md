@@ -171,6 +171,17 @@ Do not mark these cases passed until executed in a separate staging universe.
 
 
 
+
+### Region preference RemoteFunction abuse tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| Rapid region changes | Invoke `SetRegion` repeatedly within two seconds | Remote cooldown rejects repeated requests before additional DataStore writes |
+| Concurrent region changes | Start two overlapping `SetRegion` invocations for one Player | Only one update runs; the second receives an in-progress response |
+| Invalid region payload | Send non-string, oversized, or unknown region IDs | Request is rejected without DataStore access |
+| Player leaves during request | Remove player while region UpdateAsync is yielding | Session-generation checks prevent stale authoritative writes; per-player remote state is cleared |
+| Legitimate retry | Retry after cooldown following a transient failure | A new request can proceed; saved transition marker is reconciled safely |
+
 ### Client/server RemoteEvent and RemoteFunction abuse tests
 
 | Remote | Test | Expected result |
