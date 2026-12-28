@@ -28,6 +28,13 @@ Config.MythicGamePasses = {
 Config.DonationProducts = {
 	-- [PRODUCT_ID] = true (server-side allowlist; receipt CurrencySpent is authoritative)
 }
+Config.ConsumableProducts = {
+	-- [PRODUCT_ID] = "revive",
+	-- [PRODUCT_ID] = "trail_hint",
+}
+-- Rewarded-ad Aura remains unconfigured until its Aura identity and product ID are approved.
+Config.RewardedAuraProductId = 0
+Config.RewardedAuraId = ""
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
 
 return Config
