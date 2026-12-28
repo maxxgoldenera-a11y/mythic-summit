@@ -47,6 +47,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Memory Fragment persistence | Collect fragments and complete epilogue, then rejoin | Fragment state and story reward recover without duplicate grants |
 | Region preference | Set a region, leave, and rejoin | Voluntary region preference is restored and cooldown remains enforced |
 | Global leaderboard recovery | Complete a summit while the leaderboard write is unavailable, then rejoin after service recovery | Global ranking is reconciled from the durable profile total |
+| Stale global leaderboard callback | Queue a higher summit total, then issue a delayed lower total before the first write flushes | The queued value never regresses; the OrderedDataStore projection remains monotonic |
 | Regional leaderboard recovery | Complete a summit before region data finishes loading, then allow region load to finish | Current region ranking is reconciled from the durable summit total |
 | Region transition | Change from one region to another | The authoritative Regions record switches immediately; old-region OrderedDataStore rows may remain but are excluded from results; new region receives the current total; transition marker clears only after projection succeeds |
 | Stale regional projection | Pause an old server's regional OrderedDataStore write, change region in a newer session, then resume the old write | Old write may remain as a derived row but GetTop filters it using the authoritative Regions record; it never appears in the old region |
