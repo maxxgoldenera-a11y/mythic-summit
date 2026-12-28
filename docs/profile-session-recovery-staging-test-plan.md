@@ -77,7 +77,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 
 Fencing the donation ledger adds 17 standard DataStore UpdateAsync operations per successful player session acquisition. Validate join bursts and DataStore throttling in staging; a partial fencing failure must keep the profile unavailable and must never allow receipt processing.
 
-Regional leaderboard reads now perform one authoritative Regions GetAsync per OrderedDataStore candidate. Keep the candidate page bounded (maximum 50), monitor read budgets, and fail closed if membership verification fails. The board may temporarily show fewer entries while stale projections are filtered; correctness takes priority over filling every row with unverified users.
+Regional leaderboard reads now perform one authoritative Regions GetAsync per OrderedDataStore candidate with DataStoreGetOptions.UseCache = false. Roblox normally caches GetAsync values locally for four seconds; bypassing that cache prevents a recently changed region preference from briefly displaying in the old regional board. This costs a backend read for every candidate (up to 50 per call), so monitor read budgets and do not poll this method aggressively. The current implementation scans one bounded candidate page and may return fewer than the requested limit when stale projections occupy that page; correctness and bounded request cost take priority over filling every row. If product requirements later demand full pages, design a separate paginated/batched membership strategy before increasing read volume.
 
 ## Static-review caveat
 
