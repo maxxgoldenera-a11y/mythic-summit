@@ -98,6 +98,9 @@ local function processReceipt(receiptInfo)
 			if old ~= nil and (
 				oldRecord.SchemaVersion ~= 2
 				or typeof(oldRecord.Total) ~= "number"
+				or oldRecord.Total < 0
+				or oldRecord.Total >= math.huge
+				or oldRecord.Total ~= math.floor(oldRecord.Total)
 				or typeof(oldRecord.Receipts) ~= "table"
 			) then
 				rejectionReason = "receipt shard schema is invalid"
@@ -132,7 +135,12 @@ local function processReceipt(receiptInfo)
 		end)
 	end)
 
-	if not shardOk or typeof(shard) ~= "table" or typeof(shard.Total) ~= "number" then
+	if not shardOk
+		or typeof(shard) ~= "table"
+		or typeof(shard.Total) ~= "number"
+		or shard.Total < 0
+		or shard.Total >= math.huge
+		or shard.Total ~= math.floor(shard.Total) then
 		warn("MYTHIC SUMMIT: donation receipt shard update failed", receiptInfo.PlayerId, rejectionReason or shard)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -166,7 +174,12 @@ local function processReceipt(receiptInfo)
 			local totals: {[string]: number} = {}
 			for shardIndex = 1, RECEIPT_SHARD_COUNT do
 				local slot = tostring(shardIndex)
-				totals[slot] = math.max(0, math.floor(tonumber(oldTotals[slot]) or 0))
+				local previous = tonumber(oldTotals[slot]) or 0
+				if previous < 0 or previous >= math.huge or previous ~= math.floor(previous) then
+					rejectionReason = "receipt aggregate index contains an invalid subtotal"
+					return nil
+				end
+				totals[slot] = previous
 			end
 			totals[shardKey] = math.max(
 				totals[shardKey],
