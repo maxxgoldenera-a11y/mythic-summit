@@ -15,7 +15,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - The complete server module set is installed in ServerScriptService.
 - `Bootstrap.server.lua` initializes the session coordinator before player data services.
 - DataStore API access is enabled only for the staging universe.
-- Test account starts with known profile, checkpoint, aura, memory-fragment, region, and donation-ledger records.
+- Test account starts with known profile, checkpoint, aura, memory-fragment, region, consumable-inventory, and donation-ledger records. A clean join currently performs 23 sequential UpdateAsync fencing operations: six single-key player stores plus 17 donation receipt shard/index keys.
 - The v2 donation ledger uses 16 receipt shard keys plus one aggregate-index key per player; all 17 keys must be fenced before the session becomes ready.
 - Server logs capture UserId, JobId, lease generation, and each store-fencing result.
 
