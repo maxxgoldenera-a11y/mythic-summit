@@ -24,7 +24,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Case | Action | Expected result |
 |---|---|---|
 | Fresh join | Join with no existing profile records | Lease acquired; all six stores are fenced to the same generation, including all 16 donation shards and the aggregate index; services become ready only afterward |
-| Existing profile | Join with populated legacy/current records | Existing data is preserved while generation is advanced |
+| Existing profile | Join with populated legacy/current records | Existing data is preserved while generation is advanced |\n| New region preference | Join with no previously saved region preference | Fenced empty region record defaults to Global; region data is available and the player may later choose a region |
 | Legacy checkpoint | Join with numeric checkpoint record | Checkpoint value is migrated and preserved in the fenced record |
 | Concurrent join | Join the same account on a second server while first lease is active | Second server fails closed; no profile services load there |
 | Expired lease takeover | In isolated staging, stop first server renewal and wait for expiry | Second server acquires a higher generation and fences all player-scoped stores |
