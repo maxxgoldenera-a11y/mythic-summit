@@ -38,12 +38,26 @@ local stores: {FenceTarget} = {
 	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory), isConsumableInventory = true},
-	{
+}
+
+-- Donation receipts cannot be processed while the server-side allowlist is empty.
+-- Avoid 17 extra join-time writes in that configuration. As soon as any donation
+-- product is enabled, all receipt shards and the aggregate index are fenced before
+-- the player is marked ready, preserving stale-session rejection.
+local donationProductsEnabled = false
+for _, enabled in Config.DonationProducts do
+	if enabled == true then
+		donationProductsEnabled = true
+		break
+	end
+end
+if donationProductsEnabled then
+	table.insert(stores, {
 		store = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts),
 		keyPrefix = "user_",
 		keySuffixes = donationReceiptSuffixes,
-	},
-}
+	})
+end
 
 local function fenceStore(store: GlobalDataStore, key: string, generation: number, isCheckpoint: boolean, isConsumableInventory: boolean): boolean
 	for attempt = 1, 3 do
