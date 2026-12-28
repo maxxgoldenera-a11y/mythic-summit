@@ -6,7 +6,7 @@ local AuraConfig = require(script.Parent.AuraConfig)
 
 local AuraPurchaseService = {}
 local cache: {[number]: {[string]: boolean}} = {}
-local refreshRevision: {[number]: number} = {}
+local refreshRevision: {[Player]: number} = {}
 
 local function ownsPass(userId: number, passId: number): boolean
 	if passId <= 0 then return false end
@@ -22,8 +22,8 @@ end
 
 function AuraPurchaseService.Refresh(player: Player): {[string]: boolean}
 	local userId = player.UserId
-	local revision = (refreshRevision[userId] or 0) + 1
-	refreshRevision[userId] = revision
+	local revision = (refreshRevision[player] or 0) + 1
+	refreshRevision[player] = revision
 	local entitlements: {[string]: boolean} = {}
 	local premiumId = Config.GamePasses.Aura
 	entitlements.Premium = ownsPass(player.UserId, premiumId)
@@ -33,7 +33,7 @@ function AuraPurchaseService.Refresh(player: Player): {[string]: boolean}
 	end
 	-- Marketplace ownership checks yield. A later refresh or PlayerRemoving may
 	-- overtake this call; only the latest refresh for a still-connected player may publish.
-	if player.Parent ~= game:GetService("Players") or refreshRevision[userId] ~= revision then
+	if player.Parent ~= game:GetService("Players") or refreshRevision[player] ~= revision then
 		return cache[userId] or {}
 	end
 	cache[userId] = entitlements
@@ -63,7 +63,7 @@ function AuraPurchaseService.Init()
 		end
 	end)
 	game:GetService("Players").PlayerRemoving:Connect(function(player)
-		refreshRevision[player.UserId] = (refreshRevision[player.UserId] or 0) + 1
+		refreshRevision[player] = nil
 		cache[player.UserId] = nil
 	end)
 end
