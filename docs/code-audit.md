@@ -19,6 +19,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - One centralized Developer Product receipt router; donation, consumable, and Rewarded Ad Aura families register through it.
 - Separate consumable inventory ledger with atomic PurchaseId grants, atomic spend deduplication, and a durable pending-effect recovery journal.
 - Permanent Rewarded Ad Aura receipt handler; deliberately dormant until its identity and product ID are configured.
+- Aura entitlement refresh uses revision fencing so stale Marketplace checks cannot republish after a newer refresh/player leave; client-triggered refreshes have a dedicated cooldown.
 - Server-authoritative moving, rotating, and collapsing obstacle controller.
 
 ## Corrections made during the current off-Studio audit
@@ -32,7 +33,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 
 ## Remaining off-Studio engineering work
 
-1. Finish a complete static review of every client script and every RemoteEvent/RemoteFunction contract.
+1. Finish a complete static review of every client script and every RemoteEvent/RemoteFunction contract; Aura remote entitlement refresh has been throttled and its async cache publication fenced.
 2. Complete the durable action/effect recovery design for Revive and Trail Hint before connecting gameplay.
 3. Integrate the Roblox Rewarded Video prompt flow only after the extra Aura identity and a real test Developer Product ID are approved.
 4. The pinned Luau syntax-validation workflow passed on current PR #16 head `0a9f4c57df110e20b1a356ad3507de2647a49171` (run #10). It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
