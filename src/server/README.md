@@ -15,6 +15,11 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - RegionLeaderboardService
 - MonetizationService
 - DonationReceiptService
+- DeveloperProductReceiptRouter
+- DeveloperProductReceiptLedger
+- ConsumableInventoryService
+- ConsumableReceiptService
+- RewardedAuraReceiptService
 - SummitStoryService
 - AuraConfig
 - AuraPurchaseService
@@ -25,7 +30,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - DonorHallOfFameService
 - ObstacleMotionService
 
-Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services.
+Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
 ## Required tags and attributes
 - Checkpoint BaseParts: CollectionService tag `Checkpoint`, integer attribute `CheckpointId` from 1 to 18.
@@ -82,3 +87,10 @@ The server controller clamps timing and angle values to safe ranges. The generat
 5. Run the world generator once from Studio's Command Bar. Confirm the generated tags and attributes in CollectionService.
 6. In a separate test experience, enable Studio API access and test DataStores with test accounts. Do not test against live player progress.
 7. Configure real Game Pass and donation product IDs only after the purchase model is finalized. Placeholder zero IDs intentionally disable those purchase paths.
+
+
+## Consumable service setup
+- Keep `ConsumableInventoryService`, `ConsumableReceiptService`, `DeveloperProductReceiptLedger`, and `DeveloperProductReceiptRouter` as server-only ModuleScripts in ServerScriptService.
+- Configure product IDs only in `Config.ConsumableProducts` after creating test Developer Products in a separate staging experience.
+- The inventory API's `Consume(player, itemId, useId)` is server-only. Use a unique request ID and reuse it for retries. Apply the gameplay effect only after it returns true.
+- Revive and Trail Hint gameplay triggers are not yet connected; do not enable or sell these products until those flows are implemented and tested.
