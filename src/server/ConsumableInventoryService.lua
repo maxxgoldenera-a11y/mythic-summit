@@ -1,0 +1,150 @@
+--!strict
+-- Session-fenced, idempotent inventory grants for repeatable consumable products.
+-- A receipt ID and its balance increment are committed in the same UpdateAsync key.
+local HttpService = game:GetService("HttpService")
+local DataStoreService = game:GetService("DataStoreService")
+local Config = require(script.Parent.Config)
+local Session = require(script.Parent.ProfileSessionCoordinator)
+
+local Inventory = {}
+local store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory)
+local MAX_RECORD_BYTES = 3_500_000
+local ALLOWED_ITEMS = {
+	revive = true,
+	trail_hint = true,
+}
+
+type InventoryRecord = {
+	SchemaVersion: number,
+	SessionGeneration: number,
+	Balances: {[string]: number},
+	Receipts: {[string]: string},
+}
+
+local function validReceipt(receipt: any): boolean
+	return typeof(receipt) == "table"
+		and typeof(receipt.PurchaseId) == "string"
+		and #receipt.PurchaseId > 0
+		and #receipt.PurchaseId <= 48
+		and typeof(receipt.ProductId) == "number"
+		and receipt.ProductId > 0
+		and receipt.ProductId == math.floor(receipt.ProductId)
+		and typeof(receipt.PlayerId) == "number"
+		and receipt.PlayerId > 0
+		and receipt.PlayerId == math.floor(receipt.PlayerId)
+end
+
+local function sanitize(raw: any, generation: number): InventoryRecord?
+	if typeof(raw) ~= "table" or raw.SchemaVersion ~= 1
+		or raw.SessionGeneration ~= generation
+		or typeof(raw.Balances) ~= "table"
+		or typeof(raw.Receipts) ~= "table" then
+		return nil
+	end
+	local result: InventoryRecord = {
+		SchemaVersion = 1,
+		SessionGeneration = generation,
+		Balances = {},
+		Receipts = {},
+	}
+	for itemId, count in raw.Balances do
+		if typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId]
+			or typeof(count) ~= "number" or count < 0 or count ~= math.floor(count) then
+			return nil
+		end
+		result.Balances[itemId] = count
+	end
+	for purchaseId, itemId in raw.Receipts do
+		if typeof(purchaseId) ~= "string" or typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId] then
+			return nil
+		end
+		result.Receipts[purchaseId] = itemId
+	end
+	return result
+end
+
+function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
+	if not ALLOWED_ITEMS[itemId] or not validReceipt(receipt)
+		or receipt.PlayerId ~= player.UserId or not Session.IsReady(player) then
+		return false
+	end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local key = tostring(player.UserId)
+	local rejection: string? = nil
+	local ok, result = pcall(function()
+		return store:UpdateAsync(key, function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				rejection = "session generation changed"
+				return nil
+			end
+			local record: InventoryRecord
+			if raw == nil then
+				record = {SchemaVersion = 1, SessionGeneration = generation, Balances = {}, Receipts = {}}
+			else
+				local clean = sanitize(raw, generation)
+				if not clean then
+					rejection = "inventory schema or generation mismatch"
+					return nil
+				end
+				record = clean
+			end
+
+			local previousItem = record.Receipts[receipt.PurchaseId]
+			if previousItem ~= nil then
+				if previousItem ~= itemId then
+					rejection = "PurchaseId already belongs to another product family item"
+					return nil
+				end
+				return record
+			end
+
+			record.Receipts[receipt.PurchaseId] = itemId
+			record.Balances[itemId] = (record.Balances[itemId] or 0) + 1
+			local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(record) end)
+			if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
+				rejection = "inventory safety size limit reached"
+				return nil
+			end
+			return record
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" then
+		warn("MYTHIC SUMMIT: consumable grant failed", player.UserId, receipt.PurchaseId, rejection or result)
+		return false
+	end
+	local saved = sanitize(result, generation)
+	if not saved or saved.Receipts[receipt.PurchaseId] ~= itemId then return false end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return false end
+	player:SetAttribute("Consumable_" .. itemId, saved.Balances[itemId] or 0)
+	return true
+end
+
+function Inventory.GetBalance(player: Player, itemId: string): number?
+	if not ALLOWED_ITEMS[itemId] or not Session.IsReady(player) then return nil end
+	local generation = Session.GetGeneration(player)
+	if not generation then return nil end
+	local ok, raw = pcall(function() return store:GetAsync(tostring(player.UserId)) end)
+	if not ok then return nil end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+	local record = sanitize(raw, generation)
+	if not record then return nil end
+	return record.Balances[itemId] or 0
+end
+
+function Inventory.Init()
+	local Players = game:GetService("Players")
+	local function publish(player: Player)
+		if not Session.WaitForReady(player) then return end
+		for itemId in ALLOWED_ITEMS do
+			local count = Inventory.GetBalance(player, itemId)
+			if count ~= nil and Session.IsReady(player) then
+				player:SetAttribute("Consumable_" .. itemId, count)
+			end
+		end
+	end
+	Players.PlayerAdded:Connect(function(player) task.spawn(publish, player) end)
+	for _, player in Players:GetPlayers() do task.spawn(publish, player) end
+end
+
+return Inventory
