@@ -16,6 +16,8 @@ local ReceiptService = {}
 local donorLedger = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts)
 local donorRankings = DataStoreService:GetOrderedDataStore(Config.DataStores.DonorTotals)
 
+-- Persisted schema constants. Changing the count or hash requires a new schema version.
+local RECEIPT_SHARD_COUNT = 16
 local MAX_LEDGER_BYTES = 3_500_000
 
 local function copyReceiptMap(source: {[string]: any}): {[string]: boolean}
@@ -68,62 +70,107 @@ local function processReceipt(receiptInfo)
 	end
 	local amount = receiptInfo.CurrencySpent
 
-	local key = "user_" .. tostring(receiptInfo.PlayerId)
-	local purchaseId = receiptInfo.PurchaseId
+	-- PurchaseId hashing is deterministic across servers and retries.
+	-- The shard count and algorithm are persisted schema and must not change in place.
+	local hash = 0
+	for index = 1, #purchaseId do
+		hash = (hash * 31 + string.byte(purchaseId, index)) % RECEIPT_SHARD_COUNT
+	end
+	local shardNumber = hash + 1
+	local shardKey = tostring(shardNumber)
+	local userPrefix = "user_" .. tostring(receiptInfo.PlayerId) .. "_r2_"
+	local receiptKey = userPrefix .. "s" .. shardKey
+	local indexKey = userPrefix .. "index"
 	local rejectionReason: string? = nil
-	local ok, ledger = pcall(function()
-		return donorLedger:UpdateAsync(key, function(old)
-			-- The session generation fences this receipt attempt, not the durable
-			-- purchase history. A player's receipt ledger must survive every rejoin.
+
+	-- First commit: atomically deduplicate this PurchaseId and update its shard subtotal.
+	local shardOk, shard = pcall(function()
+		return donorLedger:UpdateAsync(receiptKey, function(old)
 			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
-				rejectionReason = "profile session changed during receipt update"
+				rejectionReason = "profile session changed during receipt shard update"
 				return nil
 			end
 
 			local oldRecord = if typeof(old) == "table" then old else {}
 			local oldReceipts = if typeof(oldRecord.Receipts) == "table" then oldRecord.Receipts else {}
 			if oldReceipts[purchaseId] == true then
-				-- A duplicate delivery is already durable; return the ledger so the
-				-- OrderedDataStore projection can be retried without adding the amount.
 				return oldRecord
 			end
 
-			-- Never mutate the value passed into UpdateAsync; Roblox may rerun
-			-- this callback after a concurrent write. A missing key is a valid
-			-- first purchase and starts with an empty receipt set and zero total.
 			local updated = table.clone(oldRecord)
 			local receipts = copyReceiptMap(oldReceipts)
 			receipts[purchaseId] = true
 			updated.Receipts = receipts
 			updated.Total = math.max(0, math.floor(tonumber(oldRecord.Total) or 0)) + amount
-			updated.SchemaVersion = 1
+			updated.SchemaVersion = 2
 
 			local encodedOk, serialized = pcall(function()
 				return HttpService:JSONEncode(updated)
 			end)
 			if not encodedOk or typeof(serialized) ~= "string" or #serialized > MAX_LEDGER_BYTES then
-				rejectionReason = "receipt ledger safety size limit reached"
+				rejectionReason = "receipt shard safety size limit reached"
 				return nil
 			end
 			return updated
 		end)
 	end)
 
-	if not ok or typeof(ledger) ~= "table" or typeof(ledger.Total) ~= "number" then
-		warn("MYTHIC SUMMIT: donation ledger update failed", receiptInfo.PlayerId, rejectionReason or ledger)
+	if not shardOk or typeof(shard) ~= "table" or typeof(shard.Total) ~= "number" then
+		warn("MYTHIC SUMMIT: donation receipt shard update failed", receiptInfo.PlayerId, rejectionReason or shard)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
-	-- A receipt can commit just as a player leaves. Do not project or grant it
-	-- from an obsolete server session; Roblox will retry and the duplicate path
-	-- will safely rebuild the ranking projection on the next delivery.
 	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
+	-- Second commit: monotonically project this shard's subtotal into a small
+	-- fixed-size index. max() makes retries idempotent and concurrent shard
+	-- updates merge without losing one another.
+	local indexOk, aggregate = pcall(function()
+		return donorLedger:UpdateAsync(indexKey, function(old)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				rejectionReason = "profile session changed during receipt index update"
+				return nil
+			end
+
+			local oldIndex = if typeof(old) == "table" then old else {}
+			local oldTotals = if typeof(oldIndex.ShardTotals) == "table" then oldIndex.ShardTotals else {}
+			local totals = table.clone(oldTotals)
+			totals[shardKey] = math.max(
+				0,
+				math.floor(tonumber(oldTotals[shardKey]) or 0),
+				math.floor(tonumber(shard.Total) or 0)
+			)
+			local updated = table.clone(oldIndex)
+			updated.ShardTotals = totals
+			updated.SchemaVersion = 2
+			return updated
+		end)
+	end)
+
+	if not indexOk or typeof(aggregate) ~= "table" or typeof(aggregate.ShardTotals) ~= "table" then
+		warn("MYTHIC SUMMIT: donation aggregate index update failed", receiptInfo.PlayerId, rejectionReason or aggregate)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local lifetimeTotal = 0
+	for shardIndex = 1, RECEIPT_SHARD_COUNT do
+		local subtotal = tonumber(aggregate.ShardTotals[tostring(shardIndex)]) or 0
+		if subtotal < 0 or subtotal >= math.huge then
+			warn("MYTHIC SUMMIT: invalid donor aggregate subtotal", receiptInfo.PlayerId, shardIndex)
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		lifetimeTotal += math.floor(subtotal)
+	end
+
 	local rankOk, rankErr = pcall(function()
 		donorRankings:UpdateAsync(tostring(receiptInfo.PlayerId), function(old)
-			return math.max(0, math.floor(tonumber(old) or 0), math.floor(tonumber(ledger.Total) or 0))
+			return math.max(0, math.floor(tonumber(old) or 0), lifetimeTotal)
 		end)
 	end)
 	if not rankOk then
@@ -131,7 +178,7 @@ local function processReceipt(receiptInfo)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
-	player:SetAttribute("LifetimeDonatedRobux", math.floor(ledger.Total))
+	player:SetAttribute("LifetimeDonatedRobux", lifetimeTotal)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
