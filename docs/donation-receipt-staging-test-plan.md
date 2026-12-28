@@ -19,6 +19,19 @@ Applies to: `feat/donation-receipt-hardening` / PR #15.
 - A clean test donor account has no prior staging receipt ledger or donor ranking entry.
 - Record the initial `LifetimeDonatedRobux`, the per-user ledger `Total`, and OrderedDataStore donor total.
 
+## Planned sharded-ledger v2 validation
+
+The proposed deterministic 16-shard design is documented in `docs/donation-receipt-ledger-scalability.md`. These tests are mandatory before replacing the current v1 single-key ledger:
+
+- Verify the same PurchaseId always maps to the same shard across separate servers and server restarts.
+- Deliver the same PurchaseId concurrently to multiple servers; exactly one shard increment must occur.
+- Force shard commit success followed by aggregate-index failure; retry must repair the index without a second increment.
+- Update different shards concurrently; the aggregate index must retain both shard subtotals.
+- Force OrderedDataStore projection failure; retry must rebuild the projection from the aggregate index.
+- Fill one disposable shard to its safety ceiling; that receipt must fail closed without affecting other shards.
+- Verify the aggregate index contains only fixed shard subtotals and remains well below the per-key ceiling.
+- Verify the schema version and hash/shard count are stable and cannot silently change.
+
 ## Test matrix
 
 | Case | Action | Expected result |
