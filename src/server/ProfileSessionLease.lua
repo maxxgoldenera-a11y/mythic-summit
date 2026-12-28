@@ -110,6 +110,9 @@ function ProfileSessionLease.Acquire(player: Player): (boolean, number?)
   generation = nil
   local ok, result = pcall(function()
    return store:UpdateAsync(keyFor(userId), function(raw)
+    -- Evaluate lease expiry inside the atomic callback, not before a
+    -- potentially delayed/retried UpdateAsync operation.
+    local acquiredAt = os.time()
     local nextGeneration = 1
     if raw ~= nil then
      if typeof(raw) ~= "table" or raw.Version ~= 1
@@ -117,7 +120,7 @@ function ProfileSessionLease.Acquire(player: Player): (boolean, number?)
       or typeof(raw.ExpiresAt) ~= "number" then
       return nil
      end
-     if raw.ExpiresAt > now then return nil end
+     if raw.ExpiresAt > acquiredAt then return nil end
      nextGeneration = math.max(0, math.floor(raw.Generation)) + 1
     end
     claimed = true
@@ -128,7 +131,7 @@ function ProfileSessionLease.Acquire(player: Player): (boolean, number?)
      Token = token,
      JobId = game.JobId,
      PlaceId = game.PlaceId,
-     ExpiresAt = now + LEASE_SECONDS,
+     ExpiresAt = acquiredAt + LEASE_SECONDS,
     }
    end)
   end)
