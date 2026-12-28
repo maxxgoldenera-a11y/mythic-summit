@@ -215,28 +215,32 @@ local function flushAndRelease(player: Player)
 		return
 	end
 
-	-- All registered flush barriers share one deadline. A stuck service must not
-	-- block shutdown forever or cause the lease to be released before its writes finish.
+	-- Start every registered flush barrier before waiting. A failed service must
+	-- not prevent independent services from persisting their own snapshots.
+	-- All callbacks share one deadline; any failure still retains safe lease recovery.
 	local deadline = os.clock() + PLAYER_FLUSH_DEADLINE_SECONDS
+	local pending = 0
+	local failures = 0
 	for _, callback in flushers do
-		local completed = false
-		local callbackOk = false
-		local callbackResult: any = nil
+		pending += 1
 		local flushCallback = callback
 		task.spawn(function()
-			callbackOk, callbackResult = pcall(flushCallback, player)
-			completed = true
+			local callbackOk, callbackResult = pcall(flushCallback, player)
+			if not callbackOk or callbackResult ~= true then
+				failures += 1
+				warn("MYTHIC SUMMIT: an individual profile flush callback failed", userId, callbackResult)
+			end
+			pending -= 1
 		end)
-
-		while not completed and os.clock() < deadline do task.wait(0.05) end
-		if not completed then
-			abandon("player flush deadline exceeded")
-			return
-		end
-		if not callbackOk or callbackResult ~= true then
-			abandon("player flush failed")
-			return
-		end
+	end
+	while pending > 0 and os.clock() < deadline do task.wait(0.05) end
+	if pending > 0 then
+		abandon("player flush deadline exceeded")
+		return
+	end
+	if failures > 0 then
+		abandon("one or more profile flush callbacks failed")
+		return
 	end
 
 	if not Lease.IsActive(player) then
