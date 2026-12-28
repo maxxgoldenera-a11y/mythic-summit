@@ -306,3 +306,34 @@ The `Consume` API only makes the inventory decrement idempotent. It does not by 
 | Reuse removed checkpoint ID | Remove a tagged checkpoint, then tag a replacement BasePart with the same ID | The replacement can register and becomes the only active checkpoint for that ID |
 | Old character touches checkpoint | Trigger Touched using a character model that is no longer `player.Character` | No DataStore write or checkpoint advancement occurs |
 | Character changes during save | Touch a checkpoint while the current character is valid, then respawn while checkpoint UpdateAsync is yielding | If the durable write commits and the player session generation remains active, the player's checkpoint state/attributes are synchronized despite respawn; no old-character teleport or stale-session mutation occurs |
+
+
+## Independent Claude audit remediation — 2026-12-28
+
+The following fixes were applied after the independent PR #16 audit. These are implementation notes and staging requirements, not claims that Roblox runtime tests have passed.
+
+| Finding | Change | Required verification |
+|---|---|---|
+| H1 shutdown misses departed players | BindToClose now waits on the shared in-flight `flushing` registry, including PlayerRemoving flushes for players no longer returned by GetPlayers; still bounded by the shutdown deadline. | Last player leaves while a flush is delayed, then shutdown; verify BindToClose waits until flush completes or deadline. |
+| H2 leave during preparation abandons lease | PlayerRemoving now waits for the preparation task to finish. Preparation releases a partial lease itself; if readiness was published, the normal flush barrier runs. | Leave during lease acquisition and during each store fence; immediate same-server and cross-server rejoin. |
+| H3 failed lease acquisition leaves player stuck | Acquisition/preparation failures now set unavailable state and kick with a clear rejoin message. The lease-loss watchdog also kicks instead of leaving a non-ready player in the server. | Expired lease, conflicting live lease, transient DataStore failure, and mid-session lease loss. |
+| H4 stale ready flag from prior Player instance | WaitForReady now waits on the current Player instance's ProfileSessionReady/ProfileSessionUnavailable attributes, then validates the coordinator lease. | Same-server rapid rejoin while the previous Player instance is still flushing. |
+| H5 checkpoint respawn races Workspace/spawn placement | Respawn waits boundedly for HumanoidRootPart and Workspace parenting, yields one Heartbeat for spawn placement, then revalidates the current character/session before PivotTo. | Repeated respawn at saved checkpoint with StreamingEnabled and delayed character parenting. |
+| M1 lost reset response blocks recovery | ResetAfterSummit recognizes the already-committed postcondition (same generation, checkpoint zero, non-empty different ExpeditionId) and synchronizes local state idempotently. | Commit reset, simulate lost response, retry without awarding a second Summit. |
+| M2 Marketplace errors erase equipped Aura | Entitlement refresh now distinguishes unknown verification from confirmed non-ownership. Unknown fails closed for access but does not overwrite the last cache; AuraService no longer clears the persisted Equipped selection merely because current access is unavailable. | Marketplace API error during load/refresh; selection remains stored, effect stays hidden until ownership is verified. |
+
+### Additional required race tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| Departed flush + shutdown | Last player leaves while a registered flush callback is delayed; invoke BindToClose | Shutdown waits for the departed player's in-flight flush until completion or the bounded deadline. |
+| Leave during preparation | Remove Player during Acquire and during each store fence | Preparation owns cleanup; partial lease is released and is not abandoned for the full lease duration. |
+| Preparation exception | Inject an exception before readiness is published | Partial lease is released, player receives a clear rejoin message, no service treats the profile as ready. |
+| Live lease conflict | Join while another server owns a valid lease | After bounded acquisition attempts, player is kicked with a safe explanatory message rather than remaining stuck. |
+| Same-server rapid rejoin | Rejoin while previous Player's flush is in progress | New Player instance cannot observe stale readiness; waits for cleanup or receives the bounded rejoin message. |
+| Mid-session lease loss | Force renewal/ownership failure after readiness | Player is marked unavailable and removed from the unusable session; stale writes remain fenced. |
+| Checkpoint character not yet in Workspace | Delay parenting after CharacterAdded and allow spawn placement to run | Respawn waits, then places the current character at the saved checkpoint. |
+| Checkpoint reset response lost | Commit reset but return a simulated error to caller; invoke reset again | Existing reset is recognized and local checkpoint/expedition state synchronizes; Summit is not awarded again. |
+| Marketplace entitlement unknown | Inject UserOwnsGamePassAsync error on Aura load and refresh | Premium access remains denied until verified; equipped Aura selection is not erased from the saved profile. |
+
+Do not mark these tests passed until run in a separate Roblox staging experience. Luau syntax CI and mock simulations are not substitutes for Roblox Studio, DataStore, MarketplaceService, or multiplayer runtime validation.
