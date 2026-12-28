@@ -9,6 +9,7 @@ local Service = {}
 local remote: RemoteEvent
 local pending: {[number]: {fromUserId: number, expiresAt: number}} = {}
 local lastInvite: {[number]: number} = {}
+local lastRemoteRequest: {[number]: number} = {}
 local lastSummit: {[number]: number} = {}
 local INVITE_COOLDOWN, INVITE_TTL, MAX_DISTANCE = 20, 30, 40
 local SUMMIT_STORY_WINDOW = 600
@@ -39,13 +40,18 @@ function Service.Init()
 	remote.Parent = ReplicatedStorage
 
 	remote.OnServerEvent:Connect(function(player, action, value)
+		if typeof(action) ~= "string" then return end
+		local now = os.clock()
+		if now - (lastRemoteRequest[player.UserId] or 0) < 0.25 then return end
+		lastRemoteRequest[player.UserId] = now
 		if action == "StartSolo" then
 			if not atSummit(player) or not hasRecentSummit(player) then return end
 			lastSummit[player.UserId] = nil
 			send(player, "PlayStory", {mode = "Solo"})
 		elseif action == "Invite" then
-			if typeof(value) ~= "number" or value == player.UserId or not atSummit(player) or not hasRecentSummit(player) then return end
-			local now = os.clock()
+			if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge
+				or value < 1 or value > 9e15 or value ~= math.floor(value)
+				or value == player.UserId or not atSummit(player) or not hasRecentSummit(player) then return end
 			if now - (lastInvite[player.UserId] or 0) < INVITE_COOLDOWN then return end
 			local target = Players:GetPlayerByUserId(value)
 			if not target or not atSummit(target) or not hasRecentSummit(target) then
@@ -82,6 +88,7 @@ function Service.Init()
 		pending[player.UserId] = nil
 		lastSummit[player.UserId] = nil
 		lastInvite[player.UserId] = nil
+		lastRemoteRequest[player.UserId] = nil
 		for userId, invite in pairs(pending) do
 			if invite.fromUserId == player.UserId then pending[userId] = nil end
 		end
