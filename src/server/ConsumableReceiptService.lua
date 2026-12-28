@@ -20,6 +20,8 @@ local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 
 	local status = Ledger.GetStatus(receiptInfo)
 	if status == "Completed" then
+		-- Recover a best-effort marker cleanup after a previous completed receipt.
+		Inventory.AcknowledgeReceipt(player, receiptInfo)
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	elseif status ~= "Pending" then
 		-- An unavailable or conflicting ledger read is never a fresh purchase.
@@ -34,6 +36,8 @@ local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	if not Ledger.MarkCompleted(receiptInfo) then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	-- The global receipt is now authoritative; compact the per-player inventory.
+	Inventory.AcknowledgeReceipt(player, receiptInfo)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
