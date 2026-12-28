@@ -339,3 +339,24 @@ The following fixes were applied after the independent PR #16 audit. These are i
 Do not mark these tests passed until run in a separate Roblox staging experience. Luau syntax CI and mock simulations are not substitutes for Roblox Studio, DataStore, MarketplaceService, or multiplayer runtime validation.
 
 | Shutdown during preparation | Invoke BindToClose while a player is still in lease acquisition/store fencing and then remove that player | Shutdown observes the departing marker, waits for preparation-owned release/flush until completion or deadline, and does not report immediate completion. |
+
+
+## Follow-up hardening after static audit
+
+| Finding | Change | Required staging verification |
+|---|---|---|
+| Independent flush callbacks were skipped after the first failure | All registered flush callbacks now start concurrently under one shared deadline. Every independent callback gets a chance to finish; any failure still abandons the lease safely. | Force PlayerData flush to fail while Aura, Checkpoint, and Memory Fragment flushes succeed; verify all callbacks execute and lease is not released. |
+| Duplicate Developer Product IDs could select the first handler | Router now permanently disables a conflicting Product ID for the server lifetime and returns NotProcessedYet for it. | Register the same test ID for two product families; verify neither family receives the receipt. |
+| Consumable receipt markers grew with every successful purchase | After the global receipt ledger confirms completion, the per-player inventory marker is removed best-effort. A completed global receipt remains the durable purchase dedupe source. | Inject a crash before/after global completion and before/after marker cleanup; retries must never increment balance twice. |
+| Rewarded Aura could accept a non-ad purchase receipt for the same product | Handler now accepts only ProductPurchaseChannel.AdReward. The rewarded-ad feature remains dormant until separately approved and configured. | Deliver same ProductId with Robux and AdReward channels; only AdReward may proceed. |
+| Checkpoint touch did not verify plausible traversal time or root proximity | Added a server-timed minimum segment interval derived from checkpoint distance, plus root proximity validation; final summit touch also requires a short interval after checkpoint 18. | Test normal mobile/PC runs, respawn, lag, short segments, and instant teleport attempts. These checks are a deterrent, not a complete anti-cheat system. |
+| Aura effects could remain visible after session loss | AuraService clears replicated effects immediately when profile readiness is revoked or session becomes unavailable. | Force lease loss while Aura is equipped; verify effects disappear before PlayerRemoving cleanup. |
+| Checkpoint status had no visible client confirmation | Added a small status toast for successful saves and server-side errors. | Test save success, save failure, too-fast checkpoint touch, mobile safe area, and respawn persistence. |
+
+### Consumable ledger retention note
+
+Successful purchase IDs are now compacted from the per-player inventory after the global receipt ledger has durably marked them completed. The global ledger remains the authoritative purchase dedupe record. UseReceipts are intentionally retained because deleting spend IDs would allow an old retried use request to decrement inventory a second time. The existing serialized-size guard remains fail-closed; a future high-volume design should shard the spend journal without weakening atomic decrement semantics.
+
+### Checkpoint integrity limitation
+
+Time-and-distance gates plus root proximity reduce trivial teleport-based progression, but do not prove that every obstacle was completed legitimately. Do not describe this as a complete anti-cheat system. Add server-validated obstacle completion tokens for any checkpoint segment that needs stronger competitive integrity.
