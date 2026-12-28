@@ -305,4 +305,4 @@ The `Consume` API only makes the inventory decrement idempotent. It does not by 
 | Checkpoint tag re-added | Re-add `Checkpoint` to the same valid BasePart | Exactly one Touched connection is registered |
 | Reuse removed checkpoint ID | Remove a tagged checkpoint, then tag a replacement BasePart with the same ID | The replacement can register and becomes the only active checkpoint for that ID |
 | Old character touches checkpoint | Trigger Touched using a character model that is no longer `player.Character` | No DataStore write or checkpoint advancement occurs |
-| Character changes during save | Respawn while a checkpoint UpdateAsync is yielding | The old character's completion does not publish checkpoint UI/state to the replacement character; durable state remains generation-fenced |
+| Character changes during save | Touch a checkpoint while the current character is valid, then respawn while checkpoint UpdateAsync is yielding | If the durable write commits and the player session generation remains active, the player's checkpoint state/attributes are synchronized despite respawn; no old-character teleport or stale-session mutation occurs |
