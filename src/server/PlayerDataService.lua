@@ -248,11 +248,8 @@ function PlayerDataService.Init()
 		end
 	end)
 
-	game:BindToClose(function()
-		for _, player in Players:GetPlayers() do
-			PlayerDataService.SavePlayer(player)
-		end
-	end)
+	-- ProfileSessionCoordinator is the sole shutdown owner. It invokes this
+	-- service through the registered Flush barrier before releasing each lease.
 end
 
 return PlayerDataService
