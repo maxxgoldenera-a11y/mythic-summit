@@ -138,3 +138,19 @@ Do not mark these cases passed until executed in a separate staging universe.
 
 | Ledger read failure distinction | Inject GetAsync failure for a receipt lookup | GetStatus returns Unavailable (not Pending); handler does not begin a grant and returns NotProcessedYet |
 | Receipt identity conflict | Preload a PurchaseId key with a different ProductId or PlayerId | GetStatus returns Conflict; no grant is attempted and no stored record is overwritten |
+
+
+### Consumable inventory atomic grant tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| First revive grant | Grant one valid receipt for `revive` | Balance increases by exactly one and receipt identity is stored |
+| Duplicate revive receipt | Grant the same PurchaseId/ProductId/item again | Grant succeeds idempotently; balance does not increase |
+| Cross-server duplicate | Process same receipt simultaneously on two servers | UpdateAsync serializes the same key; only one increment occurs |
+| Product identity conflict | Reuse PurchaseId with another ProductId or item mapping | Grant fails closed; existing receipt and balance remain unchanged |
+| Session lost during grant | Replace/expire the session while UpdateAsync yields | Callback rejects stale generation; no stale Player attribute is published |
+| Inventory read outage | Inject GetAsync failure | GetBalance returns nil; do not display a false zero balance |
+| Inventory write outage | Inject UpdateAsync failure | Grant returns false; handler returns NotProcessedYet |
+| Capacity limit | Simulate serialized inventory beyond 3.5 MB | Grant is rejected before write; no receipt is acknowledged |
+| Join fencing | Join a player with existing inventory | Coordinator fences the inventory key to current generation before services publish balance |
+| Donation isolation | Complete a consumable receipt | Lifetime donor total and donor ranking remain unchanged |
