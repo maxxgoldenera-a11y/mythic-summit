@@ -355,7 +355,7 @@ Do not mark these tests passed until run in a separate Roblox staging experience
 
 ### Consumable ledger retention note
 
-Successful purchase IDs are now compacted from the per-player inventory after the global receipt ledger has durably marked them completed. The global ledger remains the authoritative purchase dedupe record. UseReceipts are intentionally retained because deleting spend IDs would allow an old retried use request to decrement inventory a second time. The existing serialized-size guard remains fail-closed; a future high-volume design should shard the spend journal without weakening atomic decrement semantics.
+Successful purchase IDs are now compacted from the per-player inventory after the global receipt ledger has durably marked them completed. The global ledger remains the authoritative purchase dedupe record. UseReceipts now carry completion timestamps. Completed spend IDs are retained for 30 days, then pruned during a later spend; pending effects are never pruned. Legacy spend IDs without timestamps remain retained. This gives server-generated use IDs a 30-day idempotency window; do not reuse use IDs, and ensure the server never retries an old use after that window. The existing serialized-size guard remains fail-closed; a future high-volume design should shard the spend journal without weakening atomic decrement semantics.
 
 ### Checkpoint integrity limitation
 
