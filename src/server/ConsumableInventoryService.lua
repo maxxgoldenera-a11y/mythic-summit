@@ -137,16 +137,19 @@ end
 
 -- Consume one item atomically. Concurrent requests cannot drive a balance below zero.
 -- A failed/ambiguous DataStore operation returns false; callers must not grant the effect.
-function Inventory.Consume(player: Player, itemId: string, useId: string): boolean
+function Inventory.Consume(player: Player, itemId: string, useId: string): (boolean, boolean)
+	-- Returns (success, newlyConsumed). A replay is successful but must not reapply its effect.
 	if not ALLOWED_ITEMS[itemId] or typeof(useId) ~= "string" or #useId < 1 or #useId > 64
-		or not Session.IsReady(player) then return false end
+		or not Session.IsReady(player) then return false, false end
 	local generation = Session.GetGeneration(player)
-	if not generation then return false end
+	if not generation then return false, false end
 	local didConsumeOrAlreadyConsume = false
+	local didConsumeNew = false
 	local rejection: string? = nil
 	local ok, result = pcall(function()
 		return store:UpdateAsync(tostring(player.UserId), function(raw)
 			didConsumeOrAlreadyConsume = false
+			didConsumeNew = false
 			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 				rejection = "session generation changed"
 				return nil
@@ -163,6 +166,7 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): boole
 					return nil
 				end
 				didConsumeOrAlreadyConsume = true
+				didConsumeNew = false
 				return record
 			end
 			local balance = record.Balances[itemId] or 0
@@ -178,20 +182,21 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): boole
 				return nil
 			end
 			didConsumeOrAlreadyConsume = true
+			didConsumeNew = true
 			return record
 		end)
 	end)
 	if not ok or typeof(result) ~= "table" then
 		warn("MYTHIC SUMMIT: consumable use failed", player.UserId, itemId, rejection or result)
-		return false
+		return false, false
 	end
 	local saved = sanitize(result, generation)
 	if not saved or not didConsumeOrAlreadyConsume or saved.UseReceipts[useId] ~= itemId
 		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
-		return false
+		return false, false
 	end
 	player:SetAttribute("Consumable_" .. itemId, saved.Balances[itemId] or 0)
-	return true
+	return true, didConsumeNew
 end
 
 function Inventory.GetBalance(player: Player, itemId: string): number?
