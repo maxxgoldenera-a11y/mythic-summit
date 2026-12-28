@@ -17,14 +17,14 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - Donation receipt ledger with deterministic 16-shard storage, fixed aggregate index, and monotonic donor ranking projection.
 - Global Top 100 donor board and Top 3 animated avatar podiums.
 - One centralized Developer Product receipt router; donation, consumable, and Rewarded Ad Aura families register through it.
-- Separate consumable inventory ledger with atomic PurchaseId grants and atomic spend deduplication.
+- Separate consumable inventory ledger with atomic PurchaseId grants, atomic spend deduplication, and a durable pending-effect recovery journal.
 - Permanent Rewarded Ad Aura receipt handler; deliberately dormant until its identity and product ID are configured.
 - Server-authoritative moving, rotating, and collapsing obstacle controller.
 
 ## Corrections made during the current off-Studio audit
 
 - Consumable spending now distinguishes a first spend from an idempotent replay. A replay returns success without indicating a new spend, so callers must not apply the effect again.
-- The documentation explicitly states that inventory-spend idempotency is not enough: Revive and Trail Hint still need durable effect recovery so a server interruption cannot lose or duplicate the effect.
+- Consumable spends now atomically create durable pending-effect intents; servers can recover them after rejoin and acknowledge completion only after applying the effect. Revive and Trail Hint still need idempotent gameplay action handlers before products can be enabled.
 - Global Summit leaderboard queued values now use a monotonic maximum, preventing delayed stale lower totals from replacing higher queued totals.
 - Donor podium state is cleared before avatar recreation; the recovery branch now preserves the full Top 100 board and Top 3 podium implementation.
 - Roadmap and game-design documents were synchronized with the canonical 18 checkpoint names, six AuraZone volumes, story reward flow, and monetization boundaries.
