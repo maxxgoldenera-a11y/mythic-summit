@@ -40,6 +40,8 @@ price, product name, or client input; route by configured product ID.
 of the per-player session-fencing set: records are keyed by Roblox PurchaseId and
 are globally idempotent, rather than mutable player profile snapshots.
 
+`GetStatus()` returns four explicit states: `Completed`, `Pending`, `Unavailable`, or `Conflict`. A storage read failure is never treated as a fresh receipt; handlers must return `NotProcessedYet` on `Unavailable` or `Conflict`.
+
 The supported two-phase pattern is:
 
 1. Validate the exact product ID and current player session.
