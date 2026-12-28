@@ -31,7 +31,7 @@ The deterministic 16-shard v2 design is implemented in `DonationReceiptService.l
 - Fill one disposable shard to its safety ceiling; that receipt must fail closed without affecting other shards.
 - Verify the aggregate index contains only fixed shard subtotals and remains well below the per-key ceiling.
 - Verify the schema version and hash/shard count are stable and cannot silently change.
-- Verify ProfileSessionCoordinator fences all 16 shard keys and the aggregate-index key to the active generation before ProcessReceipt can run.
+- Verify PR #16 ProfileSessionCoordinator fences all 16 shard keys and the aggregate-index key to the active generation before ProcessReceipt can run. PR #15 must not be treated as launch-ready without this dependency.
 - Simulate a stale old-generation callback after a new server advances the shard/index fences; the old callback must be rejected.
 
 ## Test matrix
