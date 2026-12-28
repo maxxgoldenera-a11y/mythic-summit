@@ -154,3 +154,15 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Capacity limit | Simulate serialized inventory beyond 3.5 MB | Grant is rejected before write; no receipt is acknowledged |
 | Join fencing | Join a player with existing inventory | Coordinator fences the inventory key to current generation before services publish balance |
 | Donation isolation | Complete a consumable receipt | Lifetime donor total and donor ranking remain unchanged |
+
+
+### Consumable receipt handler integration
+
+| Case | Action | Expected result |
+|---|---|---|
+| Product map empty | Start server with no configured consumable IDs | Handler registers no IDs; router acknowledges no unknown product |
+| First configured purchase | In staging only, map one test product to `revive` | One inventory unit and one completed global receipt |
+| Global completion write fails | Allow inventory grant, inject failure in MarkCompleted | Handler returns NotProcessedYet; retry grants no additional unit and completes receipt |
+| Global ledger read unavailable | Inject GetAsync failure | Handler returns NotProcessedYet without granting inventory |
+| Completed receipt retry | Deliver a matching completed receipt | Handler returns PurchaseGranted without inventory mutation |
+| Product mapping conflict | Deliver receipt whose PurchaseId exists with a different ProductId | Inventory grant rejects conflict; no extra unit |
