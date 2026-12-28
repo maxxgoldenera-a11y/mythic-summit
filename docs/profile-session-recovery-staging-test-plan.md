@@ -166,3 +166,25 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Global ledger read unavailable | Inject GetAsync failure | Handler returns NotProcessedYet without granting inventory |
 | Completed receipt retry | Deliver a matching completed receipt | Handler returns PurchaseGranted without inventory mutation |
 | Product mapping conflict | Deliver receipt whose PurchaseId exists with a different ProductId | Inventory grant rejects conflict; no extra unit |
+
+
+### Rewarded Ad Aura receipt integration
+
+| Case | Action | Expected result |
+|---|---|---|
+| Unconfigured product | Start with product ID 0 and empty Aura ID | Handler stays dormant; no product ID is registered |
+| First configured receipt | In staging, configure a test product and an existing approved Aura ID | Aura ownership is saved, then receipt is completed |
+| Completion write failure | Allow Aura ownership save, fail global MarkCompleted | Handler returns NotProcessedYet; retry does not duplicate ownership and completes receipt |
+| Duplicate completed receipt | Deliver the same completed receipt again | PurchaseGranted; ownership remains true |
+| Aura profile unavailable | Deliver receipt before Aura profile load or after load failure | NotProcessedYet; no false ownership acknowledgment |
+| Session generation changes | Expire/replace session during Aura save | AuraService rejects stale session publication; handler does not complete receipt |
+| Wrong product identity | Reuse PurchaseId with another ProductId/PlayerId | Global ledger conflict; handler fails closed |
+| Cosmetic-only invariant | Equip/claim Rewarded Ad Aura | No movement, checkpoint, revive, hint, or summit advantage is granted |
+
+### Consumable inventory first-session schema migration
+
+| Case | Action | Expected result |
+|---|---|---|
+| First join with no inventory record | Coordinator fences a nil inventory key | Fenced record includes SchemaVersion 1, empty Balances and Receipts, and current generation |
+| First consumable grant after fresh join | Grant a valid receipt | Initial grant succeeds instead of rejecting the generation-only fence record |
+| Existing inventory migration | Fence a pre-existing record with valid inventory fields | Balances and receipt identities are preserved while generation is advanced |
