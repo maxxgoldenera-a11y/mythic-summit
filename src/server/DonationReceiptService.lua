@@ -3,7 +3,6 @@
 -- A deterministic sharded ledger stores PurchaseIds; a small index aggregates
 -- shard subtotals. Every receipt shard fails closed below Roblox's per-key limit.
 local Players = game:GetService("Players")
-local MarketplaceService = game:GetService("MarketplaceService")
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 
