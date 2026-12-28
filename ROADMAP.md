@@ -66,7 +66,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 ## Phase 6 — Donations and community
 - [x] Centralized Developer Product receipt router.
 - [x] Donation receipt ledger with deterministic 16-shard storage and a fixed aggregate index.
-- [x] Monotonic lifetime donor total projection and global Top 3 avatar Hall of Fame service prepared.
+- [x] Monotonic lifetime donor total projection and global Top 100 donor board with Top 3 avatar podiums prepared.
 - [ ] Configure real donation Developer Product IDs and verify exact Robux values in Creator Dashboard.
 - [ ] Run duplicate/concurrent receipt, retry, capacity, and DataStore fault-injection tests in staging.
 - [ ] Add anonymous display choice and privacy UX.
