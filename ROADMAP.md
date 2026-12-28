@@ -86,6 +86,19 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Test video completion, cancellation, receipt retry, permanent ownership, and cross-server delivery in a qualifying staging experience.
 - [ ] Keep every product map empty until its complete flow passes staging tests.
 
+
+## Pull request dependency and merge order
+The current work is split across stacked draft PRs. Keep them unmerged until the Studio/staging release gates pass.
+1. PR #9 — shared profile-session lease foundation.
+2. PR #11 — session fencing and summit recovery, based on PR #9.
+3. PR #12 — donor Hall of Fame, based on PR #11.
+4. PR #14 — interactive obstacles and full donor board, based on PR #12.
+5. PR #15 — donation receipt hardening, based on PR #14.
+6. PR #16 — shutdown/recovery, unified receipt router, consumable inventory, and Rewarded Ad Aura receipt handler, based on PR #15.
+7. PR #10 — Studio greybox generator; independent of the server-service stack.
+
+Some child branches were created before their parent branches received later commits. GitHub currently reports the reviewed PRs as mergeable, but merge order still matters: after each parent PR is merged, refresh/retarget the next child PR against the integrated parent branch and inspect its changed-file diff before merging. Never assume a green/mergeable status proves that every parent feature is already present in the child branch.
+
 ## Offline engineering status
 - [x] Static source review of session, checkpoint, receipt, leaderboard, Aura, story, and obstacle services has begun.
 - [x] Staging test plans and server installation notes updated.
