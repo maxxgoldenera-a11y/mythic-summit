@@ -253,8 +253,16 @@ local function processReceipt(receiptInfo)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
-function ReceiptService.Init()
-	MarketplaceService.ProcessReceipt = processReceipt
+function ReceiptService.RegisterWithRouter(router: any)
+	-- Donation products use the same global receipt entry point as every other
+	-- Developer Product, while retaining this service's isolated donor ledger.
+	for productId, enabled in Config.DonationProducts do
+		if enabled == true then
+			if not router.RegisterProduct(productId, processReceipt) then
+				warn("MYTHIC SUMMIT: failed to register donation receipt product", productId)
+			end
+		end
+	end
 end
 
 return ReceiptService
