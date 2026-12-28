@@ -124,6 +124,49 @@ function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
 	return true
 end
 
+-- Consume one item atomically. Concurrent requests cannot drive a balance below zero.
+-- A failed/ambiguous DataStore operation returns false; callers must not grant the effect.
+function Inventory.Consume(player: Player, itemId: string): boolean
+	if not ALLOWED_ITEMS[itemId] or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local didConsume = false
+	local rejection: string? = nil
+	local ok, result = pcall(function()
+		return store:UpdateAsync(tostring(player.UserId), function(raw)
+			didConsume = false
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				rejection = "session generation changed"
+				return nil
+			end
+			local record = sanitize(raw, generation)
+			if not record then
+				rejection = "inventory unavailable or schema mismatch"
+				return nil
+			end
+			local balance = record.Balances[itemId] or 0
+			if balance < 1 then
+				rejection = "insufficient inventory"
+				return record
+			end
+			record.Balances[itemId] = balance - 1
+			didConsume = true
+			return record
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" then
+		warn("MYTHIC SUMMIT: consumable use failed", player.UserId, itemId, rejection or result)
+		return false
+	end
+	local saved = sanitize(result, generation)
+	if not saved or not didConsume or not Session.IsReady(player)
+		or Session.GetGeneration(player) ~= generation then
+		return false
+	end
+	player:SetAttribute("Consumable_" .. itemId, saved.Balances[itemId] or 0)
+	return true
+end
+
 function Inventory.GetBalance(player: Player, itemId: string): number?
 	if not ALLOWED_ITEMS[itemId] or not Session.IsReady(player) then return nil end
 	local generation = Session.GetGeneration(player)
