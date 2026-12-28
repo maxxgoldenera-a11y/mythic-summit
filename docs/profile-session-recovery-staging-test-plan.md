@@ -134,3 +134,7 @@ any product.
 | Cross-server duplicate | Deliver same PurchaseId concurrently to two servers | Durable grant remains idempotent and the completion record converges to one matching record |
 
 Do not mark these cases passed until executed in a separate staging universe.
+
+
+| Ledger read failure distinction | Inject GetAsync failure for a receipt lookup | GetStatus returns Unavailable (not Pending); handler does not begin a grant and returns NotProcessedYet |
+| Receipt identity conflict | Preload a PurchaseId key with a different ProductId or PlayerId | GetStatus returns Conflict; no grant is attempted and no stored record is overwritten |
