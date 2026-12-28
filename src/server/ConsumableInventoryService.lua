@@ -93,7 +93,7 @@ function Inventory.Grant(player: Player, receipt: any, itemId: string): boolean
 			end
 			local record: InventoryRecord
 			if raw == nil then
-				record = {SchemaVersion = 1, SessionGeneration = generation, Balances = {}, Receipts = {}}
+				record = {SchemaVersion = 1, SessionGeneration = generation, Balances = {}, Receipts = {}, UseReceipts = {}}
 			else
 				local clean = sanitize(raw, generation)
 				if not clean then
