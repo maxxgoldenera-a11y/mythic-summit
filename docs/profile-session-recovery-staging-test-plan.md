@@ -16,18 +16,19 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - `Bootstrap.server.lua` initializes the session coordinator before player data services.
 - DataStore API access is enabled only for the staging universe.
 - Test account starts with known profile, checkpoint, aura, memory-fragment, region, and donation-ledger records.
+- The v2 donation ledger uses 16 receipt shard keys plus one aggregate-index key per player; all 17 keys must be fenced before the session becomes ready.
 - Server logs capture UserId, JobId, lease generation, and each store-fencing result.
 
 ## Test matrix
 
 | Case | Action | Expected result |
 |---|---|---|
-| Fresh join | Join with no existing profile records | Lease acquired; all six stores fenced to the same generation; services become ready only afterward |
+| Fresh join | Join with no existing profile records | Lease acquired; all six stores are fenced to the same generation, including all 16 donation shards and the aggregate index; services become ready only afterward |
 | Existing profile | Join with populated legacy/current records | Existing data is preserved while generation is advanced |
 | Legacy checkpoint | Join with numeric checkpoint record | Checkpoint value is migrated and preserved in the fenced record |
 | Concurrent join | Join the same account on a second server while first lease is active | Second server fails closed; no profile services load there |
 | Expired lease takeover | In isolated staging, stop first server renewal and wait for expiry | Second server acquires a higher generation and fences all player-scoped stores |
-| Stale write | After takeover, allow a delayed old-generation mutation to resume | Old-generation mutation is rejected; new-generation data remains intact |
+| Stale write | After takeover, allow a delayed old-generation mutation to resume against profile, checkpoint, and donation receipt shard/index keys | Old-generation mutation is rejected; new-generation data remains intact |
 | Lease loss during load | Expire or replace the lease while profile/checkpoint/Aura/Memory Fragment GetAsync is yielding | Load completion rechecks the active generation and does not publish stale loaded state |
 | Renewal transient failure | Inject transient staging-only renewal errors below the retry limit | Lease remains active if a later retry succeeds |
 | Renewal ownership mismatch | Replace/expire the lease in a controlled staging test | Old session becomes unavailable and stops accepting profile mutations |
@@ -40,7 +41,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Regional leaderboard recovery | Complete a summit before region data finishes loading, then allow region load to finish | Current region ranking is reconciled from the durable summit total |
 | Region transition | Change from one region to another | Previous regional entry is removed, new region receives current total, and transition marker is cleared only after both writes succeed |
 | Interrupted region transition | Fail old-region removal or new-region projection, then rejoin | Transition marker remains durable and the next join retries the unfinished projection |
-| DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
+| Donation shard fencing | Join after a prior generation has receipt and index data | All 16 shard keys and the index advance to the new generation while preserving receipt IDs and subtotals |\n| Donation stale callback | Pause an old-generation receipt callback, complete a newer generation's fencing, then resume the old callback | The old callback cannot mutate either a receipt shard or aggregate index; Roblox can retry it in the current session |\n| DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
 | Flush success | Leave normally | Registered flushers complete before lease release |
 | Flush failure | Cause one flusher to fail | Lease is abandoned and expires naturally; it is not released as if data were saved |
 | Leave-flush cleanup race | Force PlayerData/Aura persistence to fail while PlayerRemoving handlers execute | Cached profiles remain available until the coordinator finishes or abandons the flush; a missing cache cannot make a failed save look successful |
@@ -50,7 +51,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 
 ## Evidence to collect
 
-- Before/after values for each of the six fenced DataStores.
+- Before/after values for each player-scoped DataStore, including all 16 receipt shard keys and the aggregate index.
 - Lease token (redacted in shared evidence), JobId, expiry, and generation.
 - Logs showing which server was allowed to mutate each profile generation.
 - Checkpoint, summit, aura, memory fragment, and region values before and after rejoin.
@@ -62,8 +63,12 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - Every player-scoped mutation is rejected after lease loss or generation change.
 - A failed/unfinished flush never releases the durable lease early.
 - A new server can recover after lease expiry without losing already committed data.
-- All six stores are fenced before any player-facing service reports ready.
+- All six player-scoped stores are fenced before any player-facing service reports ready, including all 17 v2 donation ledger keys.
 - No data is silently replaced with defaults after a load failure.
+
+## Request-budget consideration
+
+Fencing the donation ledger adds 17 standard DataStore UpdateAsync operations per successful player session acquisition. Validate join bursts and DataStore throttling in staging; a partial fencing failure must keep the profile unavailable and must never allow receipt processing.
 
 ## Static-review caveat
 
