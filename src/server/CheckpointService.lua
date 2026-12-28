@@ -60,7 +60,12 @@ local function loadPlayer(player: Player)
 		return
 	end
 	local generation = Session.GetGeneration(player)
-	if not generation then return end
+	if not generation then
+		playerLoadFailed[player.UserId] = true
+		player:SetAttribute("CheckpointDataReady", false)
+		player:SetAttribute("CheckpointStatus", "Profile session unavailable. Please rejoin and try again.")
+		return
+	end
 	local userId = player.UserId
 	local success = false
 	local loadedId = 0
@@ -116,6 +121,14 @@ local function loadPlayer(player: Player)
 			return
 		end
 		expeditionId = saved.ExpeditionId
+		-- The migration may yield long enough for this lease to be replaced.
+		-- Never publish its result into a stale Player session.
+		if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+			playerLoadFailed[userId] = true
+			player:SetAttribute("CheckpointDataReady", false)
+			player:SetAttribute("CheckpointStatus", "Profile session lost. Please rejoin and try again.")
+			return
+		end
 	end
 	playerCheckpoint[userId] = loadedId
 	playerExpeditionId[userId] = expeditionId
@@ -156,6 +169,9 @@ local function persistCheckpoint(player: Player, targetId: number): (boolean, nu
 	end
 
 	saving[userId] = nil
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		return false, nil
+	end
 	return success and savedId ~= nil, savedId
 end
 
