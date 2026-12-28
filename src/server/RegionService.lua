@@ -34,24 +34,23 @@ local function syncRegionalRanking(player: Player, data: any, generation: number
 	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) then return false end
 	if Session.GetGeneration(player) ~= generation then return false end
 
-	local previousRegionId = data.PreviousRegionId
 	local currentRegionId = data.RegionId
-	if typeof(previousRegionId) == "string" and previousRegionId ~= currentRegionId then
-		if not RegionLeaderboardService.RemoveSummits(player.UserId, previousRegionId) then
-			return false
-		end
-	end
-
 	local profile = PlayerDataService.GetProfile(player)
 	if not profile then return false end
+
+	-- OrderedDataStore is a monotonic projection, not the source of truth.
+	-- Old-region entries are intentionally retained and filtered by GetTop()
+	-- against the authoritative Regions record. This avoids unsafe RemoveAsync
+	-- races with delayed callbacks from previous servers.
 	if currentRegionId ~= "GLOBAL" then
 		if not RegionLeaderboardService.SetSummits(player.UserId, currentRegionId, profile.Summits) then
 			return false
 		end
 	end
 
-	-- Keep the transition marker until both old-index cleanup and new-index
-	-- projection have succeeded. A later join retries an interrupted transition.
+	-- The transition marker remains until the new projection is durable.
+	-- For GLOBAL, no regional projection is required.
+	local previousRegionId = data.PreviousRegionId
 	if typeof(previousRegionId) == "string" then
 		local ok, result = pcall(function()
 			return store:UpdateAsync(tostring(player.UserId), function(old)
@@ -93,7 +92,6 @@ function RegionService.SetRegion(player: Player, regionId: string): (boolean, st
 			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 			if typeof(old) ~= "table" or old.SessionGeneration ~= generation then return nil end
 			if old.RegionId == regionId then return old end
-			-- Do not begin another move until an interrupted prior move is reconciled.
 			if typeof(old.PreviousRegionId) == "string" then return old end
 			local changedAt = tonumber(old.ChangedAt) or 0
 			if old.RegionId and now - changedAt < Config.RegionChangeCooldownSeconds then
@@ -160,14 +158,13 @@ function RegionService.Init()
 			if attempt < 3 then task.wait(2 ^ attempt) end
 		end
 
-		if player.Parent ~= Players or not Session.IsReady(player) then return end
+		if player.Parent ~= Players or not Session.IsReady(player)
+			or Session.GetGeneration(player) ~= generation then return end
 		if not loadedSuccessfully or typeof(data) ~= "table" or data.SessionGeneration ~= generation then
 			player:SetAttribute("RegionDataUnavailable", true)
 			if lastError then warn("MYTHIC SUMMIT: region preference unavailable after retries", player.UserId, lastError) end
 			return
 		end
-		-- A newly fenced record contains only SessionGeneration. Treat a player
-		-- with no saved preference as Global instead of marking region data broken.
 		if data.RegionId == nil and data.PreviousRegionId == nil then
 			data = {RegionId = "GLOBAL", SessionGeneration = generation}
 		end
@@ -181,14 +178,14 @@ function RegionService.Init()
 		player:SetAttribute("RegionId", data.RegionId)
 		player:SetAttribute("RegionLabel", region.Label)
 
-		-- Player data loads independently. Wait briefly so the regional index can
-		-- be rebuilt from the authoritative summit total after a missed old-server write.
 		local profileDeadline = os.clock() + 30
 		while player.Parent == Players and Session.IsReady(player)
+			and Session.GetGeneration(player) == generation
 			and not PlayerDataService.IsLoaded(player) and os.clock() < profileDeadline do
 			task.wait(0.1)
 		end
-		if player.Parent ~= Players or not Session.IsReady(player) then return end
+		if player.Parent ~= Players or not Session.IsReady(player)
+			or Session.GetGeneration(player) ~= generation then return end
 		if not PlayerDataService.IsLoaded(player) then
 			warn("MYTHIC SUMMIT: regional ranking reconciliation deferred; profile is not loaded", player.UserId)
 			return
