@@ -253,6 +253,26 @@ local function flushAndRelease(player: Player)
 	generations[userId] = nil
 	finishFlush()
 end
+local function schedulePlayerCleanup(player: Player)
+	local userId = player.UserId
+	-- Set synchronously so a same-server rejoin and BindToClose both observe
+	-- cleanup even before the asynchronous flush/preparation barrier starts.
+	departing[userId] = true
+	if preparingPlayers[player] then
+		task.spawn(function()
+			while preparingPlayers[player] do task.wait(0.05) end
+			if ready[userId] then
+				flushAndRelease(player)
+			else
+				if Lease.IsActive(player) then Lease.Release(player) end
+				departing[userId] = nil
+			end
+		end)
+	else
+		task.spawn(flushAndRelease, player)
+	end
+end
+
 function Coordinator.Init()
 	local function setup(player: Player)
 		if preparingPlayers[player] then return end
@@ -286,40 +306,24 @@ function Coordinator.Init()
 	end
 	Players.PlayerAdded:Connect(setup)
 	for _, player in Players:GetPlayers() do setup(player) end
-	Players.PlayerRemoving:Connect(function(player)
-		local userId = player.UserId
-		-- Set synchronously before scheduling so PlayerAdded cannot overtake cleanup.
-		departing[userId] = true
-		if preparingPlayers[player] then
-			-- Preparation owns a partially acquired lease until it either publishes
-			-- readiness or releases the lease itself. Never abandon it mid-load.
-			task.spawn(function()
-				while preparingPlayers[player] do task.wait(0.05) end
-				if ready[userId] then
-					flushAndRelease(player)
-				else
-					if Lease.IsActive(player) then Lease.Release(player) end
-					departing[userId] = nil
-				end
-			end)
-		else
-			task.spawn(flushAndRelease, player)
-		end
-	end)
+	Players.PlayerRemoving:Connect(schedulePlayerCleanup)
 	game:BindToClose(function()
 		local players = Players:GetPlayers()
 		for _, player in players do
-			task.spawn(flushAndRelease, player)
+			schedulePlayerCleanup(player)
 		end
 		local deadline = os.clock() + SHUTDOWN_DEADLINE_SECONDS
 		while os.clock() < deadline do
-			-- Include flushes started by PlayerRemoving for users no longer present
-			-- in Players:GetPlayers(); those tasks still own profile leases.
-			if next(flushing) == nil then return end
+			-- Track both active flushes and departed players whose preparation
+			-- cleanup has not yet reached the flush stage.
+			if next(flushing) == nil and next(departing) == nil then return end
 			task.wait(0.05)
 		end
 		for userId in flushing do
 			warn("MYTHIC SUMMIT: shutdown deadline reached; active lease will expire safely", userId)
+		end
+		for userId in departing do
+			warn("MYTHIC SUMMIT: shutdown deadline reached while departure cleanup was pending", userId)
 		end
 	end)
 	task.spawn(function()
