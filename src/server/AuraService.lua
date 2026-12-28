@@ -18,10 +18,12 @@ local profiles: {[number]: AuraProfile} = {}
 local loaded: {[number]: boolean} = {}
 local saveLocks: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
+local lastEntitlementRefresh: {[number]: number} = {}
 local zoneConnections: {[number]: RBXScriptConnection} = {}
 local remote: RemoteFunction
 local changed: RemoteEvent
 local REQUEST_COOLDOWN = 0.35
+local ENTITLEMENT_REFRESH_COOLDOWN = 15
 
 local function newProfile(): AuraProfile
 	return {Owned = {}, Equipped = nil}
@@ -224,7 +226,13 @@ local function invoke(player: Player, action: string, value: any?)
 		changed:FireClient(player, "Updated")
 		return {ok = true, equipped = nil}
 	elseif action == "RefreshEntitlements" then
+		local refreshNow = os.clock()
+		if refreshNow - (lastEntitlementRefresh[player.UserId] or 0) < ENTITLEMENT_REFRESH_COOLDOWN then
+			return {ok = true, catalog = catalogFor(player), equipped = profile.Equipped, refreshThrottled = true}
+		end
+		lastEntitlementRefresh[player.UserId] = refreshNow
 		AuraPurchaseService.Refresh(player)
+		if not Session.IsReady(player) then return {ok = false, message = "Sesi profil berubah. Coba lagi."} end
 		return {ok = true, catalog = catalogFor(player), equipped = profile.Equipped}
 	end
 	return {ok = false, message = "Permintaan tidak dikenal."}
@@ -284,6 +292,7 @@ function AuraService.Init()
 			profiles[player.UserId] = nil
 			loaded[player.UserId] = nil
 			lastRequest[player.UserId] = nil
+			lastEntitlementRefresh[player.UserId] = nil
 			local zoneConnection = zoneConnections[player.UserId]
 			if zoneConnection then zoneConnection:Disconnect() end
 			zoneConnections[player.UserId] = nil
