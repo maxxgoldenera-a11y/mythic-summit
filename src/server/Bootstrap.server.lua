@@ -16,6 +16,11 @@ local AuraService = require(script.Parent.AuraService)
 local AuraZoneService = require(script.Parent.AuraZoneService)
 local MemoryFragmentService = require(script.Parent.MemoryFragmentService)
 
+-- Install the sole receipt callback before player/service initialization.
+-- Receipts arriving before a profile is ready safely return NotProcessedYet.
+DonationReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
+DeveloperProductReceiptRouter.Init()
+
 ProfileSessionCoordinator.RegisterFlush(PlayerDataService.Flush)
 ProfileSessionCoordinator.RegisterFlush(CheckpointService.Flush)
 ProfileSessionCoordinator.RegisterFlush(AuraService.Flush)
@@ -33,7 +38,3 @@ MonetizationService.Init()
 AuraZoneService.Init()
 AuraService.Init()
 MemoryFragmentService.Init()
-
--- Register every product family before enabling the one global receipt callback.
-DonationReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
-DeveloperProductReceiptRouter.Init()
