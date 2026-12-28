@@ -52,7 +52,8 @@ end
 
 function LeaderboardService.SetSummits(userId: number, summits: number): boolean
 	if summits < 0 or summits % 1 ~= 0 then return false end
-	pending[userId] = summits
+	-- Never let a delayed stale caller replace a higher value already queued.
+	pending[userId] = math.max(pending[userId] or 0, summits)
 
 	if not scheduled[userId] then
 		scheduled[userId] = true
