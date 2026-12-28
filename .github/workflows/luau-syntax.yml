@@ -39,13 +39,19 @@ jobs:
           echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  $archive" | sha256sum --check
           mkdir -p "$install_dir"
           unzip -q "$archive" -d "$install_dir"
-          test -x "$install_dir/luau-compile"
+          compiler="$(find "$install_dir" -type f -name luau-compile -print -quit)"
+          if [ -z "$compiler" ]; then
+            echo "luau-compile was not found in the pinned release archive."
+            exit 1
+          fi
+          chmod +x "$compiler"
+          echo "LUAU_COMPILER=$compiler" >> "$GITHUB_ENV"
 
       - name: Compile all repository Luau files
         shell: bash
         run: |
           set -euo pipefail
-          compiler="$RUNNER_TEMP/luau/luau-compile"
+          compiler="$LUAU_COMPILER"
           mapfile -d '' files < <(find src studio -type f -name '*.lua' -print0)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No Luau files found."
