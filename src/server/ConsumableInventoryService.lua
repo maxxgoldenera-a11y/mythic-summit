@@ -20,6 +20,7 @@ type InventoryRecord = {
 	Balances: {[string]: number},
 	Receipts: {[string]: {ProductId: number, ItemId: string}},
 	UseReceipts: {[string]: string},
+	UseReceiptTimes: {[string]: number},
 	PendingEffects: {[string]: {ItemId: string, CreatedAt: number}},
 }
 
@@ -49,6 +50,7 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 		Balances = {},
 		Receipts = {},
 		UseReceipts = {},
+		UseReceiptTimes = {},
 		PendingEffects = {},
 	}
 	for itemId, count in raw.Balances do
@@ -73,6 +75,17 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 			if typeof(useId) ~= "string" or #useId < 1 or #useId > 64
 				or typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId] then return nil end
 			result.UseReceipts[useId] = itemId
+		end
+	end
+	-- Optional compatible timestamp index lets completed server-side spend IDs
+	-- expire after a bounded retry window. Zero means the effect is still pending.
+	if raw.UseReceiptTimes ~= nil then
+		if typeof(raw.UseReceiptTimes) ~= "table" then return nil end
+		for useId, completedAt in raw.UseReceiptTimes do
+			if typeof(useId) ~= "string" or result.UseReceipts[useId] == nil
+				or typeof(completedAt) ~= "number" or completedAt < 0
+				or completedAt ~= math.floor(completedAt) then return nil end
+			result.UseReceiptTimes[useId] = completedAt
 		end
 	end
 	-- Pending effects are durable recovery intents. Existing schema-v1 records
@@ -208,6 +221,17 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): (bool
 				rejection = "inventory unavailable or schema mismatch"
 				return nil
 			end
+			-- Retain completed spend IDs for 30 days, which covers the retry/recovery
+			-- window while preventing an ever-growing per-player use journal. Pending
+			-- effects (timestamp zero) are never pruned.
+			local now = os.time()
+			for oldUseId, completedAt in record.UseReceiptTimes do
+				if completedAt > 0 and now - completedAt > 30 * 24 * 60 * 60
+					and record.PendingEffects[oldUseId] == nil then
+					record.UseReceiptTimes[oldUseId] = nil
+					record.UseReceipts[oldUseId] = nil
+				end
+			end
 			local previousUse = record.UseReceipts[useId]
 			if previousUse ~= nil then
 				if previousUse ~= itemId then
@@ -225,7 +249,8 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): (bool
 			end
 			record.Balances[itemId] = balance - 1
 			record.UseReceipts[useId] = itemId
-			record.PendingEffects[useId] = {ItemId = itemId, CreatedAt = os.time()}
+			record.UseReceiptTimes[useId] = 0
+			record.PendingEffects[useId] = {ItemId = itemId, CreatedAt = now}
 			local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(record) end)
 			if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
 				rejection = "inventory safety size limit reached"
@@ -291,7 +316,10 @@ function Inventory.CompleteEffect(player: Player, itemId: string, useId: string)
 				rejection = "pending effect item mismatch"
 				return nil
 			end
-			record.PendingEffects[useId] = nil
+			if pending then
+				record.PendingEffects[useId] = nil
+				record.UseReceiptTimes[useId] = os.time()
+			end
 			return record
 		end)
 	end)
