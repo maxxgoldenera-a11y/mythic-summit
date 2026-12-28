@@ -229,7 +229,7 @@ local function registerCheckpoint(instance: Instance)
 		touchDebounce[userId] = now
 		task.spawn(function()
 			local saved, persistedId = persistCheckpoint(player, id)
-			if not saved or not persistedId or player.Parent ~= Players or player.Character ~= character or not Session.IsReady(player) then
+			if not saved or not persistedId or player.Parent ~= Players or not Session.IsReady(player) then
 				player:SetAttribute("CheckpointStatus", "Checkpoint save failed. Please retry this checkpoint.")
 				return
 			end
