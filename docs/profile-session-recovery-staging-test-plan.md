@@ -172,6 +172,17 @@ Do not mark these cases passed until executed in a separate staging universe.
 
 
 
+
+### Summit finish trigger lifecycle tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| Tag removed | Remove `SummitFinish` from a still-existing BasePart | Its Touched connection is disconnected; it cannot award further summits |
+| Tag re-added | Re-add `SummitFinish` to the same valid BasePart | Exactly one active Touched connection is registered |
+| Old character touch | Trigger finish touch from a character model that is no longer `player.Character` | No summit award or DataStore write |
+| Repeated respawns | Complete multiple character respawns in one server | Awarded-character tracking does not retain old character models |
+| Duplicate finish parts | Touch multiple tagged finish parts during the same character life | At most one durable expedition award is committed |
+
 ### Region preference RemoteFunction abuse tests
 
 | Case | Action | Expected result |
