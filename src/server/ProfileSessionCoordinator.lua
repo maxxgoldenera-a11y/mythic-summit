@@ -19,6 +19,7 @@ type FenceTarget = {
 	keyPrefix: string?,
 	keySuffixes: {string}?,
 	isCheckpoint: boolean?,
+	isConsumableInventory: boolean?,
 }
 
 -- Keep each store's real record keys aligned with the services that write them.
@@ -36,7 +37,7 @@ local stores: {FenceTarget} = {
 	{store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
-	{store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory), isConsumableInventory = true},
 	{
 		store = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts),
 		keyPrefix = "user_",
@@ -44,7 +45,7 @@ local stores: {FenceTarget} = {
 	},
 }
 
-local function fenceStore(store: GlobalDataStore, key: string, generation: number, isCheckpoint: boolean): boolean
+local function fenceStore(store: GlobalDataStore, key: string, generation: number, isCheckpoint: boolean, isConsumableInventory: boolean): boolean
 	for attempt = 1, 3 do
 		local ok, result = pcall(function()
 			return store:UpdateAsync(key, function(raw)
@@ -59,6 +60,11 @@ local function fenceStore(store: GlobalDataStore, key: string, generation: numbe
 				end
 				if currentGeneration > generation then return nil end
 				if typeof(payload) ~= "table" then payload = {} else payload = table.clone(payload) end
+				if isConsumableInventory then
+					if payload.SchemaVersion == nil then payload.SchemaVersion = 1 end
+					if payload.Balances == nil then payload.Balances = {} end
+					if payload.Receipts == nil then payload.Receipts = {} end
+				end
 				payload.SessionGeneration = generation
 				return payload
 			end)
@@ -121,7 +127,7 @@ local function preparePlayer(player: Player)
 		local suffixes = target.keySuffixes or {""}
 		for _, suffix in suffixes do
 			local key = (target.keyPrefix or "") .. tostring(userId) .. suffix
-			if not fenceStore(target.store, key, generation, target.isCheckpoint == true) then
+			if not fenceStore(target.store, key, generation, target.isCheckpoint == true, target.isConsumableInventory == true) then
 				failPreparation(player, userId, "store fencing failed for key " .. key)
 				return
 			end
