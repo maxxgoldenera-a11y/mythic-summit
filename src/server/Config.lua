@@ -13,6 +13,7 @@ Config.DataStores = {
 	Checkpoints = "MythicSummit_Checkpoints_v1",
 	ProfileSessions = "MythicSummit_ProfileSessions_v1",
 	DeveloperProductReceipts = "MythicSummit_DeveloperProductReceipts_v1",
+	ConsumableInventory = "MythicSummit_ConsumableInventory_v1",
 }
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30
