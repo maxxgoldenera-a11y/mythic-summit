@@ -81,8 +81,8 @@ Product-family handlers must be registered before router initialization.
 | Session loss during grant | Replace the player's profile generation during a staging grant | Handler does not acknowledge an uncertain or stale-session grant; next valid session safely recovers |
 | No configured products | Start with empty product ID configuration | Router initializes, but all product receipts remain unhandled and are never acknowledged |
 
-Consumable and rewarded-ad handlers are not implemented yet. Do not mark these cases
-passed until product IDs and durable grant semantics are configured and tested.
+Consumable and rewarded-ad receipt handlers are implemented but remain unconfigured. Do not mark these cases
+passed until staging product IDs, the approved Aura identity, and durable grant semantics are configured and tested.
 
 ## Evidence to collect
 
@@ -188,3 +188,20 @@ Do not mark these cases passed until executed in a separate staging universe.
 | First join with no inventory record | Coordinator fences a nil inventory key | Fenced record includes SchemaVersion 1, empty Balances and Receipts, and current generation |
 | First consumable grant after fresh join | Grant a valid receipt | Initial grant succeeds instead of rejecting the generation-only fence record |
 | Existing inventory migration | Fence a pre-existing record with valid inventory fields | Balances and receipt identities are preserved while generation is advanced |
+
+
+### Consumable inventory atomic use tests
+
+The server-only `ConsumableInventoryService.Consume(player, itemId)` method decrements
+one balance through a single session-fenced UpdateAsync. Gameplay must grant its effect
+only when this method returns true; clients must never decrement balances or award effects.
+
+| Case | Action | Expected result |
+|---|---|---|
+| Consume one available item | Seed one `revive` or `trail_hint` unit and call Consume | Exactly one unit is removed and the server attribute is updated |
+| Empty balance | Consume an item with zero balance | Returns false; no effect is granted and balance remains zero |
+| Concurrent final-unit use | Issue two server consume calls against a balance of one | Exactly one call succeeds; balance never becomes negative |
+| Session loss during consume | Replace the session generation while UpdateAsync yields | Consume returns false; stale server does not publish an attribute or grant gameplay effect |
+| DataStore write failure | Inject UpdateAsync failure | Returns false; caller grants no gameplay effect |
+| Invalid item ID | Call Consume with an unrecognized item | Returns false and performs no DataStore write |
+| Inventory schema mismatch | Seed malformed or wrong-generation data | Returns false; record is not overwritten with defaults |
