@@ -7,6 +7,7 @@ local Router = {}
 
 type ReceiptHandler = (receiptInfo: any) -> Enum.ProductPurchaseDecision
 local handlers: {[number]: ReceiptHandler} = {}
+local invalidProducts: {[number]: boolean} = {}
 local initialized = false
 
 local function isPositiveInteger(value: any): boolean
@@ -25,8 +26,13 @@ function Router.RegisterProduct(productId: number, handler: ReceiptHandler): boo
 		warn("MYTHIC SUMMIT: invalid Developer Product handler registration")
 		return false
 	end
+	if invalidProducts[productId] then return false end
 	if handlers[productId] ~= nil then
-		warn("MYTHIC SUMMIT: duplicate Developer Product handler registration", productId)
+		-- A product ID shared by two reward families is ambiguous. Disable that
+		-- ID entirely rather than silently letting the first registered handler win.
+		handlers[productId] = nil
+		invalidProducts[productId] = true
+		warn("MYTHIC SUMMIT: conflicting Developer Product ID disabled", productId)
 		return false
 	end
 	handlers[productId] = handler
@@ -44,6 +50,10 @@ local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 
+	if invalidProducts[receiptInfo.ProductId] then
+		warn("MYTHIC SUMMIT: conflicting Developer Product ID is disabled", receiptInfo.ProductId)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	local handler = handlers[receiptInfo.ProductId]
 	if not handler then
 		-- Fail closed: never acknowledge an unconfigured product.
