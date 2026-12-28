@@ -17,18 +17,30 @@ local SAME_SERVER_REJOIN_WAIT_SECONDS = 25
 type FenceTarget = {
 	store: GlobalDataStore,
 	keyPrefix: string?,
+	keySuffixes: {string}?,
 	isCheckpoint: boolean?,
 }
 
--- Keep each store's real record key aligned with the service that writes it.
--- DonationReceiptService deliberately namespaces ledger keys with "user_".
+-- Keep each store's real record keys aligned with the services that write them.
+-- DonationReceiptService uses 16 deterministic receipt shards plus one aggregate index.
+local donationReceiptSuffixes = {
+	"_r2_s1", "_r2_s2", "_r2_s3", "_r2_s4",
+	"_r2_s5", "_r2_s6", "_r2_s7", "_r2_s8",
+	"_r2_s9", "_r2_s10", "_r2_s11", "_r2_s12",
+	"_r2_s13", "_r2_s14", "_r2_s15", "_r2_s16",
+	"_r2_index",
+}
 local stores: {FenceTarget} = {
 	{store = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Checkpoints), isCheckpoint = true},
 	{store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
-	{store = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts), keyPrefix = "user_"},
+	{
+		store = DataStoreService:GetDataStore(Config.DataStores.DonationReceipts),
+		keyPrefix = "user_",
+		keySuffixes = donationReceiptSuffixes,
+	},
 }
 
 local function fenceStore(store: GlobalDataStore, key: string, generation: number, isCheckpoint: boolean): boolean
@@ -105,10 +117,13 @@ local function preparePlayer(player: Player)
 			failPreparation(player, userId, "player left or lease expired during store fencing")
 			return
 		end
-		local key = (target.keyPrefix or "") .. tostring(userId)
-		if not fenceStore(target.store, key, generation, target.isCheckpoint == true) then
-			failPreparation(player, userId, "store fencing failed for key " .. key)
-			return
+		local suffixes = target.keySuffixes or {""}
+		for _, suffix in suffixes do
+			local key = (target.keyPrefix or "") .. tostring(userId) .. suffix
+			if not fenceStore(target.store, key, generation, target.isCheckpoint == true) then
+				failPreparation(player, userId, "store fencing failed for key " .. key)
+				return
+			end
 		end
 	end
 	if player.Parent ~= Players or not Lease.IsActive(player) then
