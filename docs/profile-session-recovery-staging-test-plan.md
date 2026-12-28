@@ -36,6 +36,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Abandon during in-flight renewal | Hold a renewal UpdateAsync in a controlled staging test, abandon the session due to a failed flush, then allow the callback to resume | The renewal callback rechecks local session identity/activity and does not extend the abandoned durable lease |
 | Checkpoint persistence | Advance through checkpoints, leave, and rejoin | Highest durable checkpoint and expedition ID are restored |
 | Summit completion | Complete a summit and rejoin | Summit award is not duplicated for the same expedition; checkpoint reset is durable |
+| Summit lease loss after durable reset | Allow the summit receipt and checkpoint reset to commit, then lose the lease before post-award effects | Stale server does not publish stale checkpoint state or start the story; next valid session loads the committed new expedition without a duplicate summit |
 | Aura persistence | Unlock/equip an earned aura, leave, and rejoin | Owned and equipped state is restored |
 | Memory Fragment persistence | Collect fragments and complete epilogue, then rejoin | Fragment state and story reward recover without duplicate grants |
 | Region preference | Set a region, leave, and rejoin | Voluntary region preference is restored and cooldown remains enforced |
