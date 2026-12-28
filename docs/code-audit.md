@@ -22,6 +22,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - Aura and VIP/Game Pass entitlement refreshes use revision fencing so stale Marketplace checks cannot republish after a newer refresh/player leave; client-triggered Aura refreshes have a dedicated cooldown.
 - Summit Story remote validates action types and finite integer invite UserIds, and applies a per-player request cooldown in addition to the invitation cooldown.
 - Region preference RemoteFunction rejects concurrent updates and applies a two-second per-player cooldown before invoking DataStore-backed region changes.
+- Summit finish trigger connections are now disconnected when the CollectionService tag is removed; stale character models cannot award summits, and weak-key tracking avoids retaining old respawn models.
 - Server-authoritative moving, rotating, and collapsing obstacle controller.
 
 ## Corrections made during the current off-Studio audit
