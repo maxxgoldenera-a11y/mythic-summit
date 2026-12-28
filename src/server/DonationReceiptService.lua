@@ -90,18 +90,36 @@ local function processReceipt(receiptInfo)
 				return nil
 			end
 
+			if old ~= nil and typeof(old) ~= "table" then
+				rejectionReason = "receipt shard has an invalid stored type"
+				return nil
+			end
 			local oldRecord = if typeof(old) == "table" then old else {}
+			if old ~= nil and (
+				oldRecord.SchemaVersion ~= 2
+				or typeof(oldRecord.Total) ~= "number"
+				or typeof(oldRecord.Receipts) ~= "table"
+			) then
+				rejectionReason = "receipt shard schema is invalid"
+				return nil
+			end
 			local oldReceipts = if typeof(oldRecord.Receipts) == "table" then oldRecord.Receipts else {}
-			if oldReceipts[purchaseId] == true then
-				return oldRecord
+			local receipts = copyReceiptMap(oldReceipts)
+			if receipts[purchaseId] == true then
+				-- Normalize to the v2 schema while preserving the committed total.
+				return {
+					Receipts = receipts,
+					Total = math.floor(oldRecord.Total),
+					SchemaVersion = 2,
+				}
 			end
 
-			local updated = table.clone(oldRecord)
-			local receipts = copyReceiptMap(oldReceipts)
 			receipts[purchaseId] = true
-			updated.Receipts = receipts
-			updated.Total = math.max(0, math.floor(tonumber(oldRecord.Total) or 0)) + amount
-			updated.SchemaVersion = 2
+			local updated = {
+				Receipts = receipts,
+				Total = math.max(0, math.floor(tonumber(oldRecord.Total) or 0)) + amount,
+				SchemaVersion = 2,
+			}
 
 			local encodedOk, serialized = pcall(function()
 				return HttpService:JSONEncode(updated)
@@ -133,6 +151,14 @@ local function processReceipt(receiptInfo)
 				return nil
 			end
 
+			if old ~= nil and (
+				typeof(old) ~= "table"
+				or old.SchemaVersion ~= 2
+				or typeof(old.ShardTotals) ~= "table"
+			) then
+				rejectionReason = "receipt aggregate index schema is invalid"
+				return nil
+			end
 			local oldIndex = if typeof(old) == "table" then old else {}
 			local oldTotals = if typeof(oldIndex.ShardTotals) == "table" then oldIndex.ShardTotals else {}
 			-- Rebuild only the fixed shard slots so the index cannot grow with
@@ -146,10 +172,10 @@ local function processReceipt(receiptInfo)
 				totals[shardKey],
 				math.floor(tonumber(shard.Total) or 0)
 			)
-			local updated = table.clone(oldIndex)
-			updated.ShardTotals = totals
-			updated.SchemaVersion = 2
-			return updated
+			return {
+				ShardTotals = totals,
+				SchemaVersion = 2,
+			}
 		end)
 	end)
 
