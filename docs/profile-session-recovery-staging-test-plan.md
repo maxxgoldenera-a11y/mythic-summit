@@ -63,6 +63,27 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Fast rejoin | Rejoin while previous server is still flushing | New session waits for safe ownership or fails closed; no overlapping writers |
 | Shutdown with multiple players | Shut down a staging server with multiple test players | Flushes run concurrently within shutdown deadline; unfinished leases expire for recovery |
 
+## Unified Developer Product receipt router tests
+
+The global receipt dispatcher is implemented in `DeveloperProductReceiptRouter.lua`.
+Product-family handlers must be registered before router initialization.
+
+| Case | Action | Expected result |
+|---|---|---|
+| Single receipt entry point | Inspect the complete server source tree and start the staging server | Only the router assigns `MarketplaceService.ProcessReceipt`; donation service registers a handler and does not assign the callback |
+| Unknown product | Deliver a valid receipt whose ProductId has no registered handler | Router returns NotProcessedYet; no family ledger or donor total changes |
+| Duplicate registration | Register two handlers for the same ProductId | Second registration is rejected; first handler remains authoritative |
+| Handler exception | Force a registered staging handler to raise an error | Router returns NotProcessedYet; receipt remains retryable |
+| Invalid handler decision | Make a staging handler return a value other than PurchaseGranted or NotProcessedYet | Router returns NotProcessedYet |
+| Donation isolation | Process a configured donation receipt and a configured non-donation consumable receipt | Only donation receipt increases lifetime donor total and DonorTotals ranking |
+| Duplicate cross-server receipt | Deliver the same PurchaseId concurrently to two staging servers | Product-family ledger grants the benefit once; both callbacks resolve consistently |
+| Receipt retry after storage outage | Fail the family ledger write, then restore storage and redeliver the receipt | First attempt returns NotProcessedYet; retry grants once and then returns PurchaseGranted |
+| Session loss during grant | Replace the player's profile generation during a staging grant | Handler does not acknowledge an uncertain or stale-session grant; next valid session safely recovers |
+| No configured products | Start with empty product ID configuration | Router initializes, but all product receipts remain unhandled and are never acknowledged |
+
+Consumable and rewarded-ad handlers are not implemented yet. Do not mark these cases
+passed until product IDs and durable grant semantics are configured and tested.
+
 ## Evidence to collect
 
 - Before/after values for each player-scoped DataStore, including all 16 receipt shard keys and the aggregate index.
