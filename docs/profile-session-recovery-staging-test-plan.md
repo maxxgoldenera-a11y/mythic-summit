@@ -192,13 +192,16 @@ Do not mark these cases passed until executed in a separate staging universe.
 
 ### Consumable inventory atomic use tests
 
-The server-only `ConsumableInventoryService.Consume(player, itemId)` method decrements
-one balance through a single session-fenced UpdateAsync. Gameplay must grant its effect
+The server-only `ConsumableInventoryService.Consume(player, itemId, useId)` method decrements
+one balance through a single session-fenced UpdateAsync. The caller must reuse the same
+unique useId when retrying an uncertain request. Gameplay must grant its effect
 only when this method returns true; clients must never decrement balances or award effects.
 
 | Case | Action | Expected result |
 |---|---|---|
-| Consume one available item | Seed one `revive` or `trail_hint` unit and call Consume | Exactly one unit is removed and the server attribute is updated |
+| Consume one available item | Seed one `revive` or `trail_hint` unit and call Consume with a unique useId | Exactly one unit is removed and the server attribute is updated |
+| Retry same useId | Simulate a committed decrement with a lost response, then retry the same useId | Returns success without a second decrement |
+| Reuse useId for another item | Retry an existing useId with the other item ID | Fails closed; no additional decrement |
 | Empty balance | Consume an item with zero balance | Returns false; no effect is granted and balance remains zero |
 | Concurrent final-unit use | Issue two server consume calls against a balance of one | Exactly one call succeeds; balance never becomes negative |
 | Session loss during consume | Replace the session generation while UpdateAsync yields | Consume returns false; stale server does not publish an attribute or grant gameplay effect |
