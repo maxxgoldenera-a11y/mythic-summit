@@ -14,15 +14,16 @@ local SummitStoryService = require(script.Parent.SummitStoryService)
 local CheckpointService = require(script.Parent.CheckpointService)
 
 local SummitService = {}
-local connected: {[Instance]: boolean} = {}
-local awardedCharacters: {[Model]: boolean} = {}
+local connections: {[Instance]: RBXScriptConnection} = {}
+-- Weak keys prevent old respawned Character models being retained for the server lifetime.
+local awardedCharacters = setmetatable({}, {__mode = "k"}) :: {[Model]: boolean}
 
 local function handleTouch(finishPart: BasePart, hit: BasePart)
 	local character = hit:FindFirstAncestorOfClass("Model")
 	if not character or awardedCharacters[character] then return end
 
 	local player = Players:GetPlayerFromCharacter(character)
-	if not player or not PlayerDataService.IsLoaded(player) then return end
+	if not player or player.Character ~= character or not PlayerDataService.IsLoaded(player) then return end
 	-- Summit awards require the complete ordered route, not merely touching the finish.
 	if CheckpointService.GetCheckpointId(player) < 18 then return end
 
@@ -70,14 +71,13 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 end
 
 local function register(instance: Instance)
-	if connected[instance] then return end
+	if connections[instance] then return end
 	if not instance:IsA("BasePart") then
 		warn("SummitFinish tag must be applied to a BasePart:", instance:GetFullName())
 		return
 	end
 
-	connected[instance] = true
-	instance.Touched:Connect(function(hit)
+	connections[instance] = instance.Touched:Connect(function(hit)
 		handleTouch(instance, hit)
 	end)
 end
@@ -87,6 +87,11 @@ function SummitService.Init()
 		register(instance)
 	end
 	CollectionService:GetInstanceAddedSignal("SummitFinish"):Connect(register)
+	CollectionService:GetInstanceRemovedSignal("SummitFinish"):Connect(function(instance)
+		local connection = connections[instance]
+		if connection then connection:Disconnect() end
+		connections[instance] = nil
+	end)
 
 	Players.PlayerRemoving:Connect(function(player)
 		local character = player.Character
