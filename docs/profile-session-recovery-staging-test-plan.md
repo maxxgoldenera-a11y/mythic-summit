@@ -23,8 +23,9 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 
 | Case | Action | Expected result |
 |---|---|---|
-| Fresh join | Join with no existing profile records | Lease acquired; all six stores are fenced to the same generation, including all 16 donation shards and the aggregate index; services become ready only afterward |
-| Existing profile | Join with populated legacy/current records | Existing data is preserved while generation is advanced |\n| New region preference | Join with no previously saved region preference | Fenced empty region record defaults to Global; region data is available and the player may later choose a region |
+| Fresh join | Join with no existing profile records | Lease acquired; all player-scoped stores are fenced to the same generation, including all 16 donation shards and the aggregate index; services become ready only afterward |
+| Existing profile | Join with populated legacy/current records | Existing data is preserved while generation is advanced |
+| New region preference | Join with no previously saved region preference | Fenced empty region record defaults to Global; region data is available and the player may later choose a region |
 | Legacy checkpoint | Join with numeric checkpoint record | Checkpoint value is migrated and preserved in the fenced record |
 | Concurrent join | Join the same account on a second server while first lease is active | Second server fails closed; no profile services load there |
 | Expired lease takeover | In isolated staging, stop first server renewal and wait for expiry | Second server acquires a higher generation and fences all player-scoped stores |
@@ -39,9 +40,13 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Region preference | Set a region, leave, and rejoin | Voluntary region preference is restored and cooldown remains enforced |
 | Global leaderboard recovery | Complete a summit while the leaderboard write is unavailable, then rejoin after service recovery | Global ranking is reconciled from the durable profile total |
 | Regional leaderboard recovery | Complete a summit before region data finishes loading, then allow region load to finish | Current region ranking is reconciled from the durable summit total |
-| Region transition | Change from one region to another | Previous regional entry is removed, new region receives current total, and transition marker is cleared only after both writes succeed |
-| Interrupted region transition | Fail old-region removal or new-region projection, then rejoin | Transition marker remains durable and the next join retries the unfinished projection |
-| Donation shard fencing | Join after a prior generation has receipt and index data | All 16 shard keys and the index advance to the new generation while preserving receipt IDs and subtotals |\n| Donation stale callback | Pause an old-generation receipt callback, complete a newer generation's fencing, then resume the old callback | The old callback cannot mutate either a receipt shard or aggregate index; Roblox can retry it in the current session |\n| DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
+| Region transition | Change from one region to another | The authoritative Regions record switches immediately; old-region OrderedDataStore rows may remain but are excluded from results; new region receives the current total; transition marker clears only after projection succeeds |
+| Stale regional projection | Pause an old server's regional OrderedDataStore write, change region in a newer session, then resume the old write | Old write may remain as a derived row but GetTop filters it using the authoritative Regions record; it never appears in the old region |
+| Regional membership read failure | Force a Regions GetAsync failure while reading regional leaderboard candidates | GetTop fails closed and does not display unverified entries |
+| Interrupted region transition | Fail the new-region projection, then rejoin | Transition marker remains durable; next join retries the projection |
+| Donation shard fencing | Join after a prior generation has receipt and index data | All 16 shard keys and the index advance to the new generation while preserving receipt IDs and subtotals |
+| Donation stale callback | Pause an old-generation receipt callback, complete a newer generation's fencing, then resume the old callback | The old callback cannot mutate either a receipt shard or aggregate index; Roblox can retry it in the current session |
+| DataStore outage | Fail a store read/write in staging | Affected data is marked unavailable; no default profile overwrites durable data |
 | Flush success | Leave normally | Registered flushers complete before lease release |
 | Flush failure | Cause one flusher to fail | Lease is abandoned and expires naturally; it is not released as if data were saved |
 | Leave-flush cleanup race | Force PlayerData/Aura persistence to fail while PlayerRemoving handlers execute | Cached profiles remain available until the coordinator finishes or abandons the flush; a missing cache cannot make a failed save look successful |
@@ -56,6 +61,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - Logs showing which server was allowed to mutate each profile generation.
 - Checkpoint, summit, aura, memory fragment, and region values before and after rejoin.
 - Confirmation that no stale server mutation changed records after a higher generation was installed.
+- For regional leaderboard tests, capture the OrderedDataStore row and authoritative Regions record separately.
 
 ## Exit criteria
 
@@ -63,13 +69,16 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - Every player-scoped mutation is rejected after lease loss or generation change.
 - A failed/unfinished flush never releases the durable lease early.
 - A new server can recover after lease expiry without losing already committed data.
-- All six player-scoped stores are fenced before any player-facing service reports ready, including all 17 v2 donation ledger keys.
+- All player-scoped stores are fenced before any player-facing service reports ready, including all 17 v2 donation ledger keys.
+- Regional leaderboards never display a player whose authoritative RegionId differs from the requested board.
 - No data is silently replaced with defaults after a load failure.
 
 ## Request-budget consideration
 
 Fencing the donation ledger adds 17 standard DataStore UpdateAsync operations per successful player session acquisition. Validate join bursts and DataStore throttling in staging; a partial fencing failure must keep the profile unavailable and must never allow receipt processing.
 
+Regional leaderboard reads now perform one authoritative Regions GetAsync per OrderedDataStore candidate. Keep the candidate page bounded (maximum 50), monitor read budgets, and fail closed if membership verification fails. The board may temporarily show fewer entries while stale projections are filtered; correctness takes priority over filling every row with unverified users.
+
 ## Static-review caveat
 
-A timeout does not cancel a yielded Roblox task. Safety therefore depends on each durable mutation rechecking the local session state inside its `UpdateAsync` callback and on the stored `SessionGeneration` fence. This plan must verify those assumptions under real staging races; it is not an executed test report.
+A timeout does not cancel a yielded Roblox task. Safety therefore depends on each durable mutation rechecking the local session state inside its UpdateAsync callback and on the stored SessionGeneration fence. Regional OrderedDataStore rows are derived and are never trusted without checking the authoritative Regions record. This plan must verify those assumptions under real staging races; it is not an executed test report.
