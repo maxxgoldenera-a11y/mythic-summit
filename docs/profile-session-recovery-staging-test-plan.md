@@ -295,3 +295,14 @@ Revive must converge to the player's server-approved checkpoint state; Trail Hin
 
 
 The `Consume` API only makes the inventory decrement idempotent. It does not by itself provide exactly-once gameplay effects. Revive and Trail Hint must each implement a durable pending/completed effect state or an equivalent idempotent recovery design before their product IDs are enabled.
+
+
+### Checkpoint trigger lifecycle tests
+
+| Case | Action | Expected result |
+|---|---|---|
+| Checkpoint tag removed | Remove `Checkpoint` from a still-existing BasePart | Its Touched connection is disconnected and its ID/CFrame registration is cleared |
+| Checkpoint tag re-added | Re-add `Checkpoint` to the same valid BasePart | Exactly one Touched connection is registered |
+| Reuse removed checkpoint ID | Remove a tagged checkpoint, then tag a replacement BasePart with the same ID | The replacement can register and becomes the only active checkpoint for that ID |
+| Old character touches checkpoint | Trigger Touched using a character model that is no longer `player.Character` | No DataStore write or checkpoint advancement occurs |
+| Character changes during save | Respawn while a checkpoint UpdateAsync is yielding | The old character's completion does not publish checkpoint UI/state to the replacement character; durable state remains generation-fenced |
