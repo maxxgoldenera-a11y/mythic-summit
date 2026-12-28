@@ -1,38 +1,69 @@
-# MYTHIC SUMMIT — Code Audit Report
+# MYTHIC SUMMIT — Current Code Audit
 
-Audit scope: repository Luau modules and current route/story design. This is a static source review only; Roblox Studio execution, physics, DataStore behavior, and multiplayer behavior have not been tested.
+Audit scope: current server/client Luau source, profile persistence, checkpoint flow, story progression, leaderboards, monetization, and PR integration. This is a static source review only. Roblox Studio execution, physics, DataStore behavior, and multiplayer behavior have not been tested.
 
-## Corrections committed in this audit
-- CheckpointService defines 18 unique checkpoint IDs and descriptive labels across six zones.
-- Checkpoints must be touched in sequence; later IDs cannot be used to skip route sections.
-- Checkpoint respawn is session-only and handles players already present when the service initializes.
-- SummitService requires checkpoint 18 before awarding a summit.
-- Summit story no longer launches Solo automatically. The server presents a story choice after a successful summit award.
-- Solo story now requires a recent server-recorded summit award, not merely proximity to the summit finish.
-- Duo invitations now require both players to have a recent server-recorded summit award, be present at the summit, and accept the invitation. The award eligibility is consumed when a story starts.
-- Client finish detection uses CollectionService tags rather than scanning every Workspace descendant every second.
-- README, game design, map layout, obstacle rules, story guide, and roadmap agree on the 18-checkpoint / six-zone target.
+## Implemented in source
 
-## Remaining blockers before public release
-1. **Profile session locking:** PlayerDataService can still be loaded by two concurrent servers for one user. Add a lease/lock strategy and safe release before public launch.
-2. **Checkpoint persistence:** checkpoints currently reset when a player leaves the server. This is intentional for the first test pass, but must be decided before release.
-3. **Route anti-cheat:** requiring checkpoint 18 prevents direct finish touches, but does not prove legitimate movement between checkpoints. Add server-side movement/route validation before competitive speedrun rankings.
-4. **Region initialization race:** RegionService loads asynchronously on PlayerAdded. A player may summit before their saved region attribute is restored; add a profile-ready gate or unified profile load.
-5. **Regional write load:** regional OrderedDataStore writes are synchronous and not coalesced like the global board writer. Add throttling/retry and verify the user's current region before indexing.
-6. **Donation ledger growth:** receipt IDs are stored in one per-user table that grows indefinitely. Design a bounded idempotency ledger or separate receipt-key records before scale.
-7. **Donation ranking behavior:** donor board, weekly totals, anonymous preference, and kiosk UI are not implemented yet.
-8. **Best-time / speedrun:** BestTimeMs exists in profile shape but no trusted route timer or validated speedrun pipeline is complete.
-9. **Memory billboard:** player text requires TextService filtering, rate limits, reporting, persistence, and moderator removal before display. Not implemented yet.
-10. **Pass entitlements:** ownership verification scaffold exists, but VIP/Radio/Aura effects and their UI are not implemented; real IDs must be configured.
-11. **Engine validation:** no module has been run in Roblox Studio in this workflow. Static review cannot certify Luau runtime behavior or performance.
+- 18 unique sequential checkpoint IDs with persistent checkpoint and ExpeditionId records.
+- Cross-server profile lease with generation fencing, renewal, bounded retries, and safe abandon-on-failed-flush behavior.
+- Session-generation validation across profile, checkpoint, Aura, Memory Fragment, region, and donation receipt writes.
+- Idempotent Summit award per ExpeditionId and durable checkpoint reset/recovery.
+- Server-observed checkpoint 18 and finish proximity checks before Summit award.
+- Solo/Duo story selection scaffold; Duo requires both players to be eligible, nearby, and to accept.
+- Six server-authoritative Memory Fragments and persisted epilogue completion before the Beyond the Summit story Aura grant.
+- 24-Aura main catalog: 12 Free, 8 Premium, 4 Mythic; replicated cosmetic effects and local quality controls.
+- Region preference persistence and regional leaderboard membership verification against authoritative region data.
+- Global Top Summits board with monotonic queued totals.
+- Donation receipt ledger with deterministic 16-shard storage, fixed aggregate index, and monotonic donor ranking projection.
+- Global Top 100 donor board and Top 3 animated avatar podiums.
+- One centralized Developer Product receipt router; donation, consumable, and Rewarded Ad Aura families register through it.
+- Separate consumable inventory ledger with atomic PurchaseId grants and atomic spend deduplication.
+- Permanent Rewarded Ad Aura receipt handler; deliberately dormant until its identity and product ID are configured.
+- Server-authoritative moving, rotating, and collapsing obstacle controller.
 
-## Required Studio test matrix
-- Private test place with API Services enabled only for that test.
-- One player: checkpoint sequence 1–18, death/respawn after each milestone, summit choice, skip.
-- Two clients: Duo invite, accept, decline, expiry, leaving, moving away, and simultaneous summit arrivals.
-- Invalid route: attempt to touch checkpoint 5 before 1–4 and summit finish before 18; no progression or summit award should occur.
-- DataStore outage/retry, rejoin behavior, and two-server concurrent login.
-- Android touch, low graphics, camera clearance, UI scale, and memory/performance profiling.
+## Corrections made during the current off-Studio audit
+
+- Consumable spending now distinguishes a first spend from an idempotent replay. A replay returns success without indicating a new spend, so callers must not apply the effect again.
+- The documentation explicitly states that inventory-spend idempotency is not enough: Revive and Trail Hint still need durable effect recovery so a server interruption cannot lose or duplicate the effect.
+- Global Summit leaderboard queued values now use a monotonic maximum, preventing delayed stale lower totals from replacing higher queued totals.
+- Donor podium state is cleared before avatar recreation; the recovery branch now preserves the full Top 100 board and Top 3 podium implementation.
+- Roadmap and game-design documents were synchronized with the canonical 18 checkpoint names, six AuraZone volumes, story reward flow, and monetization boundaries.
+- Staging plans now include consumable replay, effect-recovery, leaderboard monotonicity, and 23-operation clean-join budget cases.
+
+## Remaining off-Studio engineering work
+
+1. Finish a complete static review of every client script and every RemoteEvent/RemoteFunction contract.
+2. Complete the durable action/effect recovery design for Revive and Trail Hint before connecting gameplay.
+3. Integrate the Roblox Rewarded Video prompt flow only after the extra Aura identity and a real test Developer Product ID are approved.
+4. Add a reliable Luau static-analysis/CI workflow. No workflow run is associated with the current PR #16 head.
+5. Reconcile the stacked PR branches after each parent merge; inspect changed files and preserve the latest donor board, obstacle controller, donation router, and recovery changes.
+6. Confirm module installation paths, tags, attributes, asset permissions, and configuration are documented for the final integrated tree.
+
+## Studio/staging blockers
+
+- No Roblox Studio or Luau analyzer execution has been performed.
+- No live DataStore fault injection, two-server contention, join-burst, shutdown, or purchase receipt test has passed.
+- The clean join currently performs 23 sequential UpdateAsync fencing operations. This needs request-budget testing at several concurrent join counts.
+- No donation, consumable, Aura Game Pass, or Rewarded Ad product IDs are configured.
+- The Rewarded Ad Aura name/design/ID is not selected; the receipt handler is dormant.
+- Revive and Trail Hint gameplay triggers are not connected; their product IDs must remain empty.
+- World generator, checkpoint geometry, obstacle timings, story prompts, Aura zones, donor display, and touch controls have not been playtested.
+- Full route anti-teleport/movement validation, trusted best-time pipeline, badge, privacy UX, and moderated memory billboard remain release work.
+- The 45–60 minute first-clear target is not measured.
+
+## Required release test matrix
+
+- Fresh and returning players; two servers attempting the same account; lease expiry/takeover; stale generation writes.
+- Join bursts at 1, 5, 10, and 20 players; DataStore request budget and throttling.
+- Clean leave, failed flush, forced shutdown, fast rejoin, and interrupted summit award/reset.
+- Checkpoints 1–18, sequential rejection, death/respawn, reconnect, and summit completion.
+- Duplicate and concurrent donation/consumable receipts; grant-completion outage; retry after rejoin; donation isolation.
+- Consumable spend replay, concurrent final-unit spend, and crash between spend and effect.
+- Aura ownership, equip, story reward, pass verification, rejoin, visibility, and local quality controls.
+- Regional transition, stale projection filtering, read failure, and global/regional leaderboard recovery.
+- Top 100 donor list, Top 3 avatar replacement, failed avatar/name lookup, rapid tag removal/re-add, and multiple boards.
+- Keyboard, touch, and gamepad route completion; low-end Android performance and several simultaneous Auras.
 
 ## Status
-The repository remains a development kit, not a finished or published experience. The recent summit-story eligibility correction is committed as source code, but it still requires Roblox Studio engine testing. All remaining blockers above must be resolved and the release test matrix must pass before public launch.
+
+MYTHIC SUMMIT remains a development kit, not a finished or published experience. Source work is progressing, but no Studio or staging test is marked as passed. Keep all dependent PRs in Draft and unmerged until the release test matrix passes.
