@@ -44,23 +44,31 @@ local function renew(userId: number, session: Session): boolean
  if sessions[userId] ~= session or not session.Active then return false end
  for attempt = 1, 3 do
   if sessions[userId] ~= session or not session.Active then return false end
-  local now = os.time()
   local ok, result = pcall(function()
    return store:UpdateAsync(keyFor(userId), function(raw)
+    -- A renewal request may still be yielding when a flush abandons this
+    -- session. Recheck local ownership inside the atomic callback so an
+    -- in-flight renewal cannot extend an abandoned lease.
+    if sessions[userId] ~= session or not session.Active then return nil end
     if not leaseMatches(raw, session) then return nil end
-    if typeof(raw.ExpiresAt) ~= "number" or raw.ExpiresAt <= now then return nil end
+    local renewedAt = os.time()
+    if typeof(raw.ExpiresAt) ~= "number" or raw.ExpiresAt <= renewedAt then return nil end
     return {
      Version = 1,
      Generation = session.Generation,
      Token = session.Token,
      JobId = game.JobId,
      PlaceId = game.PlaceId,
-     ExpiresAt = now + LEASE_SECONDS,
+     ExpiresAt = renewedAt + LEASE_SECONDS,
     }
    end)
   end)
   if ok then
-   if not leaseMatches(result, session) or typeof(result.ExpiresAt) ~= "number" or result.ExpiresAt <= now then
+   local checkedAt = os.time()
+   if sessions[userId] ~= session or not session.Active
+    or not leaseMatches(result, session)
+    or typeof(result.ExpiresAt) ~= "number"
+    or result.ExpiresAt <= checkedAt then
     markLost(userId, session, "Lease ownership check failed during renewal")
     return false
    end
