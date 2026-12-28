@@ -1,41 +1,52 @@
-# Pre-Studio Source Audit
+# Current Pre-Studio Source Audit
 
-Date: 2026-12-28
-Scope: Aura system, Memory Fragment reward progression, and player profile persistence.
-Target branch: feat/aura-pre-studio-hardening
+Date: 2026-12-28  
+Scope: Aura, Memory Fragment story reward, profile/checkpoint persistence, Developer Product receipts, and client/server boundaries.  
+Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-receipt branch).
 
-## Changes applied in this audit
+## Current source architecture
 
-- Aura profile writes are serialized per player within one server. A waiting save takes its snapshot only after the previous write completes, preventing an older local autosave snapshot from overwriting a newer equip/unequip operation.
-- Aura DataStore reads and writes retry transient failures up to three times. A failed read does not create an empty profile.
-- Local Aura quality recalculates when AdaptiveState or EnvironmentZone changes. Zone intensity remains part of the local rate calculation.
-- Local quality is applied to newly replicated Aura ParticleEmitters and PointLights.
-- Main player profile reads retry transient failures up to three times and publish ProfileDataUnavailable when the profile cannot be loaded.
-- Main player profile saves wait for an in-flight save instead of silently skipping leave/shutdown persistence.
-- The secret epilogue reward is server-authoritative and requires six persisted Memory Fragments plus a separate epilogue trigger. The generic summit cinematic is not a reward trigger.
+- PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, ConsumableInventory, and all 17 v2 donation receipt shard/index keys are fenced to one active session generation before player services load.
+- ProfileSessionLease renews cross-server ownership and stops renewal when the coordinator abandons a failed flush.
+- The coordinator owns PlayerRemoving/BindToClose flush orchestration; service-level duplicate shutdown callbacks have been removed.
+- Checkpoint progression is persistent, sequential, and tied to an ExpeditionId. Summit award receipts prevent duplicate awards after interrupted reset.
+- Aura ownership/equip state is persisted under the active session generation. Free unlocks derive from lifetime Summit progress; Premium/Mythic entitlements are checked server-side.
+- Memory Fragments are server-authoritative and persistent. The epilogue completion record is saved before Beyond the Summit is granted; the next session can repair an interrupted Aura grant.
+- Developer Product receipts use one centralized router. Donation totals remain isolated from consumable purchases and cosmetic Aura rewards.
+- Consumable grants and spends are atomic. Spend results distinguish a new spend from an idempotent replay.
+- Rewarded Ad Aura receipt handling is present but dormant until the Aura identity and Developer Product ID are configured.
 
-## Known release blockers / not yet implemented
+## Changes applied in the current off-Studio audit
 
-1. **Cross-server session locking:** PlayerProfiles, AuraProfiles, and MemoryFragments currently do not have a shared lease/session-lock protocol. Per-server save serialization is not cross-server protection. Before a public launch, add a robust lease with expiration, renewal, conflict handling, and safe release, or otherwise prevent concurrent sessions for the same user.
-2. **Checkpoint persistence:** CheckpointService is intentionally session-only in this branch. Verify the separate checkpoint persistence PR before treating checkpoints as persistent.
-3. **Studio validation:** No Roblox Studio runtime tests have been performed. DataStore APIs, prompt interactions, Beam/ParticleEmitter visuals, respawn, replication, and Android performance remain unverified.
-4. **Game Pass configuration:** All pass IDs are still zero placeholders. Purchase prompts must remain unavailable until real Creator Dashboard IDs are configured and tested.
-5. **World authoring:** Seven AuraZone volumes, six Memory Fragment objects, and the separate Lonely Soul epilogue completion prompt must be placed and tagged in Studio with the documented exact names and attributes.
-6. **Cross-server reward recovery:** The epilogue service retries a failed Aura grant during the session and repairs on a later join. This is not a substitute for session locking or a durable reward outbox. Test the case where a player leaves during a transient DataStore outage.
+- Consumable `Consume` now returns `(success, newlyConsumed)`; replayed use IDs do not signal a new use and must not reapply the gameplay effect.
+- Added explicit documentation and staging cases for the remaining crash window between durable inventory spend and gameplay effect completion.
+- Global leaderboard pending values are monotonic, preventing stale lower totals from replacing higher queued totals.
+- Donor Hall of Fame recovery branch now preserves the full Top 100 board, Top 3 avatar podiums, asynchronous name resolution, and board cleanup lifecycle.
+- Updated roadmap and game-design documentation to reflect current source behavior and exact checkpoint names.
 
-## Manual Studio test matrix
+## Remaining off-Studio blockers
 
-- Fresh player: profile loads, default free Auras unlock, and no paid Aura is marked owned.
-- Returning player: summits, Aura ownership, equipped Aura, and Memory Fragments restore.
-- DataStore failure simulation: profile remains unavailable rather than being overwritten as empty.
-- Equip/unequip rapidly while autosave runs: final equipped Aura remains the latest confirmed selection.
-- Respawn while Aura is equipped: effects are restored exactly once and old attachments are removed.
-- Zone transition while Idle, Moving, Jumping, and Landing: server intensity and local quality mode stay consistent.
-- Two clients: Full Visibility is replicated, while each viewer's quality setting changes only their own visual rendering.
-- Purchase: configured pass ownership is revalidated server-side after a successful prompt; client input alone cannot grant an Aura.
-- Story: fragments persist, duplicate collection is idempotent, epilogue trigger rejects players missing any fragment, and only the epilogue awards Beyond the Summit.
-- Mobile: Performance mode reduces particles and lights without changing Aura ownership, equip state, or gameplay.
+1. **Consumable effect recovery:** Revive and Trail Hint are not connected to gameplay. Design durable pending/completed effect state and idempotent effect application before enabling either product.
+2. **Rewarded Video integration:** the receipt handler exists, but the client/server ad prompt flow is not implemented. Select and approve the separate Aura identity first; keep IDs empty until the flow is ready.
+3. **Luau static analysis:** no Luau analyzer has been run. Add a reliable CI toolchain and resolve all reported type/syntax issues before Studio import.
+4. **Client/server contract audit:** review all RemoteEvent/RemoteFunction inputs, rate limits, authorization, and failure handling. Client code must never grant purchases, Aura ownership, Summit totals, or inventory.
+5. **Configuration:** all Game Pass and Developer Product IDs remain placeholders/empty. Do not expose purchase paths until IDs and staging receipts are verified.
+6. **World integration:** the greybox generator and server tags are prepared, but final map assembly, six AuraZone volumes, checkpoint placement, prompts, board placement, and collision tuning require Studio.
+7. **Performance:** server-created Aura effects replicate to all players; profile low-end Android and multi-player effect load in Studio.
+
+## Manual Studio/staging test matrix
+
+- Fresh player, returning player, concurrent login from two servers, lease takeover, and stale-session write rejection.
+- DataStore outage during load, grant, spend, flush, checkpoint save, and summit reset.
+- 1/5/10/20 concurrent joins and request-budget monitoring; clean join currently fences 23 keys sequentially.
+- Rapid equip/unequip during autosave; Aura rejoin; story reward repair after an interrupted grant.
+- Two clients: Full Visibility, per-viewer quality controls, zone intensity, respawn cleanup, and multiple Mythic Auras.
+- Six Memory Fragment prompts, duplicate collection, missing-fragment epilogue rejection, persisted epilogue, and Beyond the Summit entitlement.
+- Duplicate Developer Product receipt, concurrent cross-server receipt, retry after inventory grant but before receipt completion, and donation/non-donation isolation.
+- Consumable first use, replay, concurrent final-unit spend, insufficient balance, cross-item use-ID conflict, and crash between spend and effect.
+- Rewarded Video complete/cancel/retry, permanent Aura ownership, and eligibility/API behavior in an approved staging experience.
+- Mobile, PC, and gamepad controls; low-end Android frame rate, memory, camera, and UI scale.
 
 ## Validation status
 
-Source-level review only. No Luau analyzer, Roblox Studio test, live DataStore test, purchase test, or Android multiplayer performance test has been run. Do not merge this stack as release-ready until the blockers and manual test matrix are addressed.
+Static source review and documentation updates only. No Luau analyzer, Roblox Studio runtime test, DataStore fault injection, multiplayer test, purchase test, or mobile performance test has been performed. This project must not be marked release-ready until the staging matrix passes.
