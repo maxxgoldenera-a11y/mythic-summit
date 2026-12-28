@@ -337,3 +337,5 @@ The following fixes were applied after the independent PR #16 audit. These are i
 | Marketplace entitlement unknown | Inject UserOwnsGamePassAsync error on Aura load and refresh | Premium access remains denied until verified; equipped Aura selection is not erased from the saved profile. |
 
 Do not mark these tests passed until run in a separate Roblox staging experience. Luau syntax CI and mock simulations are not substitutes for Roblox Studio, DataStore, MarketplaceService, or multiplayer runtime validation.
+
+| Shutdown during preparation | Invoke BindToClose while a player is still in lease acquisition/store fencing and then remove that player | Shutdown observes the departing marker, waits for preparation-owned release/flush until completion or deadline, and does not report immediate completion. |
