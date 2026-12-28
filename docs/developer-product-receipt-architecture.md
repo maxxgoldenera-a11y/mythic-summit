@@ -123,11 +123,15 @@ ProductId or item mapping fails closed.
 
 The inventory service exposes server APIs to grant, read, and atomically consume balances.
 Consume requires a unique useId and records it in the same UpdateAsync transaction as the
-decrement. A retry with the same useId returns success without a second decrement; reusing
-that ID for another item fails closed. Callers must retain the same ID when retrying an
-uncertain operation. Gameplay effects must be granted only after Consume returns true;
-never decrement inventory directly from a client RemoteEvent. The actual revive and hint
-gameplay triggers are still pending integration.
+decrement. It returns `(success, newlyConsumed)`: a first successful consume returns
+`(true, true)`, an idempotent replay returns `(true, false)`, and a failure returns
+`(false, false)`. A replay never decrements the balance again and must never reapply the
+gameplay effect. Reusing the ID for another item fails closed. Callers must retain the
+same ID when retrying an uncertain operation. This API only deduplicates the inventory
+spend; the gameplay effect still needs its own recoverable/claimable state so a server
+restart between spend and effect cannot silently lose the benefit. Never decrement
+inventory directly from a client RemoteEvent. The actual revive and hint gameplay
+triggers are still pending integration.
 
 Receipt identities are retained with the inventory record to guarantee idempotency.
 The record has a 3.5 MB safety cap and fails closed before Roblox's per-key limit.
