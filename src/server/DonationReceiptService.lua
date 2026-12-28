@@ -28,16 +28,20 @@ local function copyReceiptMap(source: {[string]: any}): {[string]: boolean}
 	return copy
 end
 
+local function isPositiveInteger(value: any): boolean
+	return typeof(value) == "number"
+		and value > 0
+		and value < math.huge
+		and value == math.floor(value)
+end
+
 local function processReceipt(receiptInfo)
 	if typeof(receiptInfo) ~= "table"
-		or typeof(receiptInfo.PlayerId) ~= "number"
-		or receiptInfo.PlayerId <= 0
-		or receiptInfo.PlayerId ~= math.floor(receiptInfo.PlayerId)
-		or typeof(receiptInfo.ProductId) ~= "number"
-		or receiptInfo.ProductId <= 0
-		or receiptInfo.ProductId ~= math.floor(receiptInfo.ProductId)
+		or not isPositiveInteger(receiptInfo.PlayerId)
+		or not isPositiveInteger(receiptInfo.ProductId)
 		or typeof(receiptInfo.PurchaseId) ~= "string"
-		or receiptInfo.PurchaseId == "" then
+		or receiptInfo.PurchaseId == ""
+		or #receiptInfo.PurchaseId > 128 then
 		warn("MYTHIC SUMMIT: malformed Developer Product receipt")
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -58,9 +62,7 @@ local function processReceipt(receiptInfo)
 	end
 
 	if receiptInfo.CurrencyType ~= Enum.CurrencyType.Robux
-		or typeof(receiptInfo.CurrencySpent) ~= "number"
-		or receiptInfo.CurrencySpent <= 0
-		or receiptInfo.CurrencySpent ~= math.floor(receiptInfo.CurrencySpent) then
+		or not isPositiveInteger(receiptInfo.CurrencySpent) then
 		warn("MYTHIC SUMMIT: invalid donation currency or amount", receiptInfo.ProductId)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
