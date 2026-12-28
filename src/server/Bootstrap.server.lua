@@ -6,8 +6,10 @@
 local DeveloperProductReceiptRouter = require(script.Parent.DeveloperProductReceiptRouter)
 local DonationReceiptService = require(script.Parent.DonationReceiptService)
 local ConsumableReceiptService = require(script.Parent.ConsumableReceiptService)
+local RewardedAuraReceiptService = require(script.Parent.RewardedAuraReceiptService)
 DonationReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
 ConsumableReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
+RewardedAuraReceiptService.RegisterWithRouter(DeveloperProductReceiptRouter)
 DeveloperProductReceiptRouter.Init()
 
 local ProfileSessionCoordinator = require(script.Parent.ProfileSessionCoordinator)
