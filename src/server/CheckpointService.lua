@@ -5,6 +5,8 @@
 -- their checkpoint record has loaded successfully.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local HttpService = game:GetService("HttpService")
 local DataStoreService = game:GetService("DataStoreService")
 
@@ -188,7 +190,24 @@ local function respawnAtCheckpoint(player: Player, character: Model)
 	if not target then return end
 
 	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if root and root:IsA("BasePart") and character.Parent and player.Character == character then
+	if not root or not root:IsA("BasePart") then return end
+
+	-- CharacterAdded may fire before the model is parented into Workspace, and
+	-- Roblox's spawn placement can still run immediately after parenting.
+	local workspaceDeadline = os.clock() + 5
+	while player.Parent == Players and player.Character == character
+		and not character:IsDescendantOf(Workspace) and os.clock() < workspaceDeadline do
+		RunService.Heartbeat:Wait()
+	end
+	if player.Parent ~= Players or player.Character ~= character
+		or not character:IsDescendantOf(Workspace) or not Session.IsReady(player) then
+		return
+	end
+
+	-- Let the default spawn placement settle before applying the saved checkpoint.
+	RunService.Heartbeat:Wait()
+	if player.Parent == Players and player.Character == character
+		and character:IsDescendantOf(Workspace) and Session.IsReady(player) then
 		character:PivotTo(target + Vector3.new(0, 4, 0))
 	end
 end
@@ -266,8 +285,18 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 		local ok, result = pcall(function()
 			return checkpointStore:UpdateAsync(dataKey(userId), function(raw)
 				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
-				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation or raw.ExpeditionId ~= expeditionId or (tonumber(raw.CheckpointId) or 0) < TOTAL_CHECKPOINTS then return nil end
-				return {SessionGeneration = generation, CheckpointId = 0, ExpeditionId = HttpService:GenerateGUID(false)}
+				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+				local currentCheckpoint = math.clamp(math.floor(tonumber(raw.CheckpointId) or 0), 0, TOTAL_CHECKPOINTS)
+				if raw.ExpeditionId == expeditionId and currentCheckpoint >= TOTAL_CHECKPOINTS then
+					return {SessionGeneration = generation, CheckpointId = 0, ExpeditionId = HttpService:GenerateGUID(false)}
+				end
+				-- UpdateAsync may have committed the reset while its response was lost.
+				-- Recognize that exact postcondition on retry without resetting a newer run.
+				if currentCheckpoint == 0 and typeof(raw.ExpeditionId) == "string"
+					and raw.ExpeditionId ~= "" and raw.ExpeditionId ~= expeditionId then
+					return raw
+				end
+				return nil
 			end)
 		end)
 		if ok and typeof(result) == "table" and result.SessionGeneration == generation and result.CheckpointId == 0 and typeof(result.ExpeditionId) == "string" then
