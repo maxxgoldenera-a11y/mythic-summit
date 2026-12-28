@@ -184,9 +184,6 @@ local function loadPlayer(player: Player)
 		return
 	end
 	refreshFreeUnlocks(player)
-	if profiles[player.UserId].Equipped and not hasAccess(player, AuraConfig.Get(profiles[player.UserId].Equipped)) then
-		profiles[player.UserId].Equipped = nil
-	end
 	player.CharacterAdded:Connect(function()
 		task.wait(0.5)
 		applyEquipped(player)
