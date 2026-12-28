@@ -105,3 +105,31 @@ reviewed change with Studio verification.
 
 Static code review only. No real Developer Product IDs are configured and no Roblox
 Studio purchase, rewarded-ad, concurrent receipt, or DataStore retry tests have run.
+
+
+## Consumable inventory grant ledger
+
+`ConsumableInventoryService.lua` stores each player's `revive` and `trail_hint`
+balances in a dedicated `MythicSummit_ConsumableInventory_v1` record keyed by UserId.
+The coordinator fences that key during session acquisition, adding one DataStore
+UpdateAsync operation to a successful join.
+
+A grant commits the receipt identity (PurchaseId, ProductId, and item ID) and
+increments the corresponding balance in the same UpdateAsync transaction. Concurrent
+servers processing the same receipt therefore converge on one balance increment.
+A retry after the inventory commit but before global receipt completion sees the
+same receipt identity and returns success without incrementing again. A conflicting
+ProductId or item mapping fails closed.
+
+The inventory service currently exposes server APIs to grant and read balances and
+publishes balance attributes after session readiness. It deliberately does not yet
+expose client-authoritative spending or revive/hint gameplay. Those consume flows
+must be implemented with the specific server-side gameplay action and their own
+idempotent use-request design; never decrement inventory directly from a client
+RemoteEvent.
+
+Receipt identities are retained with the inventory record to guarantee idempotency.
+The record has a 3.5 MB safety cap and fails closed before Roblox's per-key limit.
+This is a deliberate bounded first implementation; monitor record size before
+launch and design a sharded/compacted transaction history before approaching the cap.
+No consumable Product IDs are configured or registered.
