@@ -225,4 +225,24 @@ only when this method returns true; clients must never decrement balances or awa
 | Record size cap | Grow the staging record to the configured safety limit | Consume fails closed; no balance decrement or effect occurs |
 | Effect recovery gate | Simulate server shutdown after spend commit but before gameplay effect completion | The feature must not ship until the gameplay action has a durable recoverable state that can resume without a second spend or duplicate effect |
 
+### Durable consumable effect journal tests
+
+`Consume` now atomically records both the inventory decrement and a pending effect intent. A server must apply the pending action idempotently, then call `CompleteEffect`. On player rejoin, `GetPendingEffects` returns unacknowledged intents. This journal does not make arbitrary gameplay effects exactly-once; each effect must be designed as a repeatable state-setting operation.
+
+| Case | Action | Expected result |
+|---|---|---|
+| First spend creates pending intent | Consume one item with a new useId | Balance decrements once and PendingEffects contains the matching item/useId |
+| Crash before effect | Restart server before applying the pending intent | GetPendingEffects returns the same intent; no second spend occurs |
+| Crash after effect before acknowledgement | Apply the effect, interrupt before CompleteEffect, then rejoin | The intent is replayed; effect implementation must be idempotent and converge to the same state |
+| Complete effect | Apply the effect and call CompleteEffect | Pending intent is removed while UseReceipts remains as the permanent spend dedupe record |
+| Duplicate completion | Call CompleteEffect again for the same item/useId | Returns true idempotently; no balance changes |
+| Cross-item completion | Complete a useId with a different item ID | Fails closed; pending intent remains |
+| Session loss during recovery read | Change generation during GetPendingEffects | Returns nil; no stale intent is published |
+| Session loss during completion | Change generation during CompleteEffect | Completion fails closed; next valid session can retry |
+| Missing or malformed journal | Seed invalid PendingEffects data | Inventory sanitizer rejects the record; no default overwrite |
+| Legacy inventory | Load a schema-v1 record without PendingEffects | It remains readable and is upgraded on its next write |
+
+Revive must converge to the player's server-approved checkpoint state; Trail Hint must converge to a single active hint state for the target obstacle. Neither may apply an additive or unbounded effect during recovery. Do not enable product IDs until both action implementations and their interruption tests are complete.
+
+
 The `Consume` API only makes the inventory decrement idempotent. It does not by itself provide exactly-once gameplay effects. Revive and Trail Hint must each implement a durable pending/completed effect state or an equivalent idempotent recovery design before their product IDs are enabled.
