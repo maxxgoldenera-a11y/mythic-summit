@@ -92,5 +92,5 @@ The server controller clamps timing and angle values to safe ranges. The generat
 ## Consumable service setup
 - Keep `ConsumableInventoryService`, `ConsumableReceiptService`, `DeveloperProductReceiptLedger`, and `DeveloperProductReceiptRouter` as server-only ModuleScripts in ServerScriptService.
 - Configure product IDs only in `Config.ConsumableProducts` after creating test Developer Products in a separate staging experience.
-- The inventory API's `Consume(player, itemId, useId)` is server-only. Use a unique request ID and reuse it for retries. Apply the gameplay effect only after it returns true.
+- The inventory API's `Consume(player, itemId, useId)` is server-only and returns `(success, newlyConsumed)`. Apply an effect only when both values are true; `(true, false)` is an idempotent replay and must not repeat the effect. Use a unique request ID and reuse it for retries. The gameplay flow still needs durable effect recovery before release.
 - Revive and Trail Hint gameplay triggers are not yet connected; do not enable or sell these products until those flows are implemented and tested.
