@@ -35,7 +35,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 1. Finish a complete static review of every client script and every RemoteEvent/RemoteFunction contract.
 2. Complete the durable action/effect recovery design for Revive and Trail Hint before connecting gameplay.
 3. Integrate the Roblox Rewarded Video prompt flow only after the extra Aura identity and a real test Developer Product ID are approved.
-4. Run the new pinned Luau syntax-validation workflow. It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
+4. Run the new pinned Luau syntax-validation workflow. It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. The workflow is committed, but no run has been reported for the current PR head yet. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
 5. Reconcile the stacked PR branches after each parent merge; inspect changed files and preserve the latest donor board, obstacle controller, donation router, and recovery changes.
 6. Confirm module installation paths, tags, attributes, asset permissions, and configuration are documented for the final integrated tree.
 
