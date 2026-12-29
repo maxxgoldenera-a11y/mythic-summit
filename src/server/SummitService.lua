@@ -15,6 +15,18 @@ local CheckpointService = require(script.Parent.CheckpointService)
 
 local SummitService = {}
 local connections: {[Instance]: RBXScriptConnection} = {}
+
+local function formatDuration(milliseconds: number): string
+	local totalSeconds = math.floor(milliseconds / 1000)
+	local hours = math.floor(totalSeconds / 3600)
+	local minutes = math.floor((totalSeconds % 3600) / 60)
+	local seconds = totalSeconds % 60
+	local millis = milliseconds % 1000
+	if hours > 0 then
+		return string.format("%02d:%02d:%02d.%03d", hours, minutes, seconds, millis)
+	end
+	return string.format("%02d:%02d.%03d", minutes, seconds, millis)
+end
 -- Weak keys prevent old respawned Character models being retained for the server lifetime.
 local awardedCharacters = setmetatable({}, {__mode = "k"}) :: {[Model]: boolean}
 
@@ -50,7 +62,8 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 
 	-- Persist an idempotent award receipt first. If checkpoint reset is interrupted,
 	-- this expedition can retry without granting a second Summit.
-	local success, total = PlayerDataService.AwardSummitForExpedition(player, expeditionId)
+	local runTimeMs = CheckpointService.GetRunTimeMs(player)
+	local success, total, _awardedNow, newBest = PlayerDataService.AwardSummitForExpedition(player, expeditionId, runTimeMs)
 	if not success or not total then
 		awardedCharacters[character] = nil
 		return
@@ -58,6 +71,12 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 	if not CheckpointService.ResetAfterSummit(player, expeditionId) or not Session.IsReady(player) then
 		awardedCharacters[character] = nil
 		return
+	end
+	if newBest and runTimeMs then
+		local bestTime = PlayerDataService.GetBestTimeMs(player)
+		if bestTime then
+			player:SetAttribute("BestTimeNotice", "New personal best  •  " .. formatDuration(bestTime))
+		end
 	end
 
 	-- Run post-award effects only while this generation still owns the profile.
