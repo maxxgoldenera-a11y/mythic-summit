@@ -142,14 +142,7 @@ local function getState(player: Player)
 			Requirement=title.Requirement, Unlocked=progression.UnlockedTitles[title.Id] == true,
 		})
 	end
-	local progressionTitle = progression.UnlockedTitles["MasterOfMysteries"]
-	if progressionTitle and not table.find((function()
-		local ids = {}
-		for _, title in titles do table.insert(ids, title.Id) end
-		return ids
-	end)(), "MasterOfMysteries") then
-		table.insert(titles, {Id="MasterOfMysteries", Name="Master of Mysteries", Icon="📖", Description="Discover every mystery in all six zones.", Requirement="Discover 100% of all mysteries", Unlocked=true})
-	end
+
 	return {
 		Achievements=achievements, Titles=titles,
 		SelectedAchievements=progression.SelectedAchievements,
@@ -178,7 +171,7 @@ local function updateAchievements(player: Player, updates: {{Id: string, Progres
 				end
 			end
 		elseif result.Progress > previous then
-			achievementEvent:FireClient(player, "Progress", {Id=id, Progress=result.Progress, Target=updates[1].Target})
+			achievementEvent:FireClient(player, "Progress", {Id=id, Progress=result.Progress, Target=result.Target})
 		end
 	end
 	if anyNewCompletion then refreshAttributes(player) end
