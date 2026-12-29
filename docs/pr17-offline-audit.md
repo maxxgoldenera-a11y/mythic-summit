@@ -80,3 +80,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `src/client/MythicHUD.client.lua` for Summit count, checkpoint progress/name, current zone, and the run timer driven by server-published `RunStartedAtUnix`.
 - HUD auto-hides after 12 seconds of inactivity and preserves a small Show UI control after both automatic and explicit hiding.
 - Journal, Achievement/Tracker, and Inventory buttons are not presented as functional yet; those systems remain separate implementation work.
+## Follow-up implementation — Six-region Memory Journal
+- `MemoryFragmentService` now publishes each of the six collected flags as player attributes after its session-fenced profile loads.
+- Added `MysteryJournal.client.lua`, opened by the progress HUD Journal button. It shows six region entries, discovered/undiscovered state, aggregate progress, and The Lonely Soul epilogue status.
+- This is the Memory Fragment journal foundation only. The full mystery registry, additional lore entries, and achievement tracker remain unimplemented.
