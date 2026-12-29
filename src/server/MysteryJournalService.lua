@@ -21,6 +21,7 @@ local VALID_CATEGORIES = {
 local entries: {[string]: {[string]: any}} = {}
 local entryByInstance: {[Instance]: string} = {}
 local lastScan = 0
+local lastJournalFetch: {[number]: number} = {}
 local SCAN_INTERVAL = 0.35
 
 local remotes = ReplicatedStorage:FindFirstChild("MythicMysteryRemotes") :: Folder?
@@ -189,6 +190,9 @@ function Service.Discover(player: Player, mysteryId: string, interaction: boolea
 end
 
 getJournal.OnServerInvoke = function(player: Player)
+	local now = os.clock()
+	if now - (lastJournalFetch[player.UserId] or 0) < 0.75 then return nil end
+	lastJournalFetch[player.UserId] = now
 	local deadline = os.clock() + 20
 	while player.Parent == Players and not PlayerDataService.IsLoaded(player) and os.clock() < deadline do
 		task.wait(0.1)
@@ -246,14 +250,26 @@ function Service.Init()
 	CollectionService:GetInstanceAddedSignal("MysteryInteractable"):Connect(function(instance) makeEntry(instance, "Interact") end)
 	CollectionService:GetInstanceRemovedSignal("MysteryProximity"):Connect(removeEntry)
 	CollectionService:GetInstanceRemovedSignal("MysteryInteractable"):Connect(removeEntry)
-	Players.PlayerAdded:Connect(function(player)
+	local function setupBook(player: Player)
 		task.spawn(function()
-			player:WaitForChild("Backpack", 10)
+			local backpack = player:WaitForChild("Backpack", 10)
 			player:WaitForChild("StarterGear", 10)
+			if not backpack then return end
+			backpack.ChildAdded:Connect(function(child)
+				if child.Name ~= "Mystery Journal" or not child:IsA("Tool") then return end
+				for _, existing in backpack:GetChildren() do
+					if existing ~= child and existing:IsA("Tool") and existing.Name == "Mystery Journal" then
+						child:Destroy()
+						return
+					end
+				end
+			end)
 			createBook(player)
 		end)
-	end)
-	for _, player in Players:GetPlayers() do task.spawn(createBook, player) end
+	end
+	Players.PlayerAdded:Connect(setupBook)
+	for _, player in Players:GetPlayers() do setupBook(player) end
+	Players.PlayerRemoving:Connect(function(player) lastJournalFetch[player.UserId] = nil end)
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		if now - lastScan < SCAN_INTERVAL then return end
