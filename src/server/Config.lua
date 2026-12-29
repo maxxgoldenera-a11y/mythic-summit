@@ -38,5 +38,8 @@ Config.ConsumableProducts = {
 Config.RewardedAuraProductId = 0
 Config.RewardedAuraId = ""
 Config.RegionChangeCooldownSeconds = 30 * 24 * 60 * 60
+-- Add trusted moderator UserIds here when the experience is group-owned.
+-- User-owned experiences automatically authorize the immutable Creator UserId.
+Config.AdminUserIds = {}
 
 return Config
