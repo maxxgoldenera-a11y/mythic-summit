@@ -395,7 +395,8 @@ for zoneIndex = 1, 6 do
  local firstId = zoneFirstCheckpoint[zoneIndex]
  local lastId = zoneLastCheckpoint[zoneIndex]
  local center = (points[firstId] + points[lastId]) / 2
- local volume = makePart("AuraZone_" .. zoneIndex, Vector3.new(205, 110, 260), CFrame.new(center + Vector3.new(0, 25, 0)), palette.White, Enum.Material.ForceField, triggers)
+ local zoneWidth = if zoneIndex == 5 then 340 else 205 -- Heaven's Edge spans four checkpoints.
+ local volume = makePart("AuraZone_" .. zoneIndex, Vector3.new(zoneWidth, 110, 260), CFrame.new(center + Vector3.new(0, 25, 0)), palette.White, Enum.Material.ForceField, triggers)
  volume.Transparency = 1
  volume.CanCollide = false
  volume.CanTouch = true
