@@ -1,8 +1,11 @@
 --!strict
--- Lightweight, touch-friendly title collection panel.
+-- Lightweight, touch-friendly achievement and title collection panel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local hudSignals = playerGui:WaitForChild("MythicHUDSignals")
+local openAchievementsSignal = hudSignals:WaitForChild("OpenAchievements") :: BindableEvent
 local remotes = ReplicatedStorage:WaitForChild("MythicAchievementRemotes")
 local getCatalog = remotes:WaitForChild("GetCatalog") :: RemoteFunction
 local equipEvent = remotes:WaitForChild("EquipTitle") :: RemoteEvent
@@ -12,7 +15,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "MythicTitleCollection"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 18
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
 local open = Instance.new("TextButton")
 open.Name = "OpenTitles"
@@ -121,6 +124,11 @@ local function refresh()
 	end
 end
 
+local function showPanel()
+	panel.Visible = true
+	refresh()
+end
+
 hide.Activated:Connect(function()
 	equipEvent:FireServer("")
 	task.wait(0.2)
@@ -132,6 +140,7 @@ open.Activated:Connect(function()
 	if panel.Visible then refresh() end
 end)
 close.Activated:Connect(function() panel.Visible = false end)
+openAchievementsSignal.Event:Connect(showPanel)
 unlockedEvent.OnClientEvent:Connect(function(id, name, title)
 	if panel.Visible then refresh() end
 end)
