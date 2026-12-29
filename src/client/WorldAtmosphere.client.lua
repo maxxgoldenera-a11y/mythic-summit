@@ -117,7 +117,10 @@ local function updateZoneAudio()
 			baseVolume = sound.Volume
 			sound:SetAttribute("MythicBaseVolume", baseVolume)
 		end
-		local targetVolume = if matches then baseVolume else 0
+		local qualityMultiplier = 1
+		if CollectionService:HasTag(sound, "AudioQualityHigh") and audioQuality ~= "High" then qualityMultiplier = 0 end
+		if CollectionService:HasTag(sound, "AudioQualityMedium") and audioQuality == "Low" then qualityMultiplier = 0 end
+		local targetVolume = if matches then baseVolume * qualityMultiplier else 0
 		if audioTargets[sound] ~= targetVolume then
 			local token = (soundTweenTokens[sound] or 0) + 1
 			soundTweenTokens[sound] = token
