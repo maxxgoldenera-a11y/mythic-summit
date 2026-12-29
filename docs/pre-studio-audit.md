@@ -6,7 +6,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 ## Current source architecture
 
-- PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, ConsumableInventory, and all 17 v2 donation receipt shard/index keys are fenced to one active session generation before player services load.
+- PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, and ConsumableInventory are fenced on every join. The 17 v2 donation receipt shard/index keys are additionally fenced only when at least one donation product is enabled.
 - ProfileSessionLease renews cross-server ownership and stops renewal when the coordinator abandons a failed flush.
 - The coordinator owns PlayerRemoving/BindToClose flush orchestration; service-level duplicate shutdown callbacks have been removed.
 - Checkpoint progression is persistent, sequential, and tied to an ExpeditionId. Summit award receipts prevent duplicate awards after interrupted reset.
@@ -27,9 +27,9 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 ## Remaining off-Studio blockers
 
 1. **Consumable effect recovery:** the inventory now atomically records pending effects and exposes recovery/completion APIs. Revive and Trail Hint are not connected to gameplay yet; implement idempotent server action handlers and test crash-before/after-effect recovery before enabling either product.
-2. **Rewarded Video integration:** the receipt handler exists, but the client/server ad prompt flow is not implemented. Select and approve the separate Aura identity first; keep IDs empty until the flow is ready.
+2. **Rewarded Ad Aura:** keep the receipt handler dormant and IDs empty; no ad presentation/access flow is part of this development pass.
 3. **Luau static analysis:** pinned Luau syntax compilation passed on PR #16 head `02e75c5860f9ccd627affa16a962f5744ba1b700` (run #31). It checks parsing only; a Roblox-aware type analyzer is still needed, and all results must be reviewed before Studio import.
-4. **Client/server contract audit:** review all RemoteEvent/RemoteFunction inputs, rate limits, authorization, and failure handling. Client code must never grant purchases, Aura ownership, Summit totals, or inventory.
+4. **Client/server contract audit:** completed as a static review. Aura, Region, Summit Story, Memory Fragment, checkpoint, and receipt paths retain server-side validation; the client only requests presentation/equipment actions. Runtime abuse and network behavior still require Studio tests.
 5. **Configuration:** all Game Pass and Developer Product IDs remain placeholders/empty. Do not expose purchase paths until IDs and staging receipts are verified.
 6. **World integration:** the greybox generator and server tags are prepared, but final map assembly, six AuraZone volumes, checkpoint placement, prompts, board placement, and collision tuning require Studio.
 7. **Performance:** server-created Aura effects replicate to all players; profile low-end Android and multi-player effect load in Studio.
