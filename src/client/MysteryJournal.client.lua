@@ -70,6 +70,17 @@ close.Font = Enum.Font.GothamBold
 close.TextSize = 20
 close.Parent = panel
 
+local zoneProgressLabel = Instance.new("TextLabel")
+zoneProgressLabel.Size = UDim2.new(1, -16, 0, 16)
+zoneProgressLabel.Position = UDim2.fromOffset(8, 84)
+zoneProgressLabel.BackgroundTransparency = 1
+zoneProgressLabel.Text = "0 / 0 • 0%"
+zoneProgressLabel.TextColor3 = Color3.fromRGB(255, 224, 164)
+zoneProgressLabel.Font = Enum.Font.GothamBold
+zoneProgressLabel.TextSize = 10
+zoneProgressLabel.TextXAlignment = Enum.TextXAlignment.Left
+zoneProgressLabel.Parent = panel
+
 local totalProgress = Instance.new("TextLabel")
 totalProgress.Size = UDim2.new(1, -20, 0, 22)
 totalProgress.Position = UDim2.fromOffset(10, 38)
@@ -250,7 +261,7 @@ local function render()
 	if not journalData then return end
 	local found, total = journalData.Found or 0, journalData.Total or 0
 	local percent = if total > 0 then math.floor((found / total) * 100 + 0.5) else 0
-	totalProgress.Text = string.format("Discoveries: %d / %d (%d%%)", found, total, percent)
+	totalProgress.Text = string.format("Discoveries: %d / %d (%d%%)", found, total, journalData.TotalPercent or percent)
 
 	for _, child in zoneBar:GetChildren() do child:Destroy() end
 	for index, zone in ZONES do
@@ -276,15 +287,7 @@ local function render()
 	local zoneFound = if zoneProgress then zoneProgress.Found else 0
 	local zoneTotal = if zoneProgress then zoneProgress.Total else 0
 	local zonePercent = if zoneProgress then zoneProgress.Percent else 0
-	local selectedZoneButton = Instance.new("TextLabel")
-	selectedZoneButton.Size = UDim2.fromOffset(132, 18)
-	selectedZoneButton.Position = UDim2.fromOffset(0, 0)
-	selectedZoneButton.BackgroundTransparency = 1
-	selectedZoneButton.Text = string.format("%d/%d • %d%%", zoneFound, zoneTotal, zonePercent)
-	selectedZoneButton.TextColor3 = Color3.fromRGB(255, 224, 164)
-	selectedZoneButton.Font = Enum.Font.GothamBold
-	selectedZoneButton.TextSize = 10
-	selectedZoneButton.Parent = list
+	zoneProgressLabel.Text = string.format("%s • %d/%d • %d%%", selectedZone, zoneFound, zoneTotal, zonePercent)
 
 	for _, child in list:GetChildren() do
 		if child:IsA("TextButton") then child:Destroy() end
