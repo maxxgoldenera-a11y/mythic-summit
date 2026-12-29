@@ -13,12 +13,12 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 ## Phase 1 — Mountain route
 - [x] 18 checkpoint IDs, labels, ordered progression, session respawn code prepared.
 - [x] Zone-specific strange-but-fair obstacle concept specification in `docs/zone-obstacle-concepts.md`.
-- [x] Optional Trail Items policy and Trail Speed Coil proposal in `docs/trail-items.md` (design only; no item code).
+- [x] Optional Trail Items policy and Windrunner Boots concept in `docs/trail-items.md` (design only; no item code).
 - [ ] Build Base Camp and six 3D zones in Studio.
 - [ ] Place exactly 18 checkpoint parts tagged Checkpoint with CheckpointId 1–18.
 - [ ] Verify respawn, checkpoint order, touch controls, and route readability.
 - [ ] Tune obstacles using real playtests.
-- [ ] Implement Trail Speed Coil only after movement, checkpoint integrity, and mobile tests pass.
+- [ ] Implement Windrunner Boots only after movement, checkpoint integrity, leaderboard fairness, and mobile tests pass.
 
 ## Phase 2 — Progression and summit
 - [x] Player profile and summit award starter.
