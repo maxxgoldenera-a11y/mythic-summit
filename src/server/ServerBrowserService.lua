@@ -13,7 +13,9 @@ local MAX_PLAYERS = 20
 local HEARTBEAT_SECONDS = 30
 local ENTRY_TTL_SECONDS = 90
 local MAX_RESULTS = 30
-local serverMap = MemoryStoreService:GetSortedMap("MythicSummit_PublicServers_v1")
+local mapOk, mapResult = pcall(function() return MemoryStoreService:GetSortedMap("MythicSummit_PublicServers_v1") end)
+local serverMap = if mapOk then mapResult else nil
+if not mapOk then warn("MYTHIC SUMMIT: MemoryStore server browser unavailable:", mapResult) end
 
 local remotes = ReplicatedStorage:FindFirstChild("MythicServerBrowserRemotes") :: Folder?
 if not remotes then
@@ -43,7 +45,7 @@ local lastJoin: {[number]: number} = {}
 local publishQueued = false
 
 local function publishPresence()
-	if not isPublicServer() then return end
+	if not serverMap or not isPublicServer() then return end
 	local value = {
 		PlaceId=game.PlaceId,
 		JobId=game.JobId,
@@ -67,6 +69,7 @@ local function schedulePresence()
 end
 
 local function readServers()
+	if not serverMap then return {} end
 	local ok, entries = pcall(function()
 		return serverMap:GetRangeAsync(Enum.SortDirection.Ascending, MAX_RESULTS)
 	end)
@@ -96,6 +99,7 @@ getServers.OnServerInvoke = function(player: Player)
 end
 
 joinServer.OnServerInvoke = function(player: Player, jobId: any)
+	if not serverMap then return false, "Server directory is unavailable." end
 	local now = os.clock()
 	if now - (lastJoin[player.UserId] or 0) < 5 then return false, "Please wait before trying another server." end
 	lastJoin[player.UserId] = now
@@ -125,7 +129,7 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 function Service.Init()
-	if not isPublicServer() then return end
+	if not serverMap or not isPublicServer() then return end
 	publishPresence()
 	Players.PlayerAdded:Connect(schedulePresence)
 	Players.PlayerRemoving:Connect(function()
