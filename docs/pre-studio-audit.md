@@ -13,6 +13,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 - Aura ownership/equip state is persisted under the active session generation. Free unlocks derive from lifetime Summit progress; Premium/Mythic entitlements are checked server-side. Aura saves and cleanup are bound to the exact Player instance/generation.
 - Memory Fragments are server-authoritative and persistent. The epilogue completion record is saved before Beyond the Summit is granted; the next session can repair an interrupted Aura grant. Memory Fragment writes and busy locks are generation-scoped and reject stale Player instances.
 - Developer Product receipts use one centralized router. Donation totals remain isolated from consumable purchases and cosmetic Aura rewards.
+- First Summit badge awarding is server-only and recovery-aware; the badge ID is zero by default and no badge requests occur until it is configured.
 - Consumable grants and spends are atomic. Spend results distinguish a new spend from an idempotent replay.
 - Rewarded Ad Aura receipt handling is present but dormant until the Aura identity and Developer Product ID are configured.
 
@@ -29,7 +30,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 1. **Consumable effect recovery:** the inventory now atomically records pending effects and exposes recovery/completion APIs. Revive and Trail Hint are not connected to gameplay yet; implement idempotent server action handlers and test crash-before/after-effect recovery before enabling either product.
 2. **Rewarded Ad Aura:** keep the receipt handler dormant and IDs empty; no ad presentation/access flow is part of this development pass.
-3. **Luau static analysis:** pinned Luau syntax compilation passed on source commit `0cdbecc738826fd59e52b5de58cfcf78a5892b34` (run #52463447397), including the personal-best and generation-scoped cache changes. It checks parsing only; a Roblox-aware type analyzer is still needed.
+3. **Luau static analysis:** pinned Luau syntax compilation passed on source commit `47edc359b54603b644341b0de9419f1f42561d31` (run #52463742560), including the personal-best, generation-scoped cache, and First Summit badge changes. It checks parsing only; a Roblox-aware type analyzer is still needed.
 4. **Client/server contract audit:** completed as a static review. Aura, Region, Summit Story, Memory Fragment, checkpoint, and receipt paths retain server-side validation; the client only requests presentation/equipment actions. Runtime abuse and network behavior still require Studio tests.
 5. **Configuration:** all Game Pass and Developer Product IDs remain placeholders/empty. Do not expose purchase paths until IDs and staging receipts are verified.
 6. **World integration:** the greybox generator and server tags are prepared, but final map assembly, six AuraZone volumes, checkpoint placement, prompts, board placement, and collision tuning require Studio.
@@ -50,4 +51,4 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 ## Validation status
 
-Static source review and documentation updates only. Pinned Luau syntax compilation passed on source commit `0cdbecc738826fd59e52b5de58cfcf78a5892b34` (run #52463447397). No Roblox-aware type analysis, Roblox Studio runtime test, DataStore fault injection, multiplayer test, purchase test, or mobile performance test has been performed. This project must not be marked release-ready until the staging matrix passes.
+Static source review and documentation updates only. Pinned Luau syntax compilation passed on source commit `47edc359b54603b644341b0de9419f1f42561d31` (run #52463742560). No Roblox-aware type analysis, Roblox Studio runtime test, DataStore fault injection, multiplayer test, purchase test, or mobile performance test has been performed. This project must not be marked release-ready until the staging matrix passes.
