@@ -88,8 +88,8 @@ if adminOk and isAdmin == true then
 	adminToggle.Parent = gui
 
 	local adminPanel = Instance.new("Frame")
-	adminPanel.Size = UDim2.fromOffset(300, 360)
-	adminPanel.Position = UDim2.new(0.5, -150, 0.5, -180)
+	adminPanel.Size = UDim2.fromOffset(300, 392)
+	adminPanel.Position = UDim2.new(0.5, -150, 0.5, -196)
 	adminPanel.BackgroundColor3 = Color3.fromRGB(24, 27, 30)
 	adminPanel.Visible = false
 	adminPanel.Parent = gui
