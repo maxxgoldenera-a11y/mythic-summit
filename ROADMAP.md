@@ -173,8 +173,8 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - [x] Implement the six-region Memory Journal viewer for Memory Fragments and The Lonely Soul epilogue status.
 - [ ] Build the full data-driven Mystery Journal registry for all six zones and six mystery categories. Story Memory Fragment collection remains a separate story progression system.
 - [ ] Add per-zone mystery progress, undiscovered silhouettes, discovery reveal animation, journal archive, and global 100% Master of Mysteries title grant.
-- [ ] Implement the 18-achievement system: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion achievement.
-- [ ] Implement Player Title Collection: unlocked/locked state, requirement display, equip one title, hide title, and persistent selection.
+- [x] Implement 18 server-authoritative achievements from checkpoint, Summit, Memory Fragment, personal-best, Windrunner, and epilogue milestones. Mystery Journal-specific achievements remain pending until its registry is built.
+- [x] Implement persistent earned-title collection with locked/unlocked requirements, one equipped title, hide-title option, and server-side ownership validation.
 - [x] Implement core responsive HUD with checkpoint, Summit progress, current zone, speedrun timer, Memory Journal entry point, inactivity auto-hide, and explicit Hide UI mode.
 - [ ] Add Achievement/Tracker and Inventory navigation after those systems are implemented.
 - [x] Implement base Photo Mode with Character Focus/Free Scenery, orbit/tilt/zoom, and local Natural/Warm/Dreamy/Monochrome filters.
@@ -201,3 +201,10 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - Roblox controls reconnection while disconnected. Saved checkpoint/profile recovery handles the player's state after a successful rejoin; Lua cannot execute on a disconnected client.
 - The new branch must remain a draft until CI and code audit pass, then remain unmerged until Studio runtime gates pass.
 
+
+
+## Achievement and title implementation update
+- Added an 18-entry achievement registry with title rewards and server-derived progress.
+- Added fenced profile fields `Achievements`, `OwnedTitles`, and `EquippedTitle`; existing profiles migrate through safe defaults without a separate DataStore.
+- Added a responsive title collection panel and server-validated equip/hide requests.
+- Mystery Journal-specific completion achievements are intentionally not granted until the full mystery registry exists; current six Memory Fragment achievements are separate.
