@@ -62,7 +62,6 @@ journalButton.TextSize = 11
 journalButton.Text = "MEMORY JOURNAL"
 journalButton.Parent = stats
 Instance.new("UICorner", journalButton).CornerRadius = UDim.new(0, 7)
-journalButton.Activated:Connect(function() openJournalSignal:Fire() end)
 
 local timerPanel = makePanel("SpeedrunTimer", UDim2.new(1, -172, 0, 12), UDim2.fromOffset(160, 54))
 local timerText = Instance.new("TextLabel")
@@ -113,6 +112,12 @@ local function setHidden(hidden: boolean)
 	showButton.Visible = hidden or userHidden
 	visibilitySignal:Fire(not hidden and not userHidden)
 end
+
+journalButton.Activated:Connect(function()
+	lastActivity = os.clock()
+	if autoHidden then setHidden(false) end
+	openJournalSignal:Fire()
+end)
 
 local function formatTime(seconds: number): string
 	seconds = math.max(0, math.floor(seconds))
