@@ -28,7 +28,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Test session contention, stale writes, shutdown flush, DataStore outages, and join bursts in a separate staging universe.
 - [ ] Test full route completion, respawn, reconnect, and summit interruption recovery in Studio.
 - [ ] Add/verify comprehensive anti-teleport and movement validation before competitive ranking.
-- [ ] Add Summit badge and measured best-time pipeline. The profile now merges a lower positive BestTimeMs correctly, but no trusted route timer or public leaderboard is implemented. Best-time category rules must account for movement modifiers before a competitive global board is enabled.
+- [x] Add server-observed personal-best timing for fresh Base Camp expeditions; the timer starts after deliberate movement, persists atomically with the idempotent Summit receipt, survives deaths in the same run, and excludes partial-checkpoint rejoins.
+- [ ] Add the Summit badge and a public speedrun leaderboard. Ranked categories remain blocked until Windrunner Boots and other movement modifiers have an approved fairness policy; the current timer is server-observed, not a complete anti-cheat proof.
 
 ## Phase 3 — Summit story and Memory Fragments
 - [x] Server-controlled Solo/Duo story selection scaffold.
