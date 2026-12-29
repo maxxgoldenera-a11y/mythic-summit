@@ -38,14 +38,14 @@ local function weatherFor(zone: string, cycleIndex: number): string
 end
 
 function Service.Init()
-	local startedAt = os.clock()
-	local lastWeatherCycle = -1
 	local initialClock = Lighting.ClockTime
+	local startEpoch = os.time() - math.floor((initialClock / 24) * DAY_CYCLE_SECONDS)
+	local lastWeatherCycle = -1
 	task.spawn(function()
 		while true do
-			local elapsed = os.clock() - startedAt
+			local elapsed = os.time() - startEpoch
 			local dayFraction = (elapsed % DAY_CYCLE_SECONDS) / DAY_CYCLE_SECONDS
-			Lighting.ClockTime = (initialClock + dayFraction * 24) % 24
+			Lighting.ClockTime = dayFraction * 24
 			Workspace:SetAttribute("MythicWorldClockTime", Lighting.ClockTime)
 
 			local cycleIndex = math.floor(elapsed / WEATHER_HOLD_SECONDS)
