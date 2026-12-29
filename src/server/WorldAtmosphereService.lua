@@ -61,6 +61,8 @@ function Service.Init()
 			local windPhase = (elapsed % 240) / 240
 			local windStrength = 0.25 + 0.55 * (0.5 + 0.5 * math.sin(windPhase * math.pi * 2))
 			Workspace:SetAttribute("MythicWindStrength", windStrength)
+			local windAngle = windPhase * math.pi * 2
+			Workspace:SetAttribute("MythicWindDirection", Vector3.new(math.cos(windAngle), 0, math.sin(windAngle)))
 			Workspace:SetAttribute("MythicWindUpdatedAt", Workspace:GetServerTimeNow())
 			task.wait(UPDATE_INTERVAL)
 		end
