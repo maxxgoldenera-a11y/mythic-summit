@@ -21,7 +21,7 @@ Trail Items are optional tools that make long expeditions more comfortable. They
 - Restore the character's normal WalkSpeed immediately when unequipped, on death, on respawn, and when the player leaves.
 - The server validates the equipped state and clamps the resulting WalkSpeed to the configured limit.
 - Never trust a client-reported speed or client-created Tool.
-- Do not let the coil alter checkpoint order, grant progress, or bypass server-side summit validation.
+- Do not let Windrunner Boots alter checkpoint order, grant progress, or bypass server-side summit validation.
 
 The 10% value is a starting point for playtesting, not a final balance value. If it makes precision sections less controllable, reduce it or make it unavailable while the player is inside explicitly marked precision challenge volumes. Do not silently change movement in the middle of a jump. Wind particles must remain lightweight, avoid covering the feet/landing surfaces, and respect the player's local visual-quality setting.
 
@@ -37,7 +37,7 @@ The exact unlock checkpoint should be selected after the first route playtest. A
 
 ## Competitive integrity
 
-- Assisted runs should be recorded separately from unassisted best-time records if the coil materially changes movement.
+- Assisted runs should be recorded separately from unassisted best-time records if Windrunner Boots materially change movement.
 - The item must never grant summit eligibility or bypass the existing server-awarded completion flow.
 - If a future leaderboard supports assisted runs, label the category clearly rather than mixing the times.
 
