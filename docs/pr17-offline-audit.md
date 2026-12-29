@@ -35,19 +35,15 @@ Status: source syntax passes the pinned Luau compiler. No Roblox Studio runtime 
 - MessagingService, TextService, MemoryStore, TeleportService, DataStore schedule claims, and global event reconciliation require multi-server staging tests.
 - Test touch controls, gamepad navigation, R6/R15 foot trails, six-player Group Emote, consent rejection, server capacity, wildlife pathfinding, audio routing, weather transitions, and low-end Android performance.
 
-## Known implementation scope not completed by PR #17
+## Remaining offline / Studio work
 
-These are already approved design systems but still need offline implementation or Studio assets:
-- Mystery Journal UI and complete mystery registry (story Memory Fragment collection is separate).
-- Final Mystery Journal world content still needs authoring: MysteryId entries, names/descriptions, original illustrations, and tagged trigger placement. The six-category, six-zone discovery framework, secure server-side content reveal, progress UI, and persistence are implemented.
-- Achievement/Title system is implemented with the approved 18-category structure (6 Exploration, 6 Climbing Progress, 3 Lonely Soul & Lore, 2 Mystery Journal, 1 Summit Completion), persistent earned titles, equip/hide controls, and replicated overhead title display. The main HUD exists; the Title Collection panel displays unlock requirements.
-- Photo Mode and Roblox CaptureService screenshot saving/local gallery browser are now implemented in `PhotoMode.client.lua`; pose/expressions, full visual-polish review, and device compatibility remain Studio gates.
-- TextService-filtered Summit Memory Billboard is implemented with one session-fenced note per player, cross-server latest-note index, and owner edit/delete; multi-server and filter behavior remain staging gates.
-- Revive and Trail Hint gameplay handlers are implemented with atomic inventory spending and durable pending-effect recovery. Revive uses a short post-death window and the existing checkpoint respawn pipeline; product IDs remain disabled pending staging tests.
-- Global Top 100 speedrun leaderboard is now implemented as a derived OrderedDataStore projection and tagged physical board.
-- Region selection UI, VIP nameplate/lounge, Aura Sanctuary, donation kiosks/anonymous display UX.
-- Seasonal Base Camp decoration and free cosmetic reward grant logic. Event scheduling/announcements are implemented; seasonal art/rewards are not.
-- Full final world art and final obstacle tuning.
+- Final Mystery Journal world content: author MysteryId entries, names/descriptions, original illustrations, and tagged trigger placements. The six-category/six-zone framework, secure reveal, progress UI, and persistence are implemented.
+- Configure original animation, audio, particle, and illustration assets; no placeholder IDs should be treated as production assets.
+- Build and tune Base Camp NPC models, campfire/guitar props, seating, photo spots, wildlife models, foliage, weather emitters, and physical Aura/VIP/leaderboard/donation structures.
+- Configure Creator Dashboard settings, trusted group-owned admin IDs, badge/Game Pass/Developer Product IDs, and permitted private-server settings.
+- Test TextService, DataStore/session contention, Marketplace receipts, MessagingService, MemoryStore, TeleportService, multi-server behavior, physics, animation replication, CaptureService permissions, mobile/gamepad UI, and low-end Android performance in Studio/staging.
+- Donation anonymous-display/privacy UX and seasonal decoration/reward assets remain incomplete; do not invent product IDs, schedule, cosmetic assets, or donor privacy defaults.
+- Complete final world art, obstacle timing/landing geometry, and measured first-clear playtests.
 
 ## Follow-up audit correction
 
@@ -80,11 +76,11 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 ## Follow-up implementation — Core progress HUD
 - Added `src/client/MythicHUD.client.lua` for Summit count, checkpoint progress/name, current zone, and the run timer driven by server-published `RunStartedAtUnix`.
 - HUD auto-hides after 12 seconds of inactivity and preserves a small Show UI control after both automatic and explicit hiding.
-- Journal, Achievement/Tracker, and Inventory buttons are not presented as functional yet; those systems remain separate implementation work.
+- The HUD now opens Memories, Mysteries, and Achievements. Inventory navigation remains pending until a dedicated inventory panel is implemented.
 ## Follow-up implementation — Six-region Memory Journal
 - `MemoryFragmentService` now publishes each of the six collected flags as player attributes after its session-fenced profile loads.
 - Added `MysteryJournal.client.lua`, opened by the progress HUD Journal button. It shows six region entries, discovered/undiscovered state, aggregate progress, and The Lonely Soul epilogue status.
-- This is the Memory Fragment journal foundation only. The full mystery registry, additional lore entries, and achievement tracker remain unimplemented.
+- This is the six-fragment Memory Fragment journal. The full Mystery Journal and achievement tracker are implemented separately.
 ## Follow-up implementation — Trail Hint and validation correction
 - Trail Hint clue content is now server-only under `ServerStorage/MysteryHintContent`; Workspace hint points expose only a MysteryId, preventing clients from reading unearned clue text.
 - The selected MysteryId is persisted in the consumable pending-effect record. Reconnect recovery therefore restores the same mystery clue rather than selecting a different nearby clue.
@@ -95,7 +91,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `AuraVisualQuality.client.lua`: touch-first clients locally scale all replicated Aura particle rates to 55%; desktop/controller clients retain full authored rates.
 - This is a visual-only client optimization. Device-specific particle budget and thermal/performance behavior still require Studio/device profiling.
 ## Final source validation snapshot
-- Latest PR head Luau Syntax Validation run #480 passed: all repository Luau files compiled with the pinned compiler, including the achievement/title, Revive, and Mystery Journal source.
+- Latest PR head Luau Syntax Validation run #484 passed: all repository Luau files compiled with the pinned compiler, including the main HUD achievement-navigation integration.
 - This is syntax-only validation. No Roblox Studio engine, physics, animation, CaptureService, Marketplace, MessagingService, DataStore staging, multiplayer, or device-performance tests are represented by this result.
 
 ## Follow-up implementation — Achievements and Title Collection
@@ -125,3 +121,10 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - The registry contains exactly 18 achievements: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion.
 - Six Exploration milestones trigger on first reaching each zone's opening checkpoint; six Climbing Progress milestones trigger on each zone's final checkpoint. The three Lore milestones track first Memory Fragment, all six Memory Fragments, and epilogue completion. Mystery Journal milestones track first discovery and 100% completion; they grant no separate badge/title. First Summit is the single Summit Completion achievement.
 - Achievement title rewards remain permanent and cosmetic. `Master of Mysteries` is a separate special title granted only for 100% of all registered mysteries.
+
+
+## HUD navigation integration — latest update
+- Added an Achievements button to the main progress HUD and connected it to the existing Achievements & Titles panel through a local BindableEvent.
+- Kept the existing standalone Titles button as a secondary entry point; no server authority or achievement reward rules changed.
+- Updated client installation notes. Inventory navigation remains pending because a dedicated inventory panel has not yet been authored.
+- GitHub Actions Luau Syntax Validation run #484 passed for source head `a18dbe15965dcf37a12e168949d42964a1bca59d`.
