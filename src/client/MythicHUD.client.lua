@@ -28,7 +28,7 @@ local function makePanel(name: string, position: UDim2, size: UDim2): Frame
 	return panel
 end
 
-local stats = makePanel("Progress", UDim2.fromOffset(12, 12), UDim2.fromOffset(220, 126))
+local stats = makePanel("Progress", UDim2.fromOffset(12, 12), UDim2.fromOffset(220, 156))
 local statsText = Instance.new("TextLabel")
 statsText.BackgroundTransparency = 1
 statsText.Position = UDim2.fromOffset(10, 7)
@@ -50,33 +50,31 @@ openJournalSignal.Parent = signals
 local openMysteriesSignal = signals:FindFirstChild("OpenMysteries") or Instance.new("BindableEvent")
 openMysteriesSignal.Name = "OpenMysteries"
 openMysteriesSignal.Parent = signals
+local openAchievementsSignal = signals:FindFirstChild("OpenAchievements") or Instance.new("BindableEvent")
+openAchievementsSignal.Name = "OpenAchievements"
+openAchievementsSignal.Parent = signals
 local visibilitySignal = signals:FindFirstChild("VisibilityChanged") or Instance.new("BindableEvent")
 visibilitySignal.Name = "VisibilityChanged"
 visibilitySignal.Parent = signals
 
-local journalButton = Instance.new("TextButton")
-journalButton.Name = "OpenJournal"
-journalButton.Position = UDim2.fromOffset(10, 92)
-journalButton.Size = UDim2.fromOffset(92, 26)
-journalButton.BackgroundColor3 = Color3.fromRGB(42, 58, 65)
-journalButton.TextColor3 = Color3.fromRGB(183, 243, 107)
-journalButton.Font = Enum.Font.GothamBold
-journalButton.TextSize = 11
-journalButton.Text = "MEMORIES"
-journalButton.Parent = stats
-Instance.new("UICorner", journalButton).CornerRadius = UDim.new(0, 7)
+local function makeNavButton(name: string, text: string, position: UDim2, size: UDim2): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Position = position
+	button.Size = size
+	button.BackgroundColor3 = Color3.fromRGB(42, 58, 65)
+	button.TextColor3 = Color3.fromRGB(183, 243, 107)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 11
+	button.Text = text
+	button.Parent = stats
+	Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
+	return button
+end
 
-local mysteriesButton = Instance.new("TextButton")
-mysteriesButton.Name = "OpenMysteries"
-mysteriesButton.Position = UDim2.fromOffset(108, 92)
-mysteriesButton.Size = UDim2.fromOffset(100, 26)
-mysteriesButton.BackgroundColor3 = Color3.fromRGB(42, 58, 65)
-mysteriesButton.TextColor3 = Color3.fromRGB(183, 243, 107)
-mysteriesButton.Font = Enum.Font.GothamBold
-mysteriesButton.TextSize = 11
-mysteriesButton.Text = "MYSTERIES"
-mysteriesButton.Parent = stats
-Instance.new("UICorner", mysteriesButton).CornerRadius = UDim.new(0, 7)
+local journalButton = makeNavButton("OpenJournal", "MEMORIES", UDim2.fromOffset(10, 92), UDim2.fromOffset(92, 26))
+local mysteriesButton = makeNavButton("OpenMysteries", "MYSTERIES", UDim2.fromOffset(108, 92), UDim2.fromOffset(100, 26))
+local achievementsButton = makeNavButton("OpenAchievements", "ACHIEVEMENTS", UDim2.fromOffset(10, 122), UDim2.fromOffset(198, 26))
 
 local timerPanel = makePanel("SpeedrunTimer", UDim2.new(1, -172, 0, 12), UDim2.fromOffset(160, 54))
 local timerText = Instance.new("TextLabel")
@@ -137,6 +135,11 @@ mysteriesButton.Activated:Connect(function()
 	lastActivity = os.clock()
 	if autoHidden then setHidden(false) end
 	openMysteriesSignal:Fire()
+end)
+achievementsButton.Activated:Connect(function()
+	lastActivity = os.clock()
+	if autoHidden then setHidden(false) end
+	openAchievementsSignal:Fire()
 end)
 
 local function formatTime(seconds: number): string
