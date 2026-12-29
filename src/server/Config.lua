@@ -18,6 +18,8 @@ Config.DataStores = {
 }
 Config.AutosaveIntervalSeconds = 120
 Config.LeaderboardWriteCooldownSeconds = 30
+-- Keep ranked speedruns disabled until Studio/staging route-integrity validation passes.
+Config.SpeedrunLeaderboardEnabled = false
 -- Replace zero values with IDs created in the Roblox Creator Dashboard.
 -- Aura is the Premium bundle Game Pass. Radio is intentionally not monetized.
 Config.GamePasses = { VIP = 0, Aura = 0 }
