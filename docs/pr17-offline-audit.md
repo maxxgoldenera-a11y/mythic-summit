@@ -126,7 +126,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 ## HUD navigation integration — latest update
 - Added an Achievements button to the main progress HUD and connected it to the existing Achievements & Titles panel through a local BindableEvent.
 - Kept the existing standalone Titles button as a secondary entry point; no server authority or achievement reward rules changed.
-- Updated client installation notes. Inventory navigation remains pending because a dedicated inventory panel has not yet been authored.
+- At this historical checkpoint, Inventory navigation was still pending; the dedicated panel was implemented in the subsequent Inventory update below.
 - GitHub Actions Luau Syntax Validation run #484 passed for source head `a18dbe15965dcf37a12e168949d42964a1bca59d`.
 
 
@@ -137,3 +137,14 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Item spending remains exclusively in the existing server-authoritative Revive and Trail Hint handlers. The panel does not grant, spend, or purchase items.
 - Updated the client installation notes. The new client script must be installed in StarterPlayerScripts in Studio.
 - Luau Syntax Validation runs #486 and #487 were triggered for the HUD and inventory commits; check their final conclusions before treating this update as syntax-validated.
+
+
+## Follow-up security and integration audit — Mystery Journal catalog
+- Reviewed the full MysteryDiscoveryService registry, discovery path, profile persistence boundary, and client catalog remote.
+- Discovery remains server-authoritative: the server validates the tagged part, approved zone/category/mode, required content, living character, and proximity before calling the session-fenced PlayerDataService mutation. Locked catalog entries omit names, descriptions, and illustration IDs.
+- Added a one-request-per-second per-player limit to the GetCatalog RemoteFunction. This endpoint is read-only and uses in-memory profile/registry data; the throttle reduces avoidable request flooding without changing normal UI behavior.
+- Per-player catalog throttle state is cleared on PlayerRemoving. Discovery touch debounce remains separately scoped per player and mystery.
+- Reviewed session-generation fencing for the consumable inventory: ProfileSessionCoordinator advances the inventory record generation before publishing session readiness, preserving the existing inventory payload while preventing stale-session writes. Inventory reads therefore validate against the active generation; pending Revive/Trail Hint effects remain recoverable after a new session is fenced.
+- Reviewed Revive recovery: the pending spend is acknowledged only after a living character and CheckpointDataReady are confirmed. This still needs Studio testing for character reload timing and crash/rejoin boundaries; it is not an exactly-once gameplay guarantee.
+- Reviewed GlobalEventService admin actions: server-side creator/allowlist authorization, TextService broadcast filtering, action cooldown, target validation, bounded schedule horizon, and durable schedule claim are present. Cross-server delivery and lease-expiry behavior remain staging gates.
+- This is a source-level audit and hardening pass, not Roblox runtime validation.
