@@ -128,3 +128,12 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Kept the existing standalone Titles button as a secondary entry point; no server authority or achievement reward rules changed.
 - Updated client installation notes. Inventory navigation remains pending because a dedicated inventory panel has not yet been authored.
 - GitHub Actions Luau Syntax Validation run #484 passed for source head `a18dbe15965dcf37a12e168949d42964a1bca59d`.
+
+
+## Inventory panel — latest update
+- Added `src/client/Inventory.client.lua` as a read-only inventory overview for server-published Revive and Trail Hint balances.
+- Added the Inventory entry to `MythicHUD.client.lua`, using a local BindableEvent; no client-to-server inventory mutation remote was added.
+- A not-yet-loaded or unavailable balance displays as a dash rather than being misrepresented as zero.
+- Item spending remains exclusively in the existing server-authoritative Revive and Trail Hint handlers. The panel does not grant, spend, or purchase items.
+- Updated the client installation notes. The new client script must be installed in StarterPlayerScripts in Studio.
+- Luau Syntax Validation runs #486 and #487 were triggered for the HUD and inventory commits; check their final conclusions before treating this update as syntax-validated.
