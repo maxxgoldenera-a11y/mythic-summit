@@ -91,6 +91,7 @@ end)
 local function refresh()
 	local count = tonumber(player:GetAttribute("Consumable_trail_hint")) or 0
 	useButton.Visible = count > 0 and player:GetAttribute("TrailHintText") == nil
+		and player:GetAttribute("TrailHintDataReady") == true and player:GetAttribute("TrailHintPending") ~= true
 	local hint = player:GetAttribute("TrailHintText")
 	local expiresAt = tonumber(player:GetAttribute("TrailHintExpiresAt"))
 	if typeof(hint) == "string" and hint ~= "" and expiresAt then
@@ -106,6 +107,8 @@ end
 player:GetAttributeChangedSignal("Consumable_trail_hint"):Connect(refresh)
 player:GetAttributeChangedSignal("TrailHintText"):Connect(refresh)
 player:GetAttributeChangedSignal("TrailHintExpiresAt"):Connect(refresh)
+player:GetAttributeChangedSignal("TrailHintDataReady"):Connect(refresh)
+player:GetAttributeChangedSignal("TrailHintPending"):Connect(refresh)
 task.spawn(function()
 	while true do
 		refresh()
