@@ -12,7 +12,7 @@ local Inventory = require(script.Parent.ConsumableInventoryService)
 local Service = {}
 local remotes: Folder
 local useRemote: RemoteFunction
-local pending: {[Player]: {{UseId: string, ItemId: string, CreatedAt: number}}} = {}
+local pending: {[Player]: {{UseId: string, ItemId: string, CreatedAt: number, MysteryId: string?}}} = {}
 local busy: {[Player]: boolean} = {}
 local lastUse: {[Player]: number} = {}
 local USE_COOLDOWN = 3
@@ -50,6 +50,25 @@ local function nearestMysteryHint(player: Player): (BasePart?, string?, string?)
 	return bestPart, bestText, bestId
 end
 
+local function mysteryHintById(player: Player, mysteryId: string): (BasePart?, string?, string?)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then return nil, nil, nil end
+	for _, instance in CollectionService:GetTagged("MysteryHintPoint") do
+		if instance:IsA("BasePart") and instance:GetAttribute("MysteryId") == mysteryId
+			and (root.Position - instance.Position).Magnitude <= MAX_DISTANCE then
+			local hintText = instance:GetAttribute("HintText")
+			if typeof(hintText) == "string" then
+				local ok, characters = pcall(utf8.len, hintText)
+				if ok and typeof(characters) == "number" and characters > 0 and characters <= MAX_HINT_CHARACTERS then
+					return instance, hintText, mysteryId
+				end
+			end
+		end
+	end
+	return nil, nil, nil
+end
+
 local function clearHint(player: Player, useId: string)
 	if player:GetAttribute("ActiveTrailHintId") ~= useId then return end
 	player:SetAttribute("ActiveTrailHintId", nil)
@@ -62,7 +81,7 @@ local function completePending(player: Player, useId: string): boolean
 	return Inventory.CompleteEffect(player, "trail_hint", useId)
 end
 
-local function applyEffect(player: Player, effect: {UseId: string, ItemId: string, CreatedAt: number}): boolean
+local function applyEffect(player: Player, effect: {UseId: string, ItemId: string, CreatedAt: number, MysteryId: string?}): boolean
 	if not Session.IsReady(player) or effect.ItemId ~= "trail_hint" then return false end
 	local expiresAt = effect.CreatedAt + HINT_DURATION
 	if expiresAt <= os.time() then
@@ -73,7 +92,12 @@ local function applyEffect(player: Player, effect: {UseId: string, ItemId: strin
 	end
 	if player:GetAttribute("ActiveTrailHintId") ~= nil then return false end
 
-	local _part, hintText, mysteryId = nearestMysteryHint(player)
+	local _part, hintText, mysteryId
+	if effect.MysteryId then
+		_part, hintText, mysteryId = mysteryHintById(player, effect.MysteryId)
+	else
+		_part, hintText, mysteryId = nearestMysteryHint(player)
+	end
 	if not hintText or not mysteryId then return false end
 	player:SetAttribute("ActiveTrailHintId", effect.UseId)
 	player:SetAttribute("TrailHintText", hintText)
@@ -135,12 +159,12 @@ function Service.Init()
 		busy[player] = true
 		lastUse[player] = now
 		local useId = HttpService:GenerateGUID(false)
-		local consumed, newlyConsumed = Inventory.Consume(player, "trail_hint", useId)
+		local consumed, newlyConsumed = Inventory.Consume(player, "trail_hint", useId, {MysteryId = mysteryId})
 		if not consumed or not newlyConsumed then
 			busy[player] = nil
 			return {ok = false, message = "No Trail Hints available or inventory is unavailable."}
 		end
-		local effect = {UseId = useId, ItemId = "trail_hint", CreatedAt = os.time()}
+		local effect = {UseId = useId, ItemId = "trail_hint", CreatedAt = os.time(), MysteryId = mysteryId}
 		local applied = applyEffect(player, effect)
 		if not applied then
 			pending[player] = pending[player] or {}
