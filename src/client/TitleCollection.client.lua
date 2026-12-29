@@ -101,7 +101,7 @@ local function refresh()
 		text.Font = Enum.Font.Gotham
 		text.TextSize = 12
 		text.TextColor3 = Color3.new(1,1,1)
-		text.Text = (item.Unlocked and "✓ " or "🔒 ") .. item.Name .. "\n" .. item.Description .. (item.Unlocked and ("  •  " .. item.Title) or "")
+		text.Text = (item.Unlocked and "✓ " or "🔒 ") .. item.Name .. "\n" .. item.Description .. (item.Unlocked and item.Title ~= "" and ("  •  " .. item.Title) or "")
 		text.Parent = row
 		local button = Instance.new("TextButton")
 		button.Size = UDim2.fromOffset(102, 38)
