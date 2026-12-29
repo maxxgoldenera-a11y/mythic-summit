@@ -351,6 +351,17 @@ The following fixes were applied after the independent PR #16 audit. These are i
 | Lost summit response | Commit Summit receipt and BestTimeMs, then simulate a lost response and retry | Summit count and personal best remain idempotent; the retry cannot regress either value |
 | Invalid run duration | Attempt to submit a negative, non-finite, too-short, or over-24-hour duration | The run duration is ignored; the Summit award path remains independent |
 
+### First Summit badge tests
+
+| Badge ID disabled | Keep `Config.Badges.FirstSummit = 0` | No BadgeService request is made and Summit gameplay is unaffected |
+| Badge enabled | Configure a valid enabled experience badge and complete a first Summit | Badge is awarded server-side after the durable Summit receipt |
+| Existing Summit owner | Join with `Summits >= 1` and a valid badge ID | Join-time recovery attempts the badge without requiring another Summit |
+| Already owns badge | Join with the badge already owned | No duplicate award attempt is made |
+| Badge service failure | Simulate GetBadgeInfoAsync/UserHasBadgeAsync/AwardBadgeAsync failure | Summit, checkpoint reset, and story still complete; a later join or Summit can retry |
+| Player leaves during badge request | Remove player while a BadgeService call yields | No stale profile mutation occurs; badge delivery may complete independently for the UserId |
+| Badge disabled | Configure a badge that is not enabled | Award is skipped with a warning; no gameplay progression is blocked |
+
+
 
 | Marketplace entitlement unknown | Inject UserOwnsGamePassAsync error on Aura load and refresh | Premium access remains denied until verified; equipped Aura selection is not erased from the saved profile. |
 
