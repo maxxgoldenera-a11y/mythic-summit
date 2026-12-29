@@ -10,6 +10,7 @@ local Config = require(script.Parent.Config)
 local Session = require(script.Parent.ProfileSessionCoordinator)
 local profileStore = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)
 local LeaderboardService = require(script.Parent.LeaderboardService)
+local SpeedrunLeaderboardService = require(script.Parent.SpeedrunLeaderboardService)
 
 local PlayerDataService = {}
 
@@ -151,6 +152,9 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	-- Reconcile the derived global ranking from the durable profile on every join.
 	-- This repairs a leaderboard projection missed during a previous server outage.
 	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
+	if profiles[player.UserId].BestTimeMs > 0 then
+		SpeedrunLeaderboardService.SetBestTimeMs(player.UserId, profiles[player.UserId].BestTimeMs)
+	end
 	return true
 end
 
@@ -232,6 +236,9 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 	profiles[player.UserId] = profile
 	player:SetAttribute("Summits", profile.Summits)
 	player:SetAttribute("BestTimeMs", profile.BestTimeMs)
+	if profile.BestTimeMs > 0 then
+		SpeedrunLeaderboardService.SetBestTimeMs(player.UserId, profile.BestTimeMs)
+	end
 	return true, profile.Summits, awardedNow, newBest
 end
 
