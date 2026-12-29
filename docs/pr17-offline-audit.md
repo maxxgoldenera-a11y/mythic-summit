@@ -67,4 +67,4 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `src/client/PhotoMode.client.lua` with character-focus/free-scenery camera modes, orbit/tilt/zoom controls, and Natural/Warm/Dreamy/Monochrome local filters.
 - Screenshot capture uses `CaptureService:TakeScreenshotCaptureAsync` and the Roblox-managed save prompt. The gallery requests read/upload permission and displays the current page of local Roblox Captures.
 - No arbitrary device filesystem access, server-side image storage, or automatic upload to the experience is used.
-- Pinned Luau syntax validation is running for this client change. Roblox CaptureService capability/permissions, touch layout, image preview, and camera restoration still require Studio/device testing.
+- GitHub Actions Luau Syntax Validation run #337 completed successfully for the Photo Mode source. Roblox CaptureService capability/permissions, touch layout, image preview, and camera restoration still require Studio/device testing.
