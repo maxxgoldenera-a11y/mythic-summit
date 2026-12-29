@@ -26,7 +26,7 @@ gui.Parent = playerGui
 local panel = Instance.new("Frame")
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.new(0.9, 0, 0.78, 0)
+panel.Size = UDim2.new(0.9, 0, 0.88, 0)
 panel.BackgroundColor3 = Color3.fromRGB(18, 23, 29)
 panel.Visible = false
 panel.Parent = gui
@@ -81,11 +81,11 @@ status.Parent = panel
 
 local list = Instance.new("Frame")
 list.BackgroundTransparency = 1
-list.Position = UDim2.fromOffset(14, 104)
-list.Size = UDim2.new(1, -28, 0, 270)
+list.Position = UDim2.fromOffset(14, 100)
+list.Size = UDim2.new(1, -28, 0, 150)
 list.Parent = panel
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 7)
+layout.Padding = UDim.new(0, 4)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = list
 
@@ -93,7 +93,7 @@ local rows = {}
 for index, fragment in FRAGMENTS do
 	local row = Instance.new("Frame")
 	row.Name = fragment.Id
-	row.Size = UDim2.new(1, 0, 0, 36)
+	row.Size = UDim2.new(1, 0, 0, 22)
 	row.BackgroundColor3 = Color3.fromRGB(35, 43, 51)
 	row.BorderSizePixel = 0
 	row.LayoutOrder = index
@@ -104,7 +104,7 @@ for index, fragment in FRAGMENTS do
 	name.Position = UDim2.fromOffset(10, 0)
 	name.Size = UDim2.new(1, -105, 1, 0)
 	name.Font = Enum.Font.GothamBold
-	name.TextSize = 12
+	name.TextSize = 11
 	name.TextColor3 = Color3.fromRGB(235, 240, 244)
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.Text = fragment.Name
@@ -113,9 +113,9 @@ for index, fragment in FRAGMENTS do
 	state.Name = "State"
 	state.BackgroundTransparency = 1
 	state.Position = UDim2.new(1, -96, 0, 0)
-	state.Size = UDim2.fromOffset(86, 36)
+	state.Size = UDim2.fromOffset(86, 22)
 	state.Font = Enum.Font.GothamBold
-	state.TextSize = 10
+	state.TextSize = 9
 	state.TextXAlignment = Enum.TextXAlignment.Right
 	state.Parent = row
 	rows[fragment.Id] = state
