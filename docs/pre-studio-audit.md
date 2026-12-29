@@ -38,13 +38,13 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 - Fresh player, returning player, concurrent login from two servers, lease takeover, and stale-session write rejection.
 - DataStore outage during load, grant, spend, flush, checkpoint save, and summit reset.
-- 1/5/10/20 concurrent joins and request-budget monitoring; clean join currently fences 23 keys sequentially.
+- 1/5/10/20 concurrent joins and request-budget monitoring; with donation products disabled, a clean join fences 6 player-store keys plus the lease acquisition. If any donation product is enabled, 17 additional receipt keys are fenced (23 store keys plus lease acquisition).
 - Rapid equip/unequip during autosave; Aura rejoin; story reward repair after an interrupted grant.
 - Two clients: Full Visibility, per-viewer quality controls, zone intensity, respawn cleanup, and multiple Mythic Auras.
 - Six Memory Fragment prompts, duplicate collection, missing-fragment epilogue rejection, persisted epilogue, and Beyond the Summit entitlement.
 - Duplicate Developer Product receipt, concurrent cross-server receipt, retry after inventory grant but before receipt completion, and donation/non-donation isolation.
 - Consumable first use, replay, concurrent final-unit spend, insufficient balance, cross-item use-ID conflict, and crash between spend and effect.
-- Rewarded Video complete/cancel/retry, permanent Aura ownership, and eligibility/API behavior in an approved staging experience.
+- Rewarded Ad Aura remains dormant: verify product/Aura IDs stay empty and no ad presentation/access flow is exposed. Do not treat this optional feature as a launch gate.
 - Mobile, PC, and gamepad controls; low-end Android frame rate, memory, camera, and UI scale.
 
 ## Validation status
