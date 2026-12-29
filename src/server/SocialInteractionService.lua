@@ -72,6 +72,12 @@ if not catalogRemote then
 	catalogRemote.Name = "Catalog"
 	catalogRemote.Parent = remotes
 end
+local promptRemote = remotes:FindFirstChild("Prompt") :: RemoteEvent?
+if not promptRemote then
+	promptRemote = Instance.new("RemoteEvent")
+	promptRemote.Name = "Prompt"
+	promptRemote.Parent = remotes
+end
 
 local lastRequest: {[number]: number} = {}
 local activeTracks: {[number]: AnimationTrack} = {}
@@ -190,7 +196,7 @@ local function inviteGroup(host: Player, targetUserId: number)
 		return
 	end
 	pendingGroup[target.UserId] = {Host=host, ExpiresAt=os.clock() + INVITE_TTL}
-	notice(target, host.DisplayName .. " invited you to a Group Emote.")
+	promptRemote:FireClient(target, "Group", {HostUserId=host.UserId, HostName=host.DisplayName})
 	notice(host, "Group Emote invitation sent.")
 end
 
@@ -259,7 +265,7 @@ local function requestInteraction(from: Player, targetUserId: number, kind: stri
 		return
 	end
 	pendingInteraction[target.UserId] = {From=from, Kind=kind, ExpiresAt=os.clock() + INVITE_TTL}
-	notice(target, from.DisplayName .. " requested: " .. interaction.Name .. ".")
+	promptRemote:FireClient(target, "Interaction", {FromUserId=from.UserId, FromName=from.DisplayName, Kind=kind, Name=interaction.Name})
 	notice(from, "Interaction request sent. Waiting for approval.")
 end
 
