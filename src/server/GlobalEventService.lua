@@ -185,7 +185,12 @@ local function checkScheduledAnnouncements()
 	if not ok or typeof(list) ~= "table" then return end
 	local now = os.time()
 	for _, schedule in list do
-		if typeof(schedule) == "table" and schedule.Status ~= "Delivered"
+		-- A server-targeted schedule must only be claimed by its intended JobId.
+		-- Otherwise an unrelated server could acquire the global claim, publish a
+		-- message that every server correctly filters out, and mark it delivered.
+		local targetMatches = typeof(schedule) == "table"
+			and (schedule.Target ~= "server" or schedule.JobId == game.JobId)
+		if typeof(schedule) == "table" and targetMatches and schedule.Status ~= "Delivered"
 			and typeof(schedule.At) == "number" and schedule.At <= now then
 			local claimed = claimSchedule(tostring(schedule.Id))
 			if claimed then
