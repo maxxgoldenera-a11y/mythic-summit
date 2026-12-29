@@ -158,39 +158,64 @@ local function getState(player: Player)
 	}
 end
 
-local function updateAchievement(player: Player, achievementId: string, progress: number): boolean
-	local definition = nil
-	for _, candidate in ACHIEVEMENTS do if candidate.Id == achievementId then definition = candidate break end end
-	if not definition then return false end
+local function updateAchievements(player: Player, updates: {{Id: string, Progress: number, Target: number, TitleId: string}}): boolean
 	local progression = PlayerDataService.GetProgression(player)
 	if not progression then return false end
-	if progression.Achievements[achievementId] then return true end
-	local saved, current, completed = PlayerDataService.UpdateAchievementProgress(
-		player, achievementId, progress, definition.Target, definition.TitleId
-	)
+	local saved, results = PlayerDataService.UpdateAchievementProgressBatch(player, updates)
 	if not saved then return false end
-	if completed then
-		awardBadge(player, achievementId)
-		refreshAttributes(player)
-		achievementEvent:FireClient(player, "Unlocked", {
-			Id=definition.Id, Name=definition.Name, Icon=definition.Icon, Title=definition.Name,
-		})
-	else
-		achievementEvent:FireClient(player, "Progress", {Id=definition.Id, Progress=current, Target=definition.Target})
+	local anyNewCompletion = false
+	for id, result in results do
+		local previous = progression.AchievementProgress[id] or 0
+		if result.NewlyCompleted then
+			anyNewCompletion = true
+			awardBadge(player, id)
+			for _, definition in ACHIEVEMENTS do
+				if definition.Id == id then
+					achievementEvent:FireClient(player, "Unlocked", {
+						Id=definition.Id, Name=definition.Name, Icon=definition.Icon, Title=definition.Name,
+					})
+					break
+				end
+			end
+		elseif result.Progress > previous then
+			achievementEvent:FireClient(player, "Progress", {Id=id, Progress=result.Progress, Target=updates[1].Target})
+		end
 	end
+	if anyNewCompletion then refreshAttributes(player) end
 	return true
 end
 
-function Service.RecordZone(player: Player, zoneName: string)
+local function updateAchievement(player: Player, achievementId: string, progress: number): boolean
 	for _, definition in ACHIEVEMENTS do
-		if definition.Zone == zoneName then updateAchievement(player, definition.Id, 1) end
+		if definition.Id == achievementId then
+			return updateAchievements(player, {{
+				Id=definition.Id, Progress=progress, Target=definition.Target, TitleId=definition.TitleId,
+			}})
+		end
 	end
+	return false
+end
+function Service.RecordZone(player: Player, zoneName: string)
+	local updates = {}
+	for _, definition in ACHIEVEMENTS do
+		if definition.Zone == zoneName then
+			table.insert(updates, {Id=definition.Id, Progress=1, Target=definition.Target, TitleId=definition.TitleId})
+		end
+	end
+	if #updates > 0 then updateAchievements(player, updates) end
 end
 
 function Service.RecordCheckpoint(player: Player, checkpointId: number)
+	local updates = {}
 	for _, definition in ACHIEVEMENTS do
-		if definition.Checkpoint then updateAchievement(player, definition.Id, math.min(checkpointId, definition.Target)) end
+		if definition.Checkpoint then
+			table.insert(updates, {
+				Id=definition.Id, Progress=math.min(checkpointId, definition.Target),
+				Target=definition.Target, TitleId=definition.TitleId,
+			})
+		end
 	end
+	if #updates > 0 then updateAchievements(player, updates) end
 end
 
 function Service.RecordLonelySoulEncounter(player: Player)
@@ -206,8 +231,15 @@ function Service.RecordStoryComplete(player: Player)
 end
 
 function Service.RecordMysteryProgress(player: Player, found: number, total: number)
-	if found > 0 then updateAchievement(player, "mystery_first_discovery", 1) end
-	if total > 0 and found >= total then updateAchievement(player, "mystery_all_discovered", 1) end
+	local updates = {}
+	for _, definition in ACHIEVEMENTS do
+		if definition.Id == "mystery_first_discovery" and found > 0 then
+			table.insert(updates, {Id=definition.Id, Progress=1, Target=definition.Target, TitleId=definition.TitleId})
+		elseif definition.Id == "mystery_all_discovered" and total > 0 then
+			table.insert(updates, {Id=definition.Id, Progress=if found >= total then 1 else 0, Target=definition.Target, TitleId=definition.TitleId})
+		end
+	end
+	if #updates > 0 then updateAchievements(player, updates) end
 end
 
 function Service.RecordSummit(player: Player)
