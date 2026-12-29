@@ -38,6 +38,13 @@ local function newProfile(): StoryProfile
 	return {Collected = {}, EpilogueCompleted = false, SessionGeneration = 0}
 end
 
+local function hasCurrentProfile(player: Player): boolean
+	local profile = profiles[player.UserId]
+	local generation = Session.GetGeneration(player)
+	return loaded[player.UserId] == true and generation ~= nil
+		and profile ~= nil and profile.SessionGeneration == generation
+end
+
 local function sanitize(raw: any): StoryProfile
 	local profile = newProfile()
 	if typeof(raw) ~= "table" then return profile end
@@ -61,7 +68,7 @@ end
 
 local function publish(player: Player)
 	local profile = profiles[player.UserId]
-	if not profile then return end
+	if not profile or not hasCurrentProfile(player) then return end
 	local count = countCollected(profile)
 	player:SetAttribute("MemoryFragmentsCollected", count)
 	player:SetAttribute("MemoryFragmentsTotal", FRAGMENT_COUNT)
@@ -173,7 +180,7 @@ end
 local function collectFragment(player: Player, fragmentId: string, part: BasePart, prompt: ProximityPrompt)
 	local userId = player.UserId
 	local generation = Session.GetGeneration(player)
-	if not generation or not loaded[userId] or (busy[userId] and busyGeneration[userId] == generation)
+	if not generation or not hasCurrentProfile(player) or (busy[userId] and busyGeneration[userId] == generation)
 		or not Session.IsReady(player) or not FRAGMENTS[fragmentId] then return end
 	if not isNearPrompt(player, part, prompt) then return end
 	local profile = profiles[userId]
@@ -293,6 +300,7 @@ end
 
 function Service.Flush(player: Player)
 	local generation = Session.GetGeneration(player)
+	if not generation or not hasCurrentProfile(player) then return true end
 	while generation and busy[player.UserId] and busyGeneration[player.UserId] == generation do
 		task.wait(0.05)
 	end
