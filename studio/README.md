@@ -1,8 +1,8 @@
 # Roblox Studio assembly notes
 
-Build the first playable slice in Workspace/Map. Keep checkpoints in Workspace/Checkpoints and tag each checkpoint BasePart with CollectionService tag `Checkpoint`; set its numeric `CheckpointId` attribute.
+For manual map assembly (without the generator), you may organize geometry under Workspace/Map and checkpoints under Workspace/Checkpoints. The services discover checkpoint and story objects by CollectionService tags and attributes, not by those folder names. The generated greybox instead lives under `Workspace.MYTHIC_SUMMIT_GENERATED`.
 
-Create server modules under ServerScriptService/Services and initialize them from a server Script. Test with Start Server + multiple clients. Test touch controls on an actual phone before expanding the route.
+Create server modules under ServerScriptService and place `Bootstrap.server.lua` directly inside ServerScriptService. Test with Start Server + multiple clients. Test touch controls on an actual phone before expanding the route.
 
 ## MYTHIC SUMMIT blockout generator
 
