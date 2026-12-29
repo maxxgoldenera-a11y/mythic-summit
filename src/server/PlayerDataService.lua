@@ -162,9 +162,12 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) or expeditionId == "" then return false, nil, false, false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false, nil, false, false end
-	local validRunTime = typeof(runTimeMs) == "number" and runTimeMs == runTimeMs
+	local acceptedRunTime: number? = nil
+	if typeof(runTimeMs) == "number" and runTimeMs == runTimeMs
 		and runTimeMs > -math.huge and runTimeMs < math.huge and runTimeMs >= 30000
-		and runTimeMs <= MAX_BEST_TIME_MS and runTimeMs % 1 == 0
+		and runTimeMs <= MAX_BEST_TIME_MS and runTimeMs % 1 == 0 then
+		acceptedRunTime = math.floor(runTimeMs)
+	end
 	local previousBest = profiles[player.UserId] and profiles[player.UserId].BestTimeMs or 0
 	local awardedNow = false
 	local ok, result = pcall(function()
@@ -180,8 +183,8 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 			end
 			-- The expedition receipt and personal-best update share one atomic write.
 			-- A retry after a lost response cannot award another Summit or regress the PB.
-			if validRunTime and (data.BestTimeMs == 0 or runTimeMs < data.BestTimeMs) then
-				data.BestTimeMs = runTimeMs
+			if acceptedRunTime and (data.BestTimeMs == 0 or acceptedRunTime < data.BestTimeMs) then
+				data.BestTimeMs = acceptedRunTime
 			end
 			data.SessionGeneration = generation
 			data.UpdatedAt = os.time()
