@@ -98,7 +98,7 @@ local function createAudioPanel()
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.Size = UDim2.fromOffset(250, 276)
-	panel.Position = UDim2.new(1, -264, 0, 266)
+	panel.Position = UDim2.new(1, -264, 0, 216)
 	panel.BackgroundColor3 = Color3.fromRGB(24, 27, 30)
 	panel.BackgroundTransparency = 0.12
 	panel.Visible = false
@@ -201,7 +201,10 @@ local function createAudioPanel()
 		button.Position = UDim2.fromOffset(8 + (index - 1) * 76, 240)
 		button.Text = value
 		button.Parent = panel
-		styleButton(button)
+		button.BackgroundColor3 = Color3.fromRGB(39, 44, 47)
+		button.TextColor3 = Color3.fromRGB(240, 240, 230)
+		button.Font = Enum.Font.GothamSemibold
+		button.TextSize = 11
 		button.Activated:Connect(function() applyQuality(value) end)
 		table.insert(qualityButtons, button)
 	end
