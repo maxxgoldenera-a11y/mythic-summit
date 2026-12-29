@@ -38,6 +38,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - ServerBrowserService
 - WorldAudioCueService
 - AudioSettingsService
+- WindrunnerBootsService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
@@ -157,3 +158,11 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - \`AudioSettingsService\` stores Background Music, Ambient Sound, Sound Effects, Character Voice volumes, and Low/Medium/High quality choice inside the existing session-fenced PlayerProfiles record.
 - The client uses the service's Get/Save remotes; it never writes directly to DataStore.
 - Existing profiles migrate through defaults (100% volume, High quality) without a new DataStore or extra join fence.
+
+
+## Windrunner Boots
+- \`WindrunnerBootsService\` grants every player a free Tool named \`Windrunner Boots\` in Backpack/StarterGear. The Tool has no Handle or avatar shoe mesh.
+- Select/hold the Tool and activate it to toggle the permanent +10% WalkSpeed modifier. It is equipped by default and has no cooldown.
+- Foot wind trails are generated locally on R6/R15 leg parts while moving. No shoe model is attached.
+- Personal-best eligibility is tied to the +10% baseline: if boots are disabled after a timed run starts, that run cannot submit a PB even if boots are re-equipped later. A fresh expedition can qualify again.
+- Test Tool activation on touch, keyboard, and gamepad; confirm the inventory icon does not block other mobile UI.
