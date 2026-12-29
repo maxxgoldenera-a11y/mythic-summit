@@ -10,3 +10,10 @@ Install `AuraWardrobe.client.lua` as a LocalScript in StarterPlayerScripts. It c
 
 ## Checkpoint status
 Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It displays short, non-blocking confirmations for saved checkpoints and server-side progression/save errors. Checkpoint decisions remain server-authoritative.
+
+
+## Social and world presentation
+- Install \`SocialInteraction.client.lua\` in StarterPlayerScripts for the mobile-friendly Emotes / Interact / Group UI and accept/decline prompts.
+- Install \`WorldAtmosphere.client.lua\` in StarterPlayerScripts for per-zone weather presentation, tagged foliage sway, audio groups, and local quality controls.
+- Native Roblox emotes remain available. Custom emote and paired-interaction playback stays unavailable until valid uploaded animation IDs are configured in the server service.
+- The audio sliders and quality preset are currently session-local presentation settings. Durable preference storage and Studio verification remain open tasks.
