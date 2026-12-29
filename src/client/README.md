@@ -40,3 +40,6 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 - Install `SummitMemoryBillboard.client.lua` in StarterPlayerScripts.
 - Interacting with a tagged Summit Memory Billboard opens the editor and latest public notes. Players can edit or delete their own single note.
 - All submitted text is filtered by TextService on the server. The board is public; users should not submit personal or sensitive information.
+## Trail Hint
+- Install `TrailHint.client.lua` in StarterPlayerScripts. It displays the server-provided mystery clue and its 10-minute expiry.
+- The client cannot select a clue or submit clue text; only tagged MysteryHintPoint content is eligible.
