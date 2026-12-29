@@ -189,11 +189,19 @@ local function updateZoneAudio()
 		local timeOfDay = sound:GetAttribute("TimeOfDay")
 		local cueName = sound:GetAttribute("CueName")
 		local kind = sound:GetAttribute("AudioKind")
-		local matches = (soundZone == nil or soundZone == zone or soundZone == "*")
-			and (soundWeather == nil or soundWeather == weather)
-			and (timeOfDay == nil or (timeOfDay == "Night" and (hour >= 18 or hour <= 6)) or (timeOfDay == "Day" and hour > 6 and hour < 18))
-			and (cueName == nil or cueName == cue or (cueName == "CampGuitar" and zone == "Base Camp" and (tonumber(Workspace:GetAttribute("MythicCampGuitarUntil")) or 0) > os.time()))
+		local weatherMatches = soundWeather == nil or soundWeather == weather
+			or (soundWeather == "Rain" and (weather == "Rain" or weather == "Drizzle"))
+			or (soundWeather == "Snow" and (weather == "Snow" or weather == "Blizzard"))
+			or (soundWeather == "Mist" and (weather == "Mist" or weather == "Fog" or weather == "WaterMist" or weather == "LuminousMist"))
+		local timeMatches = timeOfDay == nil
+			or (timeOfDay == "Night" and (hour >= 18 or hour <= 6))
+			or (timeOfDay == "Day" and hour > 6 and hour < 18)
+		local cueMatches = cueName == nil or cueName == cue
+			or (cueName == "CampGuitar" and zone == "Base Camp" and (tonumber(Workspace:GetAttribute("MythicCampGuitarUntil")) or 0) > os.time())
+		local matches = (soundZone == nil or soundZone == zone or soundZone == "*") and weatherMatches and timeMatches and cueMatches
 		local group = soundGroups[if typeof(kind) == "string" then kind else "SoundEffects"]
+		local continuous = kind == "BackgroundMusic" or kind == "AmbientSound"
+		if continuous then sound.Looped = true end
 		if group then sound.SoundGroup = group end
 		local baseVolume = tonumber(sound:GetAttribute("MythicBaseVolume"))
 		if not baseVolume then
@@ -209,7 +217,8 @@ local function updateZoneAudio()
 			soundTweenTokens[sound] = token
 			audioTargets[sound] = targetVolume
 			if targetVolume > 0 then
-				if not sound.IsPlaying then sound:Play() end
+				local shouldAutoPlay = continuous or (typeof(cueName) == "string" and cueName ~= "")
+				if shouldAutoPlay and not sound.IsPlaying then sound:Play() end
 				TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=targetVolume}):Play()
 			elseif sound.IsPlaying then
 				local tween = TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=0})
@@ -218,8 +227,6 @@ local function updateZoneAudio()
 					if soundTweenTokens[sound] == token and sound.Parent and sound.Volume <= 0.01 then sound:Stop() end
 				end)
 			end
-		elseif targetVolume > 0 and not sound.IsPlaying then
-			sound:Play()
 		end
 	end
 end
