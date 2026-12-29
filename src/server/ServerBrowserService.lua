@@ -89,8 +89,7 @@ joinServer.OnServerInvoke = function(player: Player, jobId: any)
 	local ok, value = pcall(function() return serverMap:GetAsync(jobId) end)
 	if not ok or typeof(value) ~= "table" then return false, "That server is no longer available." end
 	if value.PlaceId ~= game.PlaceId or value.JobId ~= jobId
-		or typeof(value.PlayerCount) ~= "number" or value.PlayerCount >= MAX_PLAYERS
-		or game.PrivateServerId ~= "" then
+		or typeof(value.PlayerCount) ~= "number" or value.PlayerCount >= MAX_PLAYERS then
 		return false, "That public server cannot be joined."
 	end
 	local teleported, err = pcall(function()
