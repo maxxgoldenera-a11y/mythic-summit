@@ -86,6 +86,18 @@ player:GetAttributeChangedSignal("CheckpointStatus"):Connect(function()
 	end
 end)
 
+player:GetAttributeChangedSignal("BestTimeNotice"):Connect(function()
+	local notice = player:GetAttribute("BestTimeNotice")
+	if typeof(notice) == "string" and notice ~= "" then
+		show(notice, false)
+	end
+end)
+
+local initialBestTimeNotice = player:GetAttribute("BestTimeNotice")
+if typeof(initialBestTimeNotice) == "string" and initialBestTimeNotice ~= "" then
+	show(initialBestTimeNotice, false)
+end
+
 local initialStatus = player:GetAttribute("CheckpointStatus")
 if typeof(initialStatus) == "string" and initialStatus ~= "" and initialStatus ~= "Ready" and initialStatus ~= "Saved" then
 	show(initialStatus, true)
