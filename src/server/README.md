@@ -36,6 +36,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - AmbientWildlifeService
 - GlobalEventService
 - ServerBrowserService
+- WorldAudioCueService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
@@ -142,3 +143,10 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - \`ServerBrowserService\` publishes only public servers to a MemoryStore sorted map, expires stale entries, and validates a selected JobId again before teleporting. Private server IDs/codes are never listed or exposed.
 - Target capacity is 20. Set the actual maximum player count in Creator Dashboard/Studio; the server browser's 20-player check is a matching guard, not a place-capacity setting.
 - Free Private Server pricing and Join Friend permissions are Creator Dashboard/Roblox platform settings, not Lua code. Roblox handles connection recovery while disconnected; saved checkpoints and profile recovery restore progress after a successful rejoin.
+
+
+## Music cue triggers and audio assets
+- Tag selected important obstacle trigger Parts with \`MusicCueTrigger\`, set \`CueName=Obstacle\`, and optionally set \`CueDuration\` (5–90 seconds).
+- Checkpoints 17–18 activate the SummitApproach cue. Summit story sets LonelySoul; Memory Fragment discovery sets Discovery. Story completion and cue timeout restore the appropriate zone/summit music.
+- Tag Sound instances with \`MythicAudio\`. Set \`ZoneName\` to one exact zone name or \`*\`; set \`AudioKind\` to \`BackgroundMusic\`, \`AmbientSound\`, \`SoundEffects\`, or \`CharacterVoice\`. Optional attributes: \`WeatherKind\`, \`TimeOfDay\` (Day/Night), \`CueName\`, and \`MythicBaseVolume\`.
+- Optional low/medium/high layers use \`AudioQualityMedium\` and \`AudioQualityHigh\` tags. Upload original tracks and sound effects; no audio asset IDs are supplied by this code.
