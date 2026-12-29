@@ -51,7 +51,7 @@ local discoveredEvent: RemoteEvent
 local titleEvent: RemoteEvent
 
 local function safeAssetId(value: string): boolean
-	return value == "" or string.match(value, "^rbxassetid://%d+$") ~= nil
+	return string.match(value, "^rbxassetid://%d+$") ~= nil
 end
 
 local function getContent(id: string): (string?, string?, string?)
