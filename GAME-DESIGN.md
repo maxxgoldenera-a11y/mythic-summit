@@ -65,7 +65,7 @@ After server-confirmed route completion, present a story choice. Reveal the pano
 - A timed run starts only on a fresh Base Camp expedition, after the server observes the player deliberately moving away from spawn.
 - Dying and respawning during that same server run does not reset the run timer, but it does reset the checkpoint travel gate.
 - Rejoining at a saved checkpoint can still complete the expedition, but that partial run cannot submit a personal best.
-- The personal-best duration is stored atomically with the expedition's idempotent Summit receipt. A global ranked board is not enabled until movement-modifier categories and route validation are finalized.
+- The personal-best duration is stored atomically with the expedition's idempotent Summit receipt. Every eligible run uses the +10% Windrunner Boots baseline. The global Top 100 leaderboard is implemented but remains disabled until server-side route-integrity validation passes in staging.
 - Donations support the experience and must not grant gameplay advantages.
 
 
