@@ -54,7 +54,24 @@ local function weatherAttribute(zone: string): string
 	return "MythicWeather_" .. string.gsub(zone, "%W", "")
 end
 
+local weatherAtmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+if not weatherAtmosphere then
+	weatherAtmosphere = Instance.new("Atmosphere")
+	weatherAtmosphere.Name = "MythicWeatherAtmosphere"
+	weatherAtmosphere.Parent = Lighting
+end
+local baseAtmosphere = {
+	Density=weatherAtmosphere.Density,
+	Haze=weatherAtmosphere.Haze,
+	Glare=weatherAtmosphere.Glare,
+	Color=weatherAtmosphere.Color,
+	Decay=weatherAtmosphere.Decay,
+}
+local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+local baseClouds = if clouds then {Cover=clouds.Cover, Density=clouds.Density} else nil
 local weatherTween: Tween? = nil
+local atmosphereTween: Tween? = nil
+local cloudTween: Tween? = nil
 local function updateWeather()
 	local zone = player:GetAttribute("CurrentMountainZone")
 	if typeof(zone) ~= "string" or zone == "" then zone = "Base Camp" end
@@ -63,22 +80,52 @@ local function updateWeather()
 
 	local targetSaturation = 0
 	local targetContrast = 0
-	if weather == "Fog" or weather == "Mist" or weather == "WaterMist" or weather == "LuminousMist" then
-		targetSaturation = -0.12
-		targetContrast = -0.05
-	elseif weather == "Rain" or weather == "Drizzle" or weather == "Blizzard" then
-		targetSaturation = -0.2
-		targetContrast = 0.04
-	elseif weather == "Snow" then
-		targetSaturation = -0.08
+	local density = baseAtmosphere.Density
+	local haze = baseAtmosphere.Haze
+	local glare = baseAtmosphere.Glare
+	local atmosphereColor = baseAtmosphere.Color
+	local cloudCover = if baseClouds then baseClouds.Cover else 0
+	local cloudDensity = if baseClouds then baseClouds.Density else 0
+	if weather == "Fog" then
+		targetSaturation = -0.12; targetContrast = -0.05
+		density = math.clamp(density + 0.42, 0, 1); haze += 2
+		cloudCover = math.max(cloudCover, 0.55)
+	elseif weather == "Mist" or weather == "WaterMist" then
+		targetSaturation = -0.12; targetContrast = -0.05
+		density = math.clamp(density + 0.18, 0, 1); haze += 1.1
+	elseif weather == "LuminousMist" then
+		targetSaturation = 0.04; targetContrast = -0.04
+		density = math.clamp(density + 0.16, 0, 1); haze += 1.4
+		glare = math.max(glare, 0.12)
+		atmosphereColor = Color3.fromRGB(205, 225, 255)
+	elseif weather == "Rain" or weather == "Drizzle" then
+		targetSaturation = -0.2; targetContrast = 0.04
+		density = math.clamp(density + 0.08, 0, 1); haze += 0.6
+		cloudCover = math.max(cloudCover, 0.75); cloudDensity = math.max(cloudDensity, 0.65)
+	elseif weather == "Snow" or weather == "Blizzard" then
+		targetSaturation = -0.08; targetContrast = 0.02
+		density = math.clamp(density + 0.12, 0, 1); haze += 0.9
+		cloudCover = math.max(cloudCover, 0.8); cloudDensity = math.max(cloudDensity, 0.7)
+	elseif weather == "Cloudy" or weather == "Clouds" then
+		cloudCover = math.max(cloudCover, 0.82); cloudDensity = math.max(cloudDensity, 0.7)
+	elseif weather == "Wind" then
+		cloudCover = math.max(cloudCover, 0.48)
 	end
 	local transitionSeconds = tonumber(Workspace:GetAttribute("MythicWeatherTransitionSeconds")) or 60
+	local transition = TweenInfo.new(math.clamp(transitionSeconds, 5, 300), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	if weatherTween then weatherTween:Cancel() end
-	weatherTween = TweenService:Create(weatherColor, TweenInfo.new(math.clamp(transitionSeconds, 5, 300), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-		Saturation = targetSaturation,
-		Contrast = targetContrast,
-	})
+	weatherTween = TweenService:Create(weatherColor, transition, {Saturation=targetSaturation, Contrast=targetContrast})
 	weatherTween:Play()
+	if atmosphereTween then atmosphereTween:Cancel() end
+	atmosphereTween = TweenService:Create(weatherAtmosphere, transition, {
+		Density=density, Haze=haze, Glare=glare, Color=atmosphereColor,
+	})
+	atmosphereTween:Play()
+	if clouds and baseClouds then
+		if cloudTween then cloudTween:Cancel() end
+		cloudTween = TweenService:Create(clouds, transition, {Cover=cloudCover, Density=cloudDensity})
+		cloudTween:Play()
+	
 
 	for _, instance in CollectionService:GetTagged("WeatherEmitter") do
 		if instance:IsA("ParticleEmitter") then
@@ -96,6 +143,22 @@ local function updateWeather()
 end
 
 
+
+local function updateWindParticles()
+	local strength = tonumber(Workspace:GetAttribute("MythicWindStrength")) or 0
+	local direction = Workspace:GetAttribute("MythicWindDirection")
+	local wind = if typeof(direction) == "Vector3" then direction else Vector3.new(1, 0, 0)
+	for _, instance in CollectionService:GetTagged("WeatherEmitter") do
+		if instance:IsA("ParticleEmitter") then
+			local base = instance:GetAttribute("MythicBaseAcceleration")
+			if typeof(base) ~= "Vector3" then
+				base = instance.Acceleration
+				instance:SetAttribute("MythicBaseAcceleration", base)
+			end
+			instance.Acceleration = base + wind * (strength * 10)
+		end
+	end
+end
 
 local function currentZone(): string
 	local zone = player:GetAttribute("CurrentMountainZone")
@@ -347,11 +410,14 @@ end)
 updateWeather()
 updateZoneAudio()
 updateCampfire()
+updateWindParticles()
 player:GetAttributeChangedSignal("MythicAudioCue"):Connect(updateZoneAudio)
 Lighting:GetPropertyChangedSignal("ClockTime"):Connect(function() updateZoneAudio(); updateCampfire() end)
 CollectionService:GetInstanceAddedSignal("MythicAudio"):Connect(updateZoneAudio)
 CollectionService:GetInstanceAddedSignal("CampfireEffect"):Connect(updateCampfire)
-CollectionService:GetInstanceAddedSignal("WeatherEmitter"):Connect(updateWeather)
+CollectionService:GetInstanceAddedSignal("WeatherEmitter"):Connect(function() updateWeather(); updateWindParticles() end)
+Workspace:GetAttributeChangedSignal("MythicWindStrength"):Connect(updateWindParticles)
+Workspace:GetAttributeChangedSignal("MythicWindDirection"):Connect(updateWindParticles)
 Workspace:GetAttributeChangedSignal("MythicCampGuitarUntil"):Connect(updateZoneAudio)
 CollectionService:GetInstanceRemovedSignal("MythicAudio"):Connect(function(instance)
 	if instance:IsA("Sound") then
