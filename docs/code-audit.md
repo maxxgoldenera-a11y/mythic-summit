@@ -54,7 +54,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - The Rewarded Ad Aura identity is not selected; the receipt handler is dormant and must remain unconfigured. No ad presentation/access flow is part of this development pass.
 - Revive and Trail Hint gameplay triggers are not connected; their product IDs must remain empty.
 - World generator, checkpoint geometry, obstacle timings, story prompts, Aura zones, donor display, and touch controls have not been playtested.
-- Full route anti-teleport/movement validation, trusted best-time pipeline, badge, privacy UX, and moderated memory billboard remain release work. `BestTimeMs` profile merging now uses the lower positive duration, but no trusted timer or speedrun leaderboard exists yet.
+- Full route anti-teleport/obstacle-token validation, Summit badge, public ranked speedrun categories, privacy UX, and moderated memory billboard remain release work. Personal-best timing now starts on fresh Base Camp movement and persists atomically with the Summit receipt; it is server-observed and still requires Studio validation.
 - The 45–60 minute first-clear target is not measured.
 
 ## Required release test matrix
