@@ -21,6 +21,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - DeveloperProductReceiptRouter
 - DeveloperProductReceiptLedger
 - ConsumableInventoryService
+- TrailHintService
 - ConsumableReceiptService
 - RewardedAuraReceiptService
 - SummitStoryService
@@ -53,6 +54,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Physical global Top 100 speedrun board BasePart: tag `TopSpeedrunBoard`.
 - Summit Memory Billboard BasePart: tag `SummitMemoryBoard` and add a ProximityPrompt.
 - VIP lounge entrance BasePart: tag `VIPLoungeEntrance` and add a ProximityPrompt; tag one destination BasePart inside the lounge as `VIPLoungeSpawn`.
+- Mystery-only hint locations: tag a BasePart with `MysteryHintPoint` and set string attributes `MysteryId` and `HintText` (1–240 characters). Never tag normal route obstacles/checkpoints.
 - Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
 - Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
@@ -203,3 +205,8 @@ The server controller clamps timing and angle values to safe ranges. The generat
 ## Aura Sanctuary
 - `AuraSanctuaryService` opens the existing Aura Wardrobe when a player interacts with a tagged `AuraSanctuary` BasePart and its ProximityPrompt.
 - Aura ownership, entitlement checks, and equip persistence remain server-authoritative in `AuraService`; the Sanctuary adds no extra unlocks or gameplay advantages.
+## Trail Hint consumable
+- Install `TrailHintService` as a server-only ModuleScript and `TrailHint.client.lua` as a LocalScript in StarterPlayerScripts.
+- A player can consume one Trail Hint only when within 85 studs of a developer-tagged `MysteryHintPoint`. The server selects the nearest valid mystery clue; clients cannot provide the hint text or target.
+- The clue is shown for 10 minutes. Normal checkpoints and route obstacles are deliberately excluded. An active hint prevents stacking another hint.
+- Consumption uses `ConsumableInventoryService.Consume` with a server-generated use ID; pending effects are retried after reconnect and acknowledged only after the effect is applied or expires.
