@@ -261,8 +261,8 @@ local function handleAdminAction(player: Player, action: any, payload: any)
 	if typeof(action) ~= "string" or typeof(payload) ~= "table" then return false, "Invalid request." end
 
 	if action == "Announce" or action == "Schedule" then
-		local title = cleanText(payload.Title, 80)
-		local body = cleanText(payload.Body, 240)
+		local title = filterBroadcastText(player, payload.Title, 80)
+		local body = filterBroadcastText(player, payload.Body, 240)
 		local target = payload.Target
 		local jobId = payload.JobId
 		if not title or not body or not validTarget(target, jobId) then return false, "Invalid announcement fields." end
