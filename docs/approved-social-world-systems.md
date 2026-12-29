@@ -25,7 +25,7 @@ Status: approved design / offline implementation in progress. This document does
 
 - Day/night and dynamic weather apply to Base Camp and all six zones.
 - Weather transitions gradually. Zone identities are preserved: forest mist/drizzle, falls rain/water mist, ridge wind, frozen snow/blizzard, Heaven's Edge clouds/wind, Celestial Summit luminous mist.
-- Wind affects non-collidable foliage and atmospheric particles only. It must never alter obstacle physics or make a route unpredictable.
+- Wind affects anchored, non-collidable foliage and atmospheric particles only. It must never alter obstacle physics or make a route unpredictable.
 - Wildlife is ambient only: players may observe and photograph it, but cannot feed, capture, or quest with animals.
 - Every zone has distinct ambient sound and original background music. Music can react to major obstacles, the summit approach, Lonely Soul scenes, and Mystery discovery.
 - Audio controls are separate for Background Music, Ambient Sound, Sound Effects, and Character Voice. Audio quality target options: Low, Medium, High.
