@@ -11,6 +11,11 @@ local Workspace = game:GetService("Workspace")
 local Service = {}
 local active: {[Instance]: boolean} = {}
 
+local function bounded(value: any, fallback: number, minimum: number, maximum: number): number
+	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then return fallback end
+	return math.clamp(value, minimum, maximum)
+end
+
 local function weatherAttribute(zone: string): string
 	return "MythicWeather_" .. string.gsub(zone, "%W", "")
 end
@@ -55,8 +60,8 @@ local function runAnimal(instance: Instance)
 	active[instance] = true
 	task.spawn(function()
 		local origin = root.Position
-		local radius = math.clamp(tonumber(instance:GetAttribute("WanderRadius")) or 24, 8, 60)
-		local speed = math.clamp(tonumber(instance:GetAttribute("WanderSpeed")) or 6, 3, 12)
+		local radius = bounded(instance:GetAttribute("WanderRadius"), 24, 8, 60)
+		local speed = bounded(instance:GetAttribute("WanderSpeed"), 6, 3, 12)
 		humanoid.WalkSpeed = speed
 		while active[instance] and instance.Parent do
 			if not shouldBeActive(instance) or nearestPlayerDistance(root.Position) <= 12 then
@@ -66,10 +71,13 @@ local function runAnimal(instance: Instance)
 				local angle = math.random() * math.pi * 2
 				local distance = math.random(6, math.floor(radius))
 				local destination = origin + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
-				local path = PathfindingService:CreatePath({AgentRadius=2, AgentHeight=5, AgentCanJump=true})
-				local ok = pcall(function() path:ComputeAsync(root.Position, destination) end)
-				if ok and path.Status == Enum.PathStatus.Success then
-					for _, waypoint in path:GetWaypoints() do
+				local path: Path? = nil
+				local ok = pcall(function()
+					path = PathfindingService:CreatePath({AgentRadius=2, AgentHeight=5, AgentCanJump=true})
+					(path :: Path):ComputeAsync(root.Position, destination)
+				end)
+				if ok and path and path.Status == Enum.PathStatus.Success then
+					for _, waypoint in (path :: Path):GetWaypoints() do
 						if not active[instance] or not instance.Parent or nearestPlayerDistance(root.Position) <= 12 then break end
 						if waypoint.Action == Enum.PathWaypointAction.Jump then humanoid.Jump = true end
 						humanoid:MoveTo(waypoint.Position)
