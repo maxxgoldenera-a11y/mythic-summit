@@ -128,11 +128,18 @@ getCatalog.OnServerInvoke = function(player: Player)
 	for _, id in order do
 		local item = definitions[id]
 		table.insert(result, {
-			Id=id, Name=item.Name, Description=item.Description, Title=item.Title,
+			Id=id, Name=item.Name, Description=item.Description, Title=item.Title, Kind="Achievement",
 			Unlocked=profile.Achievements[id] == true,
 			Equipped=profile.EquippedTitle == item.Title,
 		})
 	end
+	table.insert(result, {
+		Id="master_of_mysteries", Name="Master of Mysteries",
+		Description="Discover every registered mystery across all six zones.",
+		Title="Master of Mysteries", Kind="SpecialTitle",
+		Unlocked=profile.OwnedTitles["Master of Mysteries"] == true,
+		Equipped=profile.EquippedTitle == "Master of Mysteries",
+	})
 	return result
 end
 
@@ -143,13 +150,8 @@ equipEvent.OnServerEvent:Connect(function(player: Player, title: any)
 		publish(player)
 		return
 	end
-	local achievementId
-	for id, item in definitions do
-		if item.Title == title then achievementId = id break end
-	end
-	if not achievementId then return end
 	local profile = PlayerDataService.GetProfile(player)
-	if not profile or profile.Achievements[achievementId] ~= true then return end
+	if not profile or profile.OwnedTitles[title] ~= true then return end
 	if PlayerDataService.EquipTitle(player, title) then publish(player) end
 end)
 
@@ -166,7 +168,7 @@ function Service.Init()
 		local function watch(attribute: string)
 			player:GetAttributeChangedSignal(attribute):Connect(function() task.defer(evaluate, player) end)
 		end
-		for _, attribute in {"CheckpointId","Summits","BestTimeMs","MemoryFragmentsCollected","WindrunnerBootsOwned","LonelySoulEpilogueCompleted"} do watch(attribute) end
+		for _, attribute in {"CheckpointId","Summits","BestTimeMs","MemoryFragmentsCollected","WindrunnerBootsOwned","LonelySoulEpilogueCompleted","TitleCollectionUpdatedAt"} do watch(attribute) end
 		task.spawn(function()
 			for _ = 1, 60 do
 				if player.Parent ~= Players then return end
