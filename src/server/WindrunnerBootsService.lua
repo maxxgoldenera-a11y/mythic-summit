@@ -86,7 +86,10 @@ local function setEquipped(player: Player, equipped: boolean)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then humanoid.WalkSpeed = BASE_WALK_SPEED * (if equipped then SPEED_MULTIPLIER else 1) end
-	if character then setTrailEnabled(character, false) end
+	if character then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		setTrailEnabled(character, equipped and humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0.1)
+	end
 end
 
 local function attachTool(player: Player, tool: Tool)
@@ -141,7 +144,14 @@ local function setupPlayer(player: Player)
 	if backpack and starterGear then
 		ensureTool(player)
 		backpack.ChildAdded:Connect(function(child)
-			if child:IsA("Tool") then attachTool(player, child) end
+			if not child:IsA("Tool") or child.Name ~= TOOL_NAME then return end
+			for _, existing in backpack:GetChildren() do
+				if existing ~= child and existing:IsA("Tool") and existing.Name == TOOL_NAME then
+					child:Destroy()
+					return
+				end
+			end
+			attachTool(player, child)
 		end)
 	end
 	player.CharacterAdded:Connect(function(character)
