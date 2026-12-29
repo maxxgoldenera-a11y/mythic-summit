@@ -1,0 +1,53 @@
+# PR #17 — Offline Code Audit
+
+Audit scope: social interaction, Base Camp Social Hub, ambient wildlife, world atmosphere/audio, audio preference persistence, Windrunner Boots, global announcements/live events, and public server discovery.
+
+Status: source syntax passes the pinned Luau compiler. No Roblox Studio runtime test has been performed.
+
+## Source-level checks completed
+
+- Server validates social action names, player identity, proximity, consent, cooldown, Group Emote membership, and the six-player cap.
+- Custom emote and paired interaction animation IDs remain zero placeholders. UI exposes their catalog entries but reports setup pending until real assets are configured.
+- Group Emote membership and pending requests are cleared when players leave. Direct interactions require explicit accept/decline.
+- NPC dialogue is server-selected from a fixed informational catalog. No user-generated NPC text, questline, or schedule is present.
+- Wildlife behavior is server-side, pathfinding failures are protected, movement attributes are bounded, and no animal interaction/reward remote exists.
+- Day/night and weather phase use server time so public servers share the same cycle. Zone-specific weather is replicated through Workspace attributes.
+- Weather presentation uses local Atmosphere/Clouds/color/particle transitions. Wind affects only tagged non-collidable foliage and weather particle acceleration; obstacle collision and movement are not modified.
+- Audio assets are selected by zone, weather, time-of-day, and cue. Background music/ambience loop; one-shot voice/effect cues do not replay every update.
+- Audio preferences are validated server-side and saved through PlayerDataService in the existing session-fenced profile. No new player DataStore or join fence was added.
+- Windrunner Boots are free and created in Backpack/StarterGear, have no Handle or avatar shoe mesh, and apply +10% WalkSpeed only while enabled. Foot trails are visual-only.
+- Personal-best submission requires the Windrunner Boots baseline. Turning boots off after the run timer starts permanently invalidates that run for PB submission, even if re-equipped.
+- Global announcement actions require the experience creator or explicit Config.AdminUserIds. TextService filtering is applied before broadcast/scheduling.
+- Scheduled announcements use durable DataStore records and expiring claims. Delivery is at-least-once across failure boundaries; message IDs are deduplicated per server session.
+- Live Event state is durable and reconciled from DataStore so servers can recover if MessagingService delivery fails. Milestones: Starting Soon, Started, Ending Soon, Ended.
+- Public Server Browser uses MemoryStore presence with TTL, excludes private/reserved servers, revalidates selected public JobIds, rate-limits requests, and uses TeleportService. MemoryStore failure degrades the browser rather than preventing game startup.
+- No new BindToClose handler was added; ProfileSessionCoordinator remains the shutdown owner.
+
+## Important limitations / Studio gates
+
+- Original custom emote and paired-interaction animations must be uploaded and their IDs configured.
+- Base Camp NPC models, campfire/guitar props, seats, photo spots, wildlife models, tagged foliage, weather ParticleEmitters, Atmosphere/Clouds, and all music/ambience/voice assets must be assembled and tuned in Studio.
+- The Social Hub guitar animation remains disabled until its asset ID is configured. Campfire visual effects require the CampfireEffect tag.
+- Zone weather/audio depends on exact CurrentMountainZone values and CollectionService tags/attributes documented in src/server/README.md.
+- The 20-player limit is a Creator Dashboard/Studio place setting. The server browser's constant is only a matching guard.
+- Free Private Server price and Join Friend permissions are Roblox platform settings, not code.
+- Group-owned experiences must configure trusted Config.AdminUserIds. User-owned experiences authorize only the immutable Creator UserId automatically.
+- MessagingService, TextService, MemoryStore, TeleportService, DataStore schedule claims, and global event reconciliation require multi-server staging tests.
+- Test touch controls, gamepad navigation, R6/R15 foot trails, six-player Group Emote, consent rejection, server capacity, wildlife pathfinding, audio routing, weather transitions, and low-end Android performance.
+
+## Known implementation scope not completed by PR #17
+
+These are already approved design systems but still need offline implementation or Studio assets:
+- Mystery Journal UI and complete mystery registry (story Memory Fragment collection is separate).
+- 18-achievement system, Title Collection, and main HUD/achievement tracker.
+- Photo Mode and Photo Gallery. Direct local file writing is not assumed; gallery capture must use Roblox/platform-supported screenshot APIs.
+- TextService-filtered Summit Memory Billboard.
+- Revive and Trail Hint gameplay handlers/effects; receipt/inventory ledger scaffolding exists.
+- Global Top 100 speedrun leaderboard; only personal-best timing is currently implemented.
+- Region selection UI, VIP nameplate/lounge, Aura Sanctuary, donation kiosks/anonymous display UX.
+- Seasonal Base Camp decoration and free cosmetic reward grant logic. Event scheduling/announcements are implemented; seasonal art/rewards are not.
+- Full final world art and final obstacle tuning.
+
+## Merge recommendation
+
+Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not merge the parent chain or publish until Studio and staging gates pass.
