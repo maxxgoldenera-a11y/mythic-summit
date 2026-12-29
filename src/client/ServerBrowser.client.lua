@@ -27,7 +27,7 @@ toggle.Parent = gui
 
 local panel = Instance.new("Frame")
 panel.Size = UDim2.fromOffset(280, 300)
-panel.Position = UDim2.new(1, -290, 0, 316)
+panel.Position = UDim2.new(0.5, -140, 0.5, -150)
 panel.BackgroundColor3 = Color3.fromRGB(22, 26, 29)
 panel.Visible = false
 panel.Parent = gui
