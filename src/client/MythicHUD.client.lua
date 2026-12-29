@@ -28,11 +28,11 @@ local function makePanel(name: string, position: UDim2, size: UDim2): Frame
 	return panel
 end
 
-local stats = makePanel("Progress", UDim2.fromOffset(12, 12), UDim2.fromOffset(220, 96))
+local stats = makePanel("Progress", UDim2.fromOffset(12, 12), UDim2.fromOffset(220, 126))
 local statsText = Instance.new("TextLabel")
 statsText.BackgroundTransparency = 1
 statsText.Position = UDim2.fromOffset(10, 7)
-statsText.Size = UDim2.new(1, -20, 1, -14)
+statsText.Size = UDim2.new(1, -20, 0, 76)
 statsText.Font = Enum.Font.GothamBold
 statsText.TextSize = 12
 statsText.TextColor3 = Color3.fromRGB(240, 245, 248)
@@ -40,6 +40,29 @@ statsText.TextXAlignment = Enum.TextXAlignment.Left
 statsText.TextYAlignment = Enum.TextYAlignment.Top
 statsText.TextWrapped = true
 statsText.Parent = stats
+
+local signals = playerGui:FindFirstChild("MythicHUDSignals") or Instance.new("Folder")
+signals.Name = "MythicHUDSignals"
+signals.Parent = playerGui
+local openJournalSignal = signals:FindFirstChild("OpenJournal") or Instance.new("BindableEvent")
+openJournalSignal.Name = "OpenJournal"
+openJournalSignal.Parent = signals
+local visibilitySignal = signals:FindFirstChild("VisibilityChanged") or Instance.new("BindableEvent")
+visibilitySignal.Name = "VisibilityChanged"
+visibilitySignal.Parent = signals
+
+local journalButton = Instance.new("TextButton")
+journalButton.Name = "OpenJournal"
+journalButton.Position = UDim2.fromOffset(10, 92)
+journalButton.Size = UDim2.fromOffset(92, 26)
+journalButton.BackgroundColor3 = Color3.fromRGB(42, 58, 65)
+journalButton.TextColor3 = Color3.fromRGB(183, 243, 107)
+journalButton.Font = Enum.Font.GothamBold
+journalButton.TextSize = 11
+journalButton.Text = "MEMORY JOURNAL"
+journalButton.Parent = stats
+Instance.new("UICorner", journalButton).CornerRadius = UDim.new(0, 7)
+journalButton.Activated:Connect(function() openJournalSignal:Fire() end)
 
 local timerPanel = makePanel("SpeedrunTimer", UDim2.new(1, -172, 0, 12), UDim2.fromOffset(160, 54))
 local timerText = Instance.new("TextLabel")
@@ -88,6 +111,7 @@ local function setHidden(hidden: boolean)
 	timerPanel.Visible = not hidden and not userHidden
 	hideButton.Visible = not hidden and not userHidden
 	showButton.Visible = hidden or userHidden
+	visibilitySignal:Fire(not hidden and not userHidden)
 end
 
 local function formatTime(seconds: number): string
@@ -123,6 +147,7 @@ hideButton.Activated:Connect(function()
 	timerPanel.Visible = false
 	hideButton.Visible = false
 	showButton.Visible = true
+	visibilitySignal:Fire(false)
 end)
 showButton.Activated:Connect(function()
 	userHidden = false
