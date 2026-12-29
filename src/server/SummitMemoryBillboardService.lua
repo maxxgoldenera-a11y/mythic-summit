@@ -53,13 +53,17 @@ local function filterPublicText(player: Player, text: string): (boolean, string?
 	return true, result
 end
 
-local function updateIndex(userId: number, timestamp: number): boolean
+local function updateIndex(player: Player, generation: number, timestamp: number): boolean
 	for attempt = 1, 3 do
-		local ok, err = pcall(function()
-			indexStore:SetAsync(tostring(userId), timestamp)
+		local ok, result = pcall(function()
+			return indexStore:UpdateAsync(tostring(player.UserId), function()
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+				return timestamp
+			end)
 		end)
-		if ok then return true end
-		warn("MYTHIC SUMMIT: Summit Memory index write failed", userId, attempt, err)
+		if ok and tonumber(result) == timestamp then return true end
+		warn("MYTHIC SUMMIT: Summit Memory index write failed", player.UserId, attempt, result)
+		if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return false end
 		task.wait(attempt)
 	end
 	return false
@@ -139,7 +143,7 @@ local function saveNote(player: Player, rawText: string): (boolean, string)
 	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		return false, "Profile session changed"
 	end
-	if not updateIndex(player.UserId, now) then
+	if not updateIndex(player, generation, now) then
 		return true, "Note saved. Board indexing will retry when you edit it again."
 	end
 	return true, "Summit Memory saved."
@@ -158,7 +162,7 @@ local function deleteNote(player: Player): (boolean, string)
 	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation or result.Text ~= "" then
 		return false, "Your note could not be deleted. Please try again."
 	end
-	if not updateIndex(player.UserId, 0) then
+	if not updateIndex(player, generation, 0) then
 		warn("MYTHIC SUMMIT: Summit Memory index removal failed", player.UserId)
 	end
 	return true, "Your Summit Memory was deleted."
