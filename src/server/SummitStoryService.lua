@@ -9,6 +9,9 @@ local CollectionService = game:GetService("CollectionService")
 local Service = {}
 local remote: RemoteEvent
 local pending: {[number]: {fromUserId: number, expiresAt: number}} = {}
+local activeStory: {[number]: {id: string, startedAt: number, expiresAt: number}} = {}
+local MIN_STORY_COMPLETION_SECONDS = 8
+local STORY_SESSION_TTL = 5 * 60
 local lastInvite: {[number]: number} = {}
 local lastRemoteRequest: {[number]: number} = {}
 local lastSummit: {[number]: number} = {}
@@ -47,13 +50,25 @@ function Service.Init()
 		if now - (lastRemoteRequest[player.UserId] or 0) < 0.25 then return end
 		lastRemoteRequest[player.UserId] = now
 		if action == "StoryComplete" then
-			AchievementService.RecordStoryComplete(player)
-			player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
+			local active = activeStory[player.UserId]
+			if not active or active.expiresAt < now then return end
+			local storyId = active.id
+			local function finishStory()
+				local current = activeStory[player.UserId]
+				if player.Parent ~= Players or not current or current.id ~= storyId then return end
+				activeStory[player.UserId] = nil
+				AchievementService.RecordStoryComplete(player)
+				player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
+			end
+			local remaining = MIN_STORY_COMPLETION_SECONDS - (now - active.startedAt)
+			if remaining > 0 then task.delay(remaining, finishStory) else finishStory() end
 		elseif action == "StartSolo" then
 			if not atSummit(player) or not hasRecentSummit(player) then return end
 			lastSummit[player.UserId] = nil
+			local storyId = "solo-" .. tostring(player.UserId) .. "-" .. tostring(os.time())
+			activeStory[player.UserId] = {id=storyId, startedAt=now, expiresAt=now + STORY_SESSION_TTL}
 			player:SetAttribute("MythicAudioCue", "LonelySoul")
-			send(player, "PlayStory", {mode = "Solo"})
+			send(player, "PlayStory", {mode = "Solo", storyId=storyId})
 		elseif action == "Invite" then
 			if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge
 				or value < 1 or value > 9e15 or value ~= math.floor(value)
@@ -86,6 +101,8 @@ function Service.Init()
 			lastSummit[player.UserId] = nil
 			lastSummit[inviter.UserId] = nil
 			local id = tostring(os.time()) .. "-" .. tostring(math.min(player.UserId, inviter.UserId))
+			activeStory[player.UserId] = {id=id, startedAt=now, expiresAt=now + STORY_SESSION_TTL}
+			activeStory[inviter.UserId] = {id=id, startedAt=now, expiresAt=now + STORY_SESSION_TTL}
 			player:SetAttribute("MythicAudioCue", "LonelySoul")
 			send(player, "PlayStory", {mode="Duo", partnerName=inviter.DisplayName, storyId=id})
 			inviter:SetAttribute("MythicAudioCue", "LonelySoul")
@@ -97,6 +114,7 @@ function Service.Init()
 		lastSummit[player.UserId] = nil
 		lastInvite[player.UserId] = nil
 		lastRemoteRequest[player.UserId] = nil
+		activeStory[player.UserId] = nil
 		for userId, invite in pairs(pending) do
 			if invite.fromUserId == player.UserId then pending[userId] = nil end
 		end
