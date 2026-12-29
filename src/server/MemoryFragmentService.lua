@@ -210,7 +210,7 @@ end
 local function completeEpilogue(player: Player, part: BasePart, prompt: ProximityPrompt)
 	local userId = player.UserId
 	local generation = Session.GetGeneration(player)
-	if not generation or not loaded[userId] or (busy[userId] and busyGeneration[userId] == generation)
+	if not generation or not hasCurrentProfile(player) or (busy[userId] and busyGeneration[userId] == generation)
 		or not Session.IsReady(player) or not isNearPrompt(player, part, prompt) then return end
 	local profile = profiles[userId]
 	if not profile or countCollected(profile) ~= FRAGMENT_COUNT then return end
@@ -219,7 +219,7 @@ local function completeEpilogue(player: Player, part: BasePart, prompt: Proximit
 	busyGeneration[userId] = generation
 	local operationOk, operationError = pcall(function()
 		if not profile.EpilogueCompleted then
-			local saved, updated = updateStored(userId, function(stored)
+			local saved, updated = updateStored(player, function(stored)
 				if countCollected(stored) == FRAGMENT_COUNT then
 					stored.EpilogueCompleted = true
 				end
