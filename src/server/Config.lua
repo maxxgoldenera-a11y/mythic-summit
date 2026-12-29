@@ -21,7 +21,7 @@ Config.LeaderboardWriteCooldownSeconds = 30
 -- Aura is the Premium bundle Game Pass. Radio is intentionally not monetized.
 Config.GamePasses = { VIP = 0, Aura = 0 }
 -- Set FirstSummit to the enabled badge ID after the experience badge is created.
-Config.Badges = { FirstSummit = 0 }
+Config.Badges = { FirstSummit = 0, Achievements = {} }
 Config.MythicGamePasses = {
 	EternalCosmos = 0,
 	SeraphimRequiem = 0,
