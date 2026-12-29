@@ -56,7 +56,7 @@ After server-confirmed route completion, present a story choice. Reveal the pano
 
 ## Movement equipment
 - **Windrunner Boots** are free and automatically available to every player in their inventory.
-- They provide a permanent +10% WalkSpeed modifier while equipped, with no cooldown and no jump-height bonus.
+- They are available from the start but not auto-equipped. Select/hold the Tool and tap to equip; tap again while holding it to unequip. While equipped, they provide a permanent +10% WalkSpeed modifier, with no cooldown and no jump-height bonus.
 - The Tool is an inventory icon only. No shoe mesh is attached to the avatar; restrained wind trails appear around the feet while moving.
 - Every speedrun baseline assumes Windrunner Boots are equipped. A run that disables the boots after timing begins is ineligible for a personal best.
 - Boots are optional for progression and never bypass obstacles.
