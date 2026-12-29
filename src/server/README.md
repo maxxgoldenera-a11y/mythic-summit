@@ -7,6 +7,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - ProfileSessionLease
 - ProfileSessionCoordinator
 - PlayerDataService
+- AchievementTitleService
 - SummitBadgeService
 - CheckpointService
 - SummitService
@@ -127,7 +128,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 
 ## Social interaction and living world
-- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, and `PhotoMode.client.lua` as LocalScripts in StarterPlayerScripts.
+- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, `PhotoMode.client.lua`, and `TitleCollection.client.lua` as LocalScripts in StarterPlayerScripts.
 - `SocialInteractionService` creates `ReplicatedStorage.MythicSocialRemotes` and validates emote requests, group membership, proximity, and interaction consent on the server.
 - Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
 - The 20 emote and paired interaction animation IDs are intentionally zero placeholders in `SocialInteractionService.lua`. Upload approved animations in Studio and replace IDs before expecting animation playback.
@@ -210,3 +211,10 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - A player can consume one Trail Hint only when within 85 studs of a developer-tagged `MysteryHintPoint`. The server selects the nearest valid mystery clue; clue text is loaded from ServerStorage so clients cannot inspect future hints.
 - The clue is shown for 10 minutes. Normal checkpoints and route obstacles are deliberately excluded. An active hint prevents stacking another hint.
 - Consumption uses `ConsumableInventoryService.Consume` with a server-generated use ID and persisted MysteryId metadata; pending effects are retried after reconnect against the original mystery target and acknowledged only after the effect is applied or expires.
+
+## Achievements and title collection
+- Install `AchievementTitleService` as a server ModuleScript and initialize it through Bootstrap. Install `TitleCollection.client.lua` in StarterPlayerScripts.
+- Eighteen achievements are evaluated from server-owned checkpoint, Summit, Memory Fragment, personal-best, Windrunner, and epilogue state. There are no client-submitted progress counters.
+- Achievement unlocks and title ownership are stored in the existing session-fenced PlayerProfiles record; no additional DataStore or lease fence is introduced.
+- Players may equip one earned title or choose the empty title to hide it. The server verifies ownership before saving selection.
+- Achievement names and rewards are free progression cosmetics. They do not modify movement, checkpoint access, Summit rewards, or ranked eligibility.
