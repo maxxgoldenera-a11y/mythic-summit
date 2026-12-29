@@ -219,7 +219,10 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 	if not profile then return true end
 	if not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
-	if not generation or profile.SessionGeneration ~= generation then return false end
+	if not generation then return false end
+	-- A cache from a prior generation is not this Player's snapshot. The current
+	-- LoadPlayer task will replace it; never write it under the new generation.
+	if profile.SessionGeneration ~= generation then return true end
 
 	saving[userId] = true
 	local key = tostring(userId)
