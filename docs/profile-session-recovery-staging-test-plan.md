@@ -62,6 +62,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 | Flush success | Leave normally | Registered flushers complete before lease release |
 | Flush failure | Cause one flusher to fail | Lease is abandoned and expires naturally; it is not released as if data were saved |
 | Leave-flush cleanup race | Force PlayerData/Aura persistence to fail while PlayerRemoving handlers execute | Cached profiles remain available until the coordinator finishes or abandons the flush; a missing cache cannot make a failed save look successful |
+| Delayed cleanup after rapid rejoin | Delay an old PlayerRemoving cleanup until a newer generation has loaded in the same server | Old Player cleanup cannot clear the new generation's PlayerData, Checkpoint, Aura, or Memory Fragment cache |
 | Flush timeout | Hold a staging flusher beyond the deadline | Coordinator stops waiting, abandons lease, and stale writes remain generation-fenced |
 | Fast rejoin | Rejoin while previous server is still flushing | New session waits for safe ownership or fails closed; no overlapping writers |
 | Shutdown with multiple players | Shut down a staging server with multiple test players | Flushes run concurrently within shutdown deadline; unfinished leases expire for recovery |
@@ -338,6 +339,19 @@ The following fixes were applied after the independent PR #16 audit. These are i
 | Mid-session lease loss | Force renewal/ownership failure after readiness | Player is marked unavailable and removed from the unusable session; stale writes remain fenced. |
 | Checkpoint character not yet in Workspace | Delay parenting after CharacterAdded and allow spawn placement to run | Respawn waits, then places the current character at the saved checkpoint. |
 | Checkpoint reset response lost | Commit reset but return a simulated error to caller; invoke reset again | Existing reset is recognized and local checkpoint/expedition state synchronizes; Summit is not awarded again. |
+
+### Personal-best timing tests
+
+| Fresh Base Camp run | Join with checkpoint 0, remain idle, then move away from spawn | Idle time is excluded; the server starts the timer only after deliberate movement |
+| Partial checkpoint rejoin | Leave after checkpoint 1 or later, then rejoin and finish | Summit can still be earned, but no personal-best duration is submitted for the partial run |
+| Death during timed run | Start from Base Camp, progress, die, and respawn in the same server | Run timer continues; the checkpoint travel gate restarts for the new character |
+| Summit reset and next run | Complete a timed run and reset the expedition | Timer is cleared and does not restart until a fresh character spawns and moves from Base Camp |
+| Faster personal best | Complete a valid full run faster than the stored BestTimeMs | The lower duration replaces the stored personal best |
+| Slower personal best | Complete a valid full run slower than the stored BestTimeMs | The existing personal best remains unchanged |
+| Lost summit response | Commit Summit receipt and BestTimeMs, then simulate a lost response and retry | Summit count and personal best remain idempotent; the retry cannot regress either value |
+| Invalid run duration | Attempt to submit a negative, non-finite, too-short, or over-24-hour duration | The run duration is ignored; the Summit award path remains independent |
+
+
 | Marketplace entitlement unknown | Inject UserOwnsGamePassAsync error on Aura load and refresh | Premium access remains denied until verified; equipped Aura selection is not erased from the saved profile. |
 
 Do not mark these tests passed until run in a separate Roblox staging experience. Luau syntax CI and mock simulations are not substitutes for Roblox Studio, DataStore, MarketplaceService, or multiplayer runtime validation.
