@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local SummitBadgeService = require(script.Parent.SummitBadgeService)
 local Session = require(script.Parent.ProfileSessionCoordinator)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local RegionLeaderboardService = require(script.Parent.RegionLeaderboardService)
@@ -78,6 +79,8 @@ local function handleTouch(finishPart: BasePart, hit: BasePart)
 			player:SetAttribute("BestTimeNotice", "New personal best  •  " .. formatDuration(bestTime))
 		end
 	end
+	-- Badge service calls may yield; they never block the Summit or story flow.
+	task.spawn(SummitBadgeService.TryAward, player)
 
 	-- Run post-award effects only while this generation still owns the profile.
 	-- If the durable award/reset completed just before lease loss, the next valid
