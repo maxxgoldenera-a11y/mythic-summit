@@ -202,7 +202,12 @@ local function exitPhotoMode()
 	camera = workspace.CurrentCamera
 	if camera then
 		camera.CameraType = savedCameraType or Enum.CameraType.Custom
-		if savedSubject then camera.CameraSubject = savedSubject end
+		local subject = savedSubject
+		if not subject or subject.Parent == nil then
+			local character = player.Character
+			subject = character and character:FindFirstChildOfClass("Humanoid") or nil
+		end
+		if subject then camera.CameraSubject = subject end
 		if savedCFrame then camera.CFrame = savedCFrame end
 		camera.FieldOfView = savedFov
 	end
