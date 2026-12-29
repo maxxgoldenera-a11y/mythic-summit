@@ -76,3 +76,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `AuraSanctuaryService.lua`: a tagged BasePart/ProximityPrompt opens the existing Aura Wardrobe through a server-validated RemoteEvent.
 - Aura ownership and equipment remain in the existing `AuraService`; the Sanctuary introduces no duplicate unlock or purchase path.
 - The physical Sanctuary prompt/props still require Studio assembly and interaction testing.
+## Follow-up implementation — Core progress HUD
+- Added `src/client/MythicHUD.client.lua` for Summit count, checkpoint progress/name, current zone, and the run timer driven by server-published `RunStartedAtUnix`.
+- HUD auto-hides after 12 seconds of inactivity and preserves a small Show UI control after both automatic and explicit hiding.
+- Journal, Achievement/Tracker, and Inventory buttons are not presented as functional yet; those systems remain separate implementation work.
