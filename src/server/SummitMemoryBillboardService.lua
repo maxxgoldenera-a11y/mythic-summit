@@ -20,11 +20,14 @@ local lastRequest: {[Player]: number} = {}
 local lastSave: {[Player]: number} = {}
 local inFlight: {[Player]: boolean} = {}
 local nameCache: {[number]: string} = {}
+local boardCache: {any}? = nil
+local boardCacheAt = 0
 
 local MAX_NOTE_CHARACTERS = 180
 local BOARD_LIMIT = 20
 local REQUEST_COOLDOWN = 1.5
 local SAVE_COOLDOWN = 15
+local BOARD_CACHE_SECONDS = 30
 
 local function getUsername(userId: number): string
 	if nameCache[userId] then return nameCache[userId] end
@@ -86,6 +89,9 @@ local function getOwnNote(player: Player): (string?, string?)
 end
 
 local function getBoard(player: Player): ({any}?, string?)
+	if boardCache and os.clock() - boardCacheAt < BOARD_CACHE_SECONDS then
+		return table.clone(boardCache), nil
+	end
 	local generation = Session.GetGeneration(player)
 	if not generation then return nil, "Profile session unavailable" end
 	local ok, pages = pcall(function()
@@ -118,7 +124,9 @@ local function getBoard(player: Player): ({any}?, string?)
 			end
 		end
 	end
-	return entries, nil
+	boardCache = entries
+	boardCacheAt = os.clock()
+	return table.clone(entries), nil
 end
 
 local function saveNote(player: Player, rawText: string): (boolean, string)
@@ -146,6 +154,7 @@ local function saveNote(player: Player, rawText: string): (boolean, string)
 	if not updateIndex(player, generation, now) then
 		return true, "Note saved. Board indexing will retry when you edit it again."
 	end
+	boardCache = nil
 	return true, "Summit Memory saved."
 end
 
@@ -165,6 +174,7 @@ local function deleteNote(player: Player): (boolean, string)
 	if not updateIndex(player, generation, 0) then
 		warn("MYTHIC SUMMIT: Summit Memory index removal failed", player.UserId)
 	end
+	boardCache = nil
 	return true, "Your Summit Memory was deleted."
 end
 
