@@ -5,7 +5,6 @@
 -- the boots after a fresh run has started.
 
 local Players = game:GetService("Players")
-local StarterPack = game:GetService("StarterPack")
 
 local Service = {}
 local BASE_WALK_SPEED = 16
