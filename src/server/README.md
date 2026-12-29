@@ -37,6 +37,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - GlobalEventService
 - ServerBrowserService
 - WorldAudioCueService
+- AudioSettingsService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
@@ -150,3 +151,9 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Checkpoints 17–18 activate the SummitApproach cue. Summit story sets LonelySoul; Memory Fragment discovery sets Discovery. Story completion and cue timeout restore the appropriate zone/summit music.
 - Tag Sound instances with \`MythicAudio\`. Set \`ZoneName\` to one exact zone name or \`*\`; set \`AudioKind\` to \`BackgroundMusic\`, \`AmbientSound\`, \`SoundEffects\`, or \`CharacterVoice\`. Optional attributes: \`WeatherKind\`, \`TimeOfDay\` (Day/Night), \`CueName\`, and \`MythicBaseVolume\`.
 - Optional low/medium/high layers use \`AudioQualityMedium\` and \`AudioQualityHigh\` tags. Upload original tracks and sound effects; no audio asset IDs are supplied by this code.
+
+
+## Persistent audio preferences
+- \`AudioSettingsService\` stores Background Music, Ambient Sound, Sound Effects, Character Voice volumes, and Low/Medium/High quality choice inside the existing session-fenced PlayerProfiles record.
+- The client uses the service's Get/Save remotes; it never writes directly to DataStore.
+- Existing profiles migrate through defaults (100% volume, High quality) without a new DataStore or extra join fence.
