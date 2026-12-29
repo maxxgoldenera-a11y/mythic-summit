@@ -224,8 +224,8 @@ function Service.RecordMemoryFragments(player: Player, count: number)
 	updateAchievement(player, "lore_memory_fragments", count)
 end
 
-function Service.RecordStoryComplete(player: Player)
-	PlayerDataService.AddStoryArchive(player, "summit_epilogue")
+function Service.RecordStoryComplete(player: Player, mode: string?)
+	PlayerDataService.AddStoryArchive(player, if mode == "Duo" then "summit_epilogue_duo" else "summit_epilogue_solo")
 	updateAchievement(player, "lore_story_complete", 1)
 end
 
