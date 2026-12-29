@@ -84,3 +84,8 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - `MemoryFragmentService` now publishes each of the six collected flags as player attributes after its session-fenced profile loads.
 - Added `MysteryJournal.client.lua`, opened by the progress HUD Journal button. It shows six region entries, discovered/undiscovered state, aggregate progress, and The Lonely Soul epilogue status.
 - This is the Memory Fragment journal foundation only. The full mystery registry, additional lore entries, and achievement tracker remain unimplemented.
+## Follow-up implementation — Trail Hint and validation correction
+- Trail Hint clue content is now server-only under `ServerStorage/MysteryHintContent`; Workspace hint points expose only a MysteryId, preventing clients from reading unearned clue text.
+- The selected MysteryId is persisted in the consumable pending-effect record. Reconnect recovery therefore restores the same mystery clue rather than selecting a different nearby clue.
+- Pending inventory recovery fails closed: the use control remains unavailable until the pending-effect list is read successfully.
+- Luau Syntax Validation run #413 caught an extra `end` in the TrailHintService mystery-point loop. The parser block was corrected in commit `a33d0ca0eab334ec768fc4e6b18b5124116008fc`; run #416 compiled all repository Luau files successfully.
