@@ -20,6 +20,7 @@ Use a separate test universe/place and test accounts. Never use real player prog
 - Second server cannot acquire the same player's active lease.
 - Leaving flushes each service before releasing the lease.
 - Rejoining after clean leave acquires a higher generation.
+- Delay an old PlayerRemoving cleanup until a newer same-server generation has loaded; old PlayerData/Checkpoint/Aura/Memory Fragment cleanup must not erase the new cache.
 - A forced lease-expiry/takeover rejects writes from the older generation.
 - DataStore outage during acquire/fencing leaves player data unavailable; no empty profile is saved.
 - Legacy numeric checkpoint value migrates to a versioned record without losing the checkpoint number.
@@ -34,11 +35,17 @@ Use a separate test universe/place and test accounts. Never use real player prog
 - Verify checkpoint 16 is still in Heaven's Edge and checkpoints 17–18 are in Celestial Summit, including their zone visuals and AuraZone volumes.
 - Force an interruption after the Summit receipt but before checkpoint reset; rejoin and retry. The same ExpeditionId must not award a second Summit, and reset must complete.
 - After successful reset, checkpoint is zero and a new ExpeditionId is stored.
+- A fresh Base Camp run starts timing only after deliberate movement; idle time is excluded.
+- Dying during the same run preserves elapsed run time, while the checkpoint travel gate resets after respawn.
+- Rejoining at checkpoint 1–18 can finish the climb but must not submit a personal-best time.
+- A faster full run replaces BestTimeMs; a slower run and a retry after a lost Summit response cannot regress it.
+- A new personal best displays the server-confirmed result toast.
 - A stale or mismatched generation cannot advance or reset a checkpoint.
 
 ## Aura and story checks
 - Aura inventory loads only after session readiness.
 - Equip, unequip, free unlock, and story reward writes preserve SessionGeneration.
+- With `Config.Badges.FirstSummit = 0`, no badge request is made. With a valid enabled badge ID in staging, the first durable Summit awards it once; badge API failures never block the Summit or story.
 - Aura visibility is replicated and local quality settings do not alter ownership.
 - Each zone updates CurrentMountainZone once the player enters its volume.
 - Each Memory Fragment can be collected once and persists across rejoin.
@@ -61,6 +68,8 @@ Use a separate test universe/place and test accounts. Never use real player prog
 - Complete the full route on keyboard, touch, and gamepad.
 - Check every landing from the previous platform; no invisible walls or unfair collision.
 - Verify the route is completable without gamepasses or Trail Items.
+- If Windrunner Boots are implemented, verify no shoe mesh is attached to the avatar; only restrained wind VFX appears around the feet, and movement remains fair on touch/controller.
+- Confirm Rewarded Ad Aura remains dormant: IDs empty and no ad presentation/access flow exposed.
 - Verify all prompts can be reached and activated with mobile controls.
 - Test a low-end Android device for frame rate, memory, touch accuracy, and effect density.
 - Test a server with several players for touch-trigger spam, DataStore budgets, and visual replication.
