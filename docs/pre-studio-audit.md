@@ -21,6 +21,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 - Consumable `Consume` now atomically records a pending-effect intent with each first spend. `GetPendingEffects` supports recovery after rejoin, and `CompleteEffect` acknowledges an idempotently applied action.
 - Gameplay action handlers remain unimplemented; a crash after effect application but before acknowledgment can replay the pending action, so Revive and Trail Hint must converge to the same state when applied more than once.
 - Global leaderboard pending values are monotonic, preventing stale lower totals from replacing higher queued totals.
+- Fresh Base Camp runs now start a server-observed timer after deliberate movement; the resulting personal best is stored atomically with the Summit receipt. Partial-checkpoint rejoins do not submit timed records.
 - Donor Hall of Fame recovery branch now preserves the full Top 100 board, Top 3 avatar podiums, asynchronous name resolution, and board cleanup lifecycle.
 - Updated roadmap and game-design documentation to reflect current source behavior and exact checkpoint names.
 
