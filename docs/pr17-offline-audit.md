@@ -48,6 +48,10 @@ These are already approved design systems but still need offline implementation 
 - Seasonal Base Camp decoration and free cosmetic reward grant logic. Event scheduling/announcements are implemented; seasonal art/rewards are not.
 - Full final world art and final obstacle tuning.
 
+## Follow-up audit correction
+
+- Fixed a targeted scheduled-announcement claim race in `GlobalEventService.lua`: previously, any server could claim a schedule targeted at a different JobId, publish a payload filtered out by every server, and then mark the schedule delivered. The scheduler now only claims a server-targeted item when the current `game.JobId` matches its target. This is a source-level correction; multi-server behavior still requires staging validation.
+
 ## Merge recommendation
 
 Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not merge the parent chain or publish until Studio and staging gates pass.
