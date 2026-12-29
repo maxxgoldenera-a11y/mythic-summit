@@ -177,14 +177,16 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - [x] Implement exactly 18 server-authoritative achievements in the approved structure: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion.
 - [x] Implement persistent earned-title collection with locked/unlocked requirements, one equipped title, hide-title option, and server-side ownership validation. Master of Mysteries is a separate permanent title-only reward for 100% Mystery Journal completion.
 - [x] Implement core responsive HUD with checkpoint, Summit progress, current zone, speedrun timer, Memory Journal entry point, inactivity auto-hide, and explicit Hide UI mode.
-- [ ] Add Achievement/Tracker and Inventory navigation after those systems are implemented.
+- [x] Add Achievement/Tracker navigation to the main HUD and connect it to the Title Collection panel.
+- [ ] Add Inventory navigation after a dedicated inventory panel is implemented.
 - [x] Implement base Photo Mode with Character Focus/Free Scenery, orbit/tilt/zoom, and local Natural/Warm/Dreamy/Monochrome filters.
 - [ ] Add pose/expression controls and further local visual adjustments after approved animation assets and Studio review.
 - [x] Integrate Roblox CaptureService screenshot capture/save and a local Roblox Captures gallery browser; do not assume arbitrary local filesystem access from game scripts.
 - [ ] Validate CaptureService permissions, screenshot preview, gallery browsing, and device compatibility in Studio.
 - [x] Implement the TextService-filtered Summit Memory Billboard: one note per player, cross-server persistence, owner edit/delete, and platform-required filtering.
 - [x] Connect Trail Hint inventory to a server-authoritative 10-minute mystery-only clue handler with target-bound pending-effect recovery.
-- [ ] Implement Revive's server-authoritative safe-checkpoint respawn effect and crash/rejoin idempotency.
+- [x] Implement Revive's server-authoritative safe-checkpoint respawn handler with durable pending-effect recovery.
+- [ ] Validate the automatic-respawn race, checkpoint restoration, and crash/rejoin idempotency in Studio/staging.
 - [x] Implement the global Top 100 speedrun leaderboard source projection and physical board; preserve the +10% Windrunner Boots baseline and reject partial-checkpoint/rejoined runs.
 - [ ] Enable ranked writes/display only after server-side route-integrity validation passes in staging.
 - [x] Keep region selection UI out of scope; Roblox matchmaking selects region.
