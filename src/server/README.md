@@ -120,7 +120,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 
 ## Social interaction and living world
-- Install `SocialInteraction.client.lua` and `WorldAtmosphere.client.lua` as LocalScripts in StarterPlayerScripts.
+- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, and `PhotoMode.client.lua` as LocalScripts in StarterPlayerScripts.
 - `SocialInteractionService` creates `ReplicatedStorage.MythicSocialRemotes` and validates emote requests, group membership, proximity, and interaction consent on the server.
 - Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
 - The 20 emote and paired interaction animation IDs are intentionally zero placeholders in `SocialInteractionService.lua`. Upload approved animations in Studio and replace IDs before expecting animation playback.
