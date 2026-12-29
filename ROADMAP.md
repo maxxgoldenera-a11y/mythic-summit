@@ -171,10 +171,11 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 
 ## Phase 10 — Remaining approved player systems
 - [x] Implement the six-region Memory Journal viewer for Memory Fragments and The Lonely Soul epilogue status.
-- [ ] Build the full data-driven Mystery Journal registry for all six zones and six mystery categories. Story Memory Fragment collection remains a separate story progression system.
-- [ ] Add per-zone mystery progress, undiscovered silhouettes, discovery reveal animation, journal archive, and global 100% Master of Mysteries title grant.
-- [x] Implement 18 server-authoritative achievements from checkpoint, Summit, Memory Fragment, personal-best, Windrunner, and epilogue milestones. Mystery Journal-specific achievements remain pending until its registry is built.
-- [x] Implement persistent earned-title collection with locked/unlocked requirements, one equipped title, hide-title option, and server-side ownership validation.
+- [x] Implement the data-driven Mystery Journal registry for all six zones and six approved mystery categories. Story Memory Fragment collection remains a separate story progression system.
+- [x] Add per-zone/overall progress, locked black silhouettes with question marks, discovered name/description/illustration reveal, persistent discoveries, and the sole 100% Master of Mysteries title reward.
+- [ ] Author final mystery entries, descriptions, illustrations, trigger placements, and verify discovery/reveal animation in Studio.
+- [x] Implement exactly 18 server-authoritative achievements in the approved structure: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion.
+- [x] Implement persistent earned-title collection with locked/unlocked requirements, one equipped title, hide-title option, and server-side ownership validation. Master of Mysteries is a separate permanent title-only reward for 100% Mystery Journal completion.
 - [x] Implement core responsive HUD with checkpoint, Summit progress, current zone, speedrun timer, Memory Journal entry point, inactivity auto-hide, and explicit Hide UI mode.
 - [ ] Add Achievement/Tracker and Inventory navigation after those systems are implemented.
 - [x] Implement base Photo Mode with Character Focus/Free Scenery, orbit/tilt/zoom, and local Natural/Warm/Dreamy/Monochrome filters.
@@ -215,3 +216,12 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - Inventory consumption is atomic and creates a durable pending-effect record. Character reload is handled by Roblox, and the existing CheckpointService restores the last saved checkpoint.
 - The item is acknowledged only after the new character is alive and checkpoint data is ready. Pending effects are reconciled on rejoin.
 - The revive product allowlist remains empty until staging confirms the death/automatic-respawn race and recovery behavior.
+
+
+## Mystery Journal implementation update
+- Added `MysteryDiscoveryService.lua` with the six approved categories and six exact mountain zones.
+- Mystery counts are data-driven from tagged world entries; no provisional count per zone is hardcoded.
+- Each entry's name, description, and illustration are stored under ServerStorage and are not sent to clients before discovery.
+- Added proximity and prompt-based discovery modes, persistent per-player records in the existing PlayerProfiles store, zone/overall percentages, and a separate Mystery Journal UI.
+- Added the permanent `Master of Mysteries` title grant at 100% across all registered mysteries. No category badges or gameplay rewards are granted.
+- World entries and original illustration assets remain to be authored/configured in Studio.
