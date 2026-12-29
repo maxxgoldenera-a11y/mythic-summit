@@ -265,12 +265,18 @@ function PlayerDataService.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		-- ProfileSessionCoordinator owns the authoritative leave flush. Keep the
-		-- in-memory snapshot until it releases or abandons the session; clearing
-		-- it here could make a later flush appear successful after an earlier save failed.
+		-- in-memory snapshot until release, then clear only the generation that
+		-- belonged to this Player instance. A rapid same-server rejoin may already
+		-- have loaded a newer generation by the time this cleanup task resumes.
+		local userId = player.UserId
+		local removingGeneration = Session.GetGeneration(player)
 		task.spawn(function()
 			while Session.IsReady(player) do task.wait(0.05) end
-			profiles[player.UserId] = nil
-			loaded[player.UserId] = nil
+			local current = profiles[userId]
+			if removingGeneration and current and current.SessionGeneration == removingGeneration then
+				profiles[userId] = nil
+				loaded[userId] = nil
+			end
 		end)
 	end)
 
