@@ -29,6 +29,14 @@ export type Profile = {
 	LastAwardedExpeditionId: string?,
 	SessionGeneration: number,
 	AudioSettings: AudioSettings,
+	MysteryDiscoveries: {[string]: boolean},
+	AchievementProgress: {[string]: number},
+	Achievements: {[string]: boolean},
+	UnlockedTitles: {[string]: boolean},
+	EquippedTitle: string?,
+	TitlesHidden: boolean,
+	SelectedAchievements: {string},
+	StoryArchive: {[string]: boolean},
 }
 
 local function defaultAudioSettings(): AudioSettings
@@ -83,6 +91,42 @@ local function sanitize(raw: any): Profile
 		end
 		if raw.AudioSettings.Quality == "Low" or raw.AudioSettings.Quality == "Medium" or raw.AudioSettings.Quality == "High" then
 			profile.AudioSettings.Quality = raw.AudioSettings.Quality
+		end
+	end
+	local function copyBooleanMap(source: any): {[string]: boolean}
+		local result = {}
+		if typeof(source) == "table" then
+			for key, value in source do
+				if typeof(key) == "string" and #key > 0 and #key <= 80 and value == true then result[key] = true end
+			end
+		end
+		return result
+	end
+	local function copyNumberMap(source: any): {[string]: number}
+		local result = {}
+		if typeof(source) == "table" then
+			for key, value in source do
+				if typeof(key) == "string" and #key > 0 and #key <= 80 and isFiniteNumber(value) then
+					result[key] = math.clamp(value, 0, 1000000)
+				end
+			end
+		end
+		return result
+	end
+	profile.MysteryDiscoveries = copyBooleanMap(raw.MysteryDiscoveries)
+	profile.Achievements = copyBooleanMap(raw.Achievements)
+	profile.UnlockedTitles = copyBooleanMap(raw.UnlockedTitles)
+	profile.StoryArchive = copyBooleanMap(raw.StoryArchive)
+	profile.AchievementProgress = copyNumberMap(raw.AchievementProgress)
+	if typeof(raw.EquippedTitle) == "string" and #raw.EquippedTitle <= 80 then profile.EquippedTitle = raw.EquippedTitle end
+	profile.TitlesHidden = raw.TitlesHidden == true
+	if typeof(raw.SelectedAchievements) == "table" then
+		local seen = {}
+		for _, id in raw.SelectedAchievements do
+			if typeof(id) == "string" and #id > 0 and #id <= 80 and not seen[id] and #profile.SelectedAchievements < 3 then
+				seen[id] = true
+				table.insert(profile.SelectedAchievements, id)
+			end
 		end
 	end
 	return profile
@@ -270,6 +314,14 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
 			end
 			stored.AudioSettings = table.clone(snapshot.AudioSettings)
+			stored.MysteryDiscoveries = table.clone(snapshot.MysteryDiscoveries)
+			stored.AchievementProgress = table.clone(snapshot.AchievementProgress)
+			stored.Achievements = table.clone(snapshot.Achievements)
+			stored.UnlockedTitles = table.clone(snapshot.UnlockedTitles)
+			stored.EquippedTitle = snapshot.EquippedTitle
+			stored.TitlesHidden = snapshot.TitlesHidden
+			stored.SelectedAchievements = table.clone(snapshot.SelectedAchievements)
+			stored.StoryArchive = table.clone(snapshot.StoryArchive)
 			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
@@ -308,6 +360,124 @@ function PlayerDataService.SetAudioSettings(player: Player, raw: any): boolean
 		return false
 	end
 	return PlayerDataService.IsLoaded(player)
+end
+
+
+
+local function saveProgressionMutation(player: Player, mutation: () -> ()): boolean
+	if not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	local generation = Session.GetGeneration(player)
+	if not generation or profile.SessionGeneration ~= generation then return false end
+	local previous = {
+		MysteryDiscoveries=table.clone(profile.MysteryDiscoveries),
+		AchievementProgress=table.clone(profile.AchievementProgress),
+		Achievements=table.clone(profile.Achievements),
+		UnlockedTitles=table.clone(profile.UnlockedTitles),
+		EquippedTitle=profile.EquippedTitle,
+		TitlesHidden=profile.TitlesHidden,
+		SelectedAchievements=table.clone(profile.SelectedAchievements),
+		StoryArchive=table.clone(profile.StoryArchive),
+	}
+	mutation()
+	if PlayerDataService.SavePlayer(player) then return true end
+	if PlayerDataService.IsLoaded(player) and Session.GetGeneration(player) == generation then
+		profile.MysteryDiscoveries = previous.MysteryDiscoveries
+		profile.AchievementProgress = previous.AchievementProgress
+		profile.Achievements = previous.Achievements
+		profile.UnlockedTitles = previous.UnlockedTitles
+		profile.EquippedTitle = previous.EquippedTitle
+		profile.TitlesHidden = previous.TitlesHidden
+		profile.SelectedAchievements = previous.SelectedAchievements
+		profile.StoryArchive = previous.StoryArchive
+	end
+	return false
+end
+
+function PlayerDataService.GetProgression(player: Player)
+	if not PlayerDataService.IsLoaded(player) then return nil end
+	local profile = profiles[player.UserId]
+	return {
+		MysteryDiscoveries=table.clone(profile.MysteryDiscoveries),
+		AchievementProgress=table.clone(profile.AchievementProgress),
+		Achievements=table.clone(profile.Achievements),
+		UnlockedTitles=table.clone(profile.UnlockedTitles),
+		EquippedTitle=profile.EquippedTitle,
+		TitlesHidden=profile.TitlesHidden,
+		SelectedAchievements=table.clone(profile.SelectedAchievements),
+		StoryArchive=table.clone(profile.StoryArchive),
+	}
+end
+
+function PlayerDataService.SetMysteryDiscovered(player: Player, mysteryId: string): (boolean, boolean)
+	if typeof(mysteryId) ~= "string" or #mysteryId == 0 or #mysteryId > 80 or not PlayerDataService.IsLoaded(player) then return false, false end
+	local profile = profiles[player.UserId]
+	if profile.MysteryDiscoveries[mysteryId] then return true, false end
+	local saved = saveProgressionMutation(player, function() profile.MysteryDiscoveries[mysteryId] = true end)
+	return saved, saved
+end
+
+function PlayerDataService.UpdateAchievementProgress(player: Player, achievementId: string, progress: number, target: number, titleId: string): (boolean, number, boolean)
+	if typeof(achievementId) ~= "string" or #achievementId == 0 or #achievementId > 80
+		or typeof(titleId) ~= "string" or #titleId == 0 or #titleId > 80
+		or not isFiniteNumber(progress) or not isFiniteNumber(target) or target <= 0
+		or not PlayerDataService.IsLoaded(player) then return false, 0, false end
+	local profile = profiles[player.UserId]
+	local nextProgress = math.max(profile.AchievementProgress[achievementId] or 0, math.clamp(progress, 0, target))
+	local completed = nextProgress >= target
+	local saved = saveProgressionMutation(player, function()
+		profile.AchievementProgress[achievementId] = nextProgress
+		if completed then
+			profile.Achievements[achievementId] = true
+			profile.UnlockedTitles[titleId] = true
+			local selected = {}
+			for _, id in profile.SelectedAchievements do if id ~= achievementId then table.insert(selected, id) end end
+			profile.SelectedAchievements = selected
+		end
+	end)
+	return saved, if saved then nextProgress else (profile.AchievementProgress[achievementId] or 0), saved and completed
+end
+
+function PlayerDataService.UnlockTitle(player: Player, titleId: string): boolean
+	if typeof(titleId) ~= "string" or #titleId == 0 or #titleId > 80 or not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	if profile.UnlockedTitles[titleId] then return true end
+	return saveProgressionMutation(player, function() profile.UnlockedTitles[titleId] = true end)
+end
+
+function PlayerDataService.SetEquippedTitle(player: Player, titleId: string?): boolean
+	if not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	if titleId ~= nil and (typeof(titleId) ~= "string" or #titleId > 80 or not profile.UnlockedTitles[titleId]) then return false end
+	return saveProgressionMutation(player, function() profile.EquippedTitle = titleId end)
+end
+
+function PlayerDataService.SetTitlesHidden(player: Player, hidden: boolean): boolean
+	if typeof(hidden) ~= "boolean" or not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	return saveProgressionMutation(player, function() profile.TitlesHidden = hidden end)
+end
+
+function PlayerDataService.SetSelectedAchievements(player: Player, ids: {string}): boolean
+	if typeof(ids) ~= "table" or not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	local nextIds = {}
+	local seen = {}
+	for _, id in ids do
+		if typeof(id) ~= "string" or #id == 0 or #id > 80 then return false end
+		if not profile.Achievements[id] and not seen[id] and #nextIds < 3 then
+			seen[id] = true
+			table.insert(nextIds, id)
+		end
+	end
+	return saveProgressionMutation(player, function() profile.SelectedAchievements = nextIds end)
+end
+
+function PlayerDataService.AddStoryArchive(player: Player, storyId: string): boolean
+	if typeof(storyId) ~= "string" or #storyId == 0 or #storyId > 80 or not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	if profile.StoryArchive[storyId] then return true end
+	return saveProgressionMutation(player, function() profile.StoryArchive[storyId] = true end)
 end
 
 function PlayerDataService.Flush(player: Player): boolean
