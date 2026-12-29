@@ -90,7 +90,7 @@ controls.Position = UDim2.fromOffset(8, 31)
 controls.Size = UDim2.new(1, -16, 1, -38)
 controls.Parent = panel
 local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.new(0, 76, 0, 34)
+grid.CellSize = UDim2.new(0, 68, 0, 32)
 grid.CellPadding = UDim2.fromOffset(4, 4)
 grid.FillDirectionMaxCells = 4
 grid.SortOrder = Enum.SortOrder.LayoutOrder
@@ -214,13 +214,14 @@ local function exitPhotoMode()
 end
 
 local function addControl(name: string, title: string, callback: () -> ())
-	local button = makeButton(controls, name, title, UDim2.new(), UDim2.fromOffset(76, 34))
+	local button = makeButton(controls, name, title, UDim2.new(), UDim2.fromOffset(68, 32))
+	button.TextSize = 12
 	button.LayoutOrder = #controls:GetChildren()
 	button.Activated:Connect(callback)
 	return button
 end
 
-addControl("Focus", "Focus: Player", function()
+addControl("Focus", "Focus", function()
 	if not active then return end
 	if focusMode == "Character" then
 		focusMode = "Free"
