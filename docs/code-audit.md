@@ -45,7 +45,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 
 ## Studio/staging blockers
 
-- Luau syntax compilation passed on PR #16 head `2582e8171190e950a4c5a8ae251dee0c69839414`; Roblox-aware type analysis and Roblox Studio runtime tests have not been performed.
+- Luau syntax compilation passed on source commit `f0ee607647fbd1baf68d76f758f0f9e369368f99` (run #52461321857); Roblox-aware type analysis and Roblox Studio runtime tests have not been performed.
 - No live DataStore fault injection, two-server contention, join-burst, shutdown, or purchase receipt test has passed.
 - Join fencing is conditional: 6 player-store UpdateAsync fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled. Test both configurations at several concurrent join counts.
 - No donation, consumable, Aura Game Pass, or Rewarded Ad product IDs are configured.
