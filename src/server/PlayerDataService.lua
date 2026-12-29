@@ -25,6 +25,11 @@ export type Profile = {
 local profiles: {[number]: Profile} = {}
 local loaded: {[number]: boolean} = {}
 local saving: {[number]: boolean} = {}
+local MAX_BEST_TIME_MS = 24 * 60 * 60 * 1000
+
+local function isFiniteNumber(value: any): boolean
+	return typeof(value) == "number" and value == value and value > -math.huge and value < math.huge
+end
 
 local function newProfile(): Profile
 	local now = os.time()
@@ -42,20 +47,20 @@ local function sanitize(raw: any): Profile
 	local profile = newProfile()
 	if typeof(raw) ~= "table" then return profile end
 
-	if typeof(raw.Summits) == "number" then
+	if isFiniteNumber(raw.Summits) then
 		profile.Summits = math.max(0, math.floor(raw.Summits))
 	end
-	if typeof(raw.BestTimeMs) == "number" then
-		profile.BestTimeMs = math.max(0, math.floor(raw.BestTimeMs))
+	if isFiniteNumber(raw.BestTimeMs) then
+		profile.BestTimeMs = math.clamp(math.floor(raw.BestTimeMs), 0, MAX_BEST_TIME_MS)
 	end
-	if typeof(raw.CreatedAt) == "number" then
+	if isFiniteNumber(raw.CreatedAt) then
 		profile.CreatedAt = math.max(0, math.floor(raw.CreatedAt))
 	end
-	if typeof(raw.UpdatedAt) == "number" then
+	if isFiniteNumber(raw.UpdatedAt) then
 		profile.UpdatedAt = math.max(0, math.floor(raw.UpdatedAt))
 	end
 	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
-	if typeof(raw.SessionGeneration) == "number" then profile.SessionGeneration = raw.SessionGeneration end
+	if isFiniteNumber(raw.SessionGeneration) then profile.SessionGeneration = raw.SessionGeneration end
 	return profile
 end
 
@@ -66,6 +71,12 @@ end
 function PlayerDataService.GetProfile(player: Player): Profile?
 	if not PlayerDataService.IsLoaded(player) then return nil end
 	return profiles[player.UserId]
+end
+
+function PlayerDataService.GetBestTimeMs(player: Player): number?
+	if not PlayerDataService.IsLoaded(player) then return nil end
+	local profile = profiles[player.UserId]
+	return profile and profile.BestTimeMs or nil
 end
 
 function PlayerDataService.LoadPlayer(player: Player): boolean
@@ -108,6 +119,8 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	loaded[player.UserId] = true
 	player:SetAttribute("ProfileDataUnavailable", false)
 	player:SetAttribute("Summits", profiles[player.UserId].Summits)
+	player:SetAttribute("BestTimeMs", profiles[player.UserId].BestTimeMs)
+	player:SetAttribute("BestTimeNotice", nil)
 	-- Reconcile the derived global ranking from the durable profile on every join.
 	-- This repairs a leaderboard projection missed during a previous server outage.
 	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
@@ -145,10 +158,13 @@ function PlayerDataService.AddSummit(player: Player): (boolean, number?)
 	return true, profile.Summits
 end
 
-function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId: string): (boolean, number?, boolean)
-	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) or expeditionId == "" then return false, nil, false end
+function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId: string, runTimeMs: number?): (boolean, number?, boolean, boolean)
+	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) or expeditionId == "" then return false, nil, false, false end
 	local generation = Session.GetGeneration(player)
-	if not generation then return false, nil, false end
+	if not generation then return false, nil, false, false end
+	local validRunTime = isFiniteNumber(runTimeMs) and runTimeMs >= 30000
+		and runTimeMs <= MAX_BEST_TIME_MS and runTimeMs % 1 == 0
+	local previousBest = profiles[player.UserId] and profiles[player.UserId].BestTimeMs or 0
 	local awardedNow = false
 	local ok, result = pcall(function()
 		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
@@ -156,28 +172,36 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 			local data = sanitize(raw)
 			awardedNow = false
-			if data.LastAwardedExpeditionId == expeditionId then return data end
-			data.Summits += 1
-			data.LastAwardedExpeditionId = expeditionId
+			if data.LastAwardedExpeditionId ~= expeditionId then
+				data.Summits += 1
+				data.LastAwardedExpeditionId = expeditionId
+				awardedNow = true
+			end
+			-- The expedition receipt and personal-best update share one atomic write.
+			-- A retry after a lost response cannot award another Summit or regress the PB.
+			if validRunTime and (data.BestTimeMs == 0 or runTimeMs < data.BestTimeMs) then
+				data.BestTimeMs = runTimeMs
+			end
 			data.SessionGeneration = generation
 			data.UpdatedAt = os.time()
-			awardedNow = true
 			return data
 		end)
 	end)
 	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation then
 		warn("MYTHIC SUMMIT: expedition summit receipt failed", player.UserId, expeditionId, result)
-		return false, nil, false
+		return false, nil, false, false
 	end
 	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		-- The expedition receipt may already be durable. A later valid session
 		-- can retry the checkpoint reset without receiving another Summit.
-		return false, nil, false
+		return false, nil, false, false
 	end
 	local profile = sanitize(result)
+	local newBest = profile.BestTimeMs > 0 and (previousBest == 0 or profile.BestTimeMs < previousBest)
 	profiles[player.UserId] = profile
 	player:SetAttribute("Summits", profile.Summits)
-	return true, profile.Summits, awardedNow
+	player:SetAttribute("BestTimeMs", profile.BestTimeMs)
+	return true, profile.Summits, awardedNow, newBest
 end
 
 function PlayerDataService.SavePlayer(player: Player): boolean
