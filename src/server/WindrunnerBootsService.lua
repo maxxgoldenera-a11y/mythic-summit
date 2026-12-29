@@ -104,7 +104,7 @@ end
 local function ensureTool(player: Player)
 	player:SetAttribute("WindrunnerBootsOwned", true)
 	if player:GetAttribute("WindrunnerBootsEquipped") == nil then
-		player:SetAttribute("WindrunnerBootsEquipped", true)
+		player:SetAttribute("WindrunnerBootsEquipped", false)
 	end
 	local starterGear = player:FindFirstChildOfClass("StarterGear")
 	local backpack = player:FindFirstChildOfClass("Backpack")
