@@ -21,6 +21,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - Permanent Rewarded Ad Aura receipt handler; deliberately dormant until its identity and product ID are configured.
 - Aura and VIP/Game Pass entitlement refreshes use revision fencing so stale Marketplace checks cannot republish after a newer refresh/player leave; client-triggered Aura refreshes have a dedicated cooldown.
 - Aura player/character event connections are explicitly disconnected on PlayerRemoving; duplicate or stale CharacterAdded binds are rejected before effects are attached.
+- PlayerData, Checkpoint, Aura, and Memory Fragment caches now verify the active SessionGeneration. Delayed cleanup from a departing Player cannot erase a rapid rejoin's newer cache; Memory Fragment writes and Aura saves use the exact Player instance instead of looking up by UserId after a yield.
 - Summit Story client cinematics restore camera state and temporary Lighting effects after skip, respawn, or runtime errors; server story actions require an active profile session.
 - Summit Story remote validates action types and finite integer invite UserIds, and applies a per-player request cooldown in addition to the invitation cooldown.
 - Region preference RemoteFunction rejects concurrent updates and applies a two-second per-player cooldown before invoking DataStore-backed region changes.
