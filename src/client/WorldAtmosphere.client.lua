@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
@@ -36,6 +37,7 @@ local function weatherAttribute(zone: string): string
 	return "MythicWeather_" .. string.gsub(zone, "%W", "")
 end
 
+local weatherTween: Tween? = nil
 local function updateWeather()
 	local zone = player:GetAttribute("CurrentMountainZone")
 	if typeof(zone) ~= "string" or zone == "" then zone = "Base Camp" end
@@ -53,8 +55,13 @@ local function updateWeather()
 	elseif weather == "Snow" then
 		targetSaturation = -0.08
 	end
-	weatherColor.Saturation = targetSaturation
-	weatherColor.Contrast = targetContrast
+	local transitionSeconds = tonumber(Workspace:GetAttribute("MythicWeatherTransitionSeconds")) or 60
+	if weatherTween then weatherTween:Cancel() end
+	weatherTween = TweenService:Create(weatherColor, TweenInfo.new(math.clamp(transitionSeconds, 5, 300), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+		Saturation = targetSaturation,
+		Contrast = targetContrast,
+	})
+	weatherTween:Play()
 
 	for _, instance in CollectionService:GetTagged("WeatherEmitter") do
 		if instance:IsA("ParticleEmitter") then
@@ -63,7 +70,10 @@ local function updateWeather()
 				or (kind == "Rain" and (weather == "Rain" or weather == "Drizzle"))
 				or (kind == "Snow" and (weather == "Snow" or weather == "Blizzard"))
 				or (kind == "Mist" and (weather == "Mist" or weather == "Fog" or weather == "WaterMist" or weather == "LuminousMist"))
-			instance.Enabled = enabled
+			local baseRate = tonumber(instance:GetAttribute("BaseRate")) or instance.Rate
+			local targetRate = if enabled then baseRate else 0
+			TweenService:Create(instance, TweenInfo.new(math.clamp(transitionSeconds, 5, 300)), {Rate = targetRate}):Play()
+			instance.Enabled = true
 		end
 	end
 end
@@ -87,7 +97,7 @@ local function createAudioPanel()
 
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
-	panel.Size = UDim2.fromOffset(250, 230)
+	panel.Size = UDim2.fromOffset(250, 276)
 	panel.Position = UDim2.new(1, -264, 0, 266)
 	panel.BackgroundColor3 = Color3.fromRGB(24, 27, 30)
 	panel.BackgroundTransparency = 0.12
@@ -158,11 +168,44 @@ local function createAudioPanel()
 	quality.Size = UDim2.new(1, -16, 0, 18)
 	quality.Position = UDim2.fromOffset(8, 218)
 	quality.BackgroundTransparency = 1
-	quality.Text = "Audio quality: High (asset streaming managed by Roblox)"
+	quality.Text = "Audio quality"
 	quality.TextColor3 = Color3.fromRGB(180, 185, 180)
 	quality.Font = Enum.Font.Gotham
 	quality.TextSize = 10
 	quality.Parent = panel
+
+	local selectedQuality = "High"
+	local qualityButtons = {}
+	local function applyQuality(value: string)
+		selectedQuality = value
+		player:SetAttribute("MythicAudioQuality", value)
+		for _, sound in CollectionService:GetTagged("AudioQualityMedium") do
+			if sound:IsA("Sound") then
+				local original = tonumber(sound:GetAttribute("MythicOriginalVolume")) or sound.Volume
+				sound:SetAttribute("MythicOriginalVolume", original)
+				sound.Volume = if value == "Low" then 0 else original
+			end
+		end
+		for _, sound in CollectionService:GetTagged("AudioQualityHigh") do
+			if sound:IsA("Sound") then
+				local original = tonumber(sound:GetAttribute("MythicOriginalVolume")) or sound.Volume
+				sound:SetAttribute("MythicOriginalVolume", original)
+				sound.Volume = if value == "High" then original else 0
+			end
+		end
+		quality.Text = "Audio quality: " .. value
+	end
+	for index, value in {"Low", "Medium", "High"} do
+		local button = Instance.new("TextButton")
+		button.Size = UDim2.fromOffset(70, 24)
+		button.Position = UDim2.fromOffset(8 + (index - 1) * 76, 240)
+		button.Text = value
+		button.Parent = panel
+		styleButton(button)
+		button.Activated:Connect(function() applyQuality(value) end)
+		table.insert(qualityButtons, button)
+	end
+	applyQuality("High")
 
 	toggle.Activated:Connect(function() panel.Visible = not panel.Visible end)
 end
