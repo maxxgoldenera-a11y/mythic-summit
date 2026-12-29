@@ -139,9 +139,12 @@ local function makeEntry(instance: Instance, mode: string)
 			prompt.HoldDuration = 0
 			prompt.Parent = part
 		end
-		prompt.Triggered:Connect(function(player)
-			Service.Discover(player, id, true)
-		end)
+		if prompt:GetAttribute("MysteryPromptConnected") ~= true then
+			prompt:SetAttribute("MysteryPromptConnected", true)
+			prompt.Triggered:Connect(function(player)
+				Service.Discover(player, id, true)
+			end)
+		end
 	end
 end
 
@@ -150,6 +153,9 @@ local function removeEntry(instance: Instance)
 	if not id then return end
 	entryByInstance[instance] = nil
 	if entries[id] and entries[id].Instance == instance then entries[id] = nil end
+	local part = partOf(instance)
+	local prompt = part and part:FindFirstChild("MysteryDiscoverPrompt")
+	if prompt and prompt:IsA("ProximityPrompt") then prompt:Destroy() end
 end
 
 function Service.Discover(player: Player, mysteryId: string, interaction: boolean): boolean
@@ -207,15 +213,17 @@ getJournal.OnServerInvoke = function(player: Player)
 		if a.ZoneName == b.ZoneName then return a.Id < b.Id end
 		return a.ZoneName < b.ZoneName
 	end)
-	return {Entries=result, Zones=zones, Found=found, Total=total, Categories={
+	local totalPercent = if total > 0 then math.floor((found / total) * 100 + 0.5) else 0
+	if total > 0 and found >= total then PlayerDataService.UnlockTitle(player, "MasterOfMysteries") end
+	return {Entries=result, Zones=zones, Found=found, Total=total, TotalPercent=totalPercent, Categories={
 		"Hidden Location", "Ancient Artifact", "Secret Passage",
 		"Environmental Secret", "Lonely Soul Memory", "Easter Egg",
 	}}
 end
 
 local function createBook(player: Player)
-	local starterGear = player:FindFirstChild("StarterGear")
-	local backpack = player:FindFirstChildOfClass("Backpack")
+	local starterGear = player:WaitForChild("StarterGear", 10)
+	local backpack = player:WaitForChild("Backpack", 10)
 	if not starterGear or not backpack then return end
 	if not starterGear:FindFirstChild("Mystery Journal") then
 		local tool = Instance.new("Tool")
@@ -254,8 +262,9 @@ function Service.Init()
 			if entry.DiscoveryMode ~= "Proximity" or not entry.Instance.Parent then continue end
 			for _, player in Players:GetPlayers() do
 				if not PlayerDataService.IsLoaded(player) then continue end
+				if player:GetAttribute("CurrentMountainZone") ~= entry.ZoneName then continue end
 				local root = rootOf(player)
-				if root and (root.Position - entry.Part.Position).Magnitude <= entry.Radius then
+				if root and entry.Part.Parent and (root.Position - entry.Part.Position).Magnitude <= entry.Radius then
 					Service.Discover(player, id, false)
 				end
 			end
