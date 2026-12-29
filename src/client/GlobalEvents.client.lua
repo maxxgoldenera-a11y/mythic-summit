@@ -177,6 +177,12 @@ if adminOk and isAdmin == true then
 		sendAction("Schedule", {Title=titleField.Text, Body=bodyField.Text, Target=target, JobId=if target == "server" then game.JobId else nil, At=tonumber(scheduleAt.Text)})
 	end)
 	addAdminButton("Start Event", 200, 324, 92, function()
+		if target == "server" then
+			heading.Text = "CREATOR CONTROL"
+			body.Text = "Live Events target all servers or public servers only."
+			banner.Visible = true
+			return
+		end
 		sendAction("StartEvent", {
 			Name=eventName.Text,
 			Theme=eventTheme.Text,
