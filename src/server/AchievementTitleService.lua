@@ -7,29 +7,29 @@ local PlayerDataService = require(script.Parent.PlayerDataService)
 
 local Service = {}
 local definitions = {
-	first_checkpoint = {Name="First Steps", Description="Reach your first checkpoint.", Title="Trailwalker"},
-	whispering_forest = {Name="Into the Forest", Description="Complete Whispering Forest.", Title="Forestbound"},
-	azure_falls = {Name="Beyond the Falls", Description="Complete Azure Falls.", Title="Waterway"},
-	forgotten_ridge = {Name="Forgotten No More", Description="Complete Forgotten Ridge.", Title="Wayfinder"},
-	frozen_reverie = {Name="Cold Resolve", Description="Complete Frozen Reverie.", Title="Frostwalker"},
-	heavens_edge = {Name="Heaven's Edge", Description="Reach the final refuge.", Title="Skybound"},
-	celestial_summit = {Name="Beyond the Clouds", Description="Reach Celestial Summit.", Title="Summit Seeker"},
-	first_summit = {Name="First Summit", Description="Complete the mountain once.", Title="Summiteer"},
-	five_summits = {Name="Getting Your Bearings", Description="Complete five expeditions.", Title="Pathfinder"},
-	ten_summits = {Name="Mountain Regular", Description="Complete ten expeditions.", Title="Highlander"},
-	twenty_five_summits = {Name="A Familiar View", Description="Complete 25 expeditions.", Title="Peak Regular"},
-	hundred_summits = {Name="One Hundred Horizons", Description="Complete 100 expeditions.", Title="Everest Soul"},
-	first_memory = {Name="A Faint Echo", Description="Discover a Memory Fragment.", Title="Echo Seeker"},
-	three_memories = {Name="Pieces of the Past", Description="Discover three Memory Fragments.", Title="Memory Keeper"},
-	six_memories = {Name="The Whole Story", Description="Discover all six Memory Fragments.", Title="Eternal Witness"},
-	personal_best = {Name="Against Your Best", Description="Set a personal best on a valid expedition.", Title="Quickstep"},
-	windrunner = {Name="Wind at Your Heels", Description="Equip the Windrunner Boots.", Title="Windrunner"},
+	explore_whispering_forest = {Name="Whispering Forest Explorer", Description="Discover the Whispering Forest.", Title="Forest Explorer"},
+	explore_azure_falls = {Name="Azure Falls Explorer", Description="Discover Azure Falls.", Title="Waterfall Wanderer"},
+	explore_forgotten_ridge = {Name="Forgotten Ridge Explorer", Description="Discover Forgotten Ridge.", Title="Ridge Seeker"},
+	explore_frozen_reverie = {Name="Frozen Reverie Explorer", Description="Discover Frozen Reverie.", Title="Frostbound"},
+	explore_heavens_edge = {Name="Heaven's Edge Explorer", Description="Discover Heaven's Edge.", Title="Sky Explorer"},
+	explore_celestial_summit = {Name="Celestial Summit Explorer", Description="Discover Celestial Summit.", Title="Cloudwalker"},
+	climb_whispering_forest = {Name="Forest Trail Complete", Description="Complete the Whispering Forest climb.", Title="Trailblazer"},
+	climb_azure_falls = {Name="Azure Falls Complete", Description="Complete the Azure Falls climb.", Title="Falls Climber"},
+	climb_forgotten_ridge = {Name="Forgotten Ridge Complete", Description="Complete the Forgotten Ridge climb.", Title="Ridgewalker"},
+	climb_frozen_reverie = {Name="Frozen Reverie Complete", Description="Complete the Frozen Reverie climb.", Title="Icebreaker"},
+	climb_heavens_edge = {Name="Heaven's Edge Complete", Description="Complete the Heaven's Edge climb.", Title="Edgewalker"},
+	climb_celestial_summit = {Name="Celestial Summit Complete", Description="Complete the final climb.", Title="Summit Ascender"},
+	first_memory = {Name="A Faint Echo", Description="Discover your first Lonely Soul memory.", Title="Echo Seeker"},
+	six_memories = {Name="The Whole Story", Description="Discover all six Lonely Soul memories.", Title="Memory Keeper"},
 	lonely_soul_epilogue = {Name="The Last Light", Description="Complete the optional Lonely Soul epilogue.", Title="Lightbearer"},
+	first_mystery = {Name="Curiosity Awakened", Description="Discover your first Mystery Journal entry.", Title=""},
+	all_mysteries = {Name="Master of Mysteries", Description="Discover every mystery across all six zones.", Title=""},
+	first_summit = {Name="First Summit", Description="Complete the mountain once.", Title="Summiteer"},
 }
 local order = {
-	"first_checkpoint","whispering_forest","azure_falls","forgotten_ridge","frozen_reverie","heavens_edge","celestial_summit",
-	"first_summit","five_summits","ten_summits","twenty_five_summits","hundred_summits",
-	"first_memory","three_memories","six_memories","personal_best","windrunner","lonely_soul_epilogue",
+	"explore_whispering_forest","explore_azure_falls","explore_forgotten_ridge","explore_frozen_reverie","explore_heavens_edge","explore_celestial_summit",
+	"climb_whispering_forest","climb_azure_falls","climb_forgotten_ridge","climb_frozen_reverie","climb_heavens_edge","climb_celestial_summit",
+	"first_memory","six_memories","lonely_soul_epilogue","first_mystery","all_mysteries","first_summit",
 }
 local remotes = ReplicatedStorage:FindFirstChild("MythicAchievementRemotes") or Instance.new("Folder")
 remotes.Name = "MythicAchievementRemotes"
@@ -98,26 +98,38 @@ local function evaluate(player: Player)
 	local profile = PlayerDataService.GetProfile(player)
 	if not profile then return end
 	local checkpoint = tonumber(player:GetAttribute("CheckpointId")) or 0
-	local summits = profile.Summits
 	local memories = tonumber(player:GetAttribute("MemoryFragmentsCollected")) or 0
-	if checkpoint >= 1 then unlock(player, "first_checkpoint") end
-	if checkpoint >= 3 then unlock(player, "whispering_forest") end
-	if checkpoint >= 6 then unlock(player, "azure_falls") end
-	if checkpoint >= 9 then unlock(player, "forgotten_ridge") end
-	if checkpoint >= 12 then unlock(player, "frozen_reverie") end
-	if checkpoint >= 16 then unlock(player, "heavens_edge") end
-	if checkpoint >= 18 then unlock(player, "celestial_summit") end
-	if summits >= 1 then unlock(player, "first_summit") end
-	if summits >= 5 then unlock(player, "five_summits") end
-	if summits >= 10 then unlock(player, "ten_summits") end
-	if summits >= 25 then unlock(player, "twenty_five_summits") end
-	if summits >= 100 then unlock(player, "hundred_summits") end
+	local mysteriesFound = tonumber(player:GetAttribute("MysteriesDiscovered")) or 0
+	local mysteriesTotal = tonumber(player:GetAttribute("MysteriesTotal")) or 0
+	local summits = profile.Summits
+
+	-- Exploration: first entry into each of the six zones.
+	if checkpoint >= 1 then unlock(player, "explore_whispering_forest") end
+	if checkpoint >= 4 then unlock(player, "explore_azure_falls") end
+	if checkpoint >= 7 then unlock(player, "explore_forgotten_ridge") end
+	if checkpoint >= 10 then unlock(player, "explore_frozen_reverie") end
+	if checkpoint >= 13 then unlock(player, "explore_heavens_edge") end
+	if checkpoint >= 17 then unlock(player, "explore_celestial_summit") end
+
+	-- Climbing Progress: complete each zone's checkpoint segment.
+	if checkpoint >= 3 then unlock(player, "climb_whispering_forest") end
+	if checkpoint >= 6 then unlock(player, "climb_azure_falls") end
+	if checkpoint >= 9 then unlock(player, "climb_forgotten_ridge") end
+	if checkpoint >= 12 then unlock(player, "climb_frozen_reverie") end
+	if checkpoint >= 16 then unlock(player, "climb_heavens_edge") end
+	if checkpoint >= 18 then unlock(player, "climb_celestial_summit") end
+
+	-- Lonely Soul & Lore.
 	if memories >= 1 then unlock(player, "first_memory") end
-	if memories >= 3 then unlock(player, "three_memories") end
 	if memories >= 6 then unlock(player, "six_memories") end
-	if (tonumber(player:GetAttribute("BestTimeMs")) or 0) > 0 then unlock(player, "personal_best") end
-	if player:GetAttribute("WindrunnerBootsOwned") == true then unlock(player, "windrunner") end
 	if player:GetAttribute("LonelySoulEpilogueCompleted") == true then unlock(player, "lonely_soul_epilogue") end
+
+	-- Mystery Journal achievements grant no extra reward; the 100% title is the sole Journal reward.
+	if mysteriesFound >= 1 then unlock(player, "first_mystery") end
+	if mysteriesTotal > 0 and mysteriesFound >= mysteriesTotal then unlock(player, "all_mysteries") end
+
+	-- Summit Completion.
+	if summits >= 1 then unlock(player, "first_summit") end
 end
 
 getCatalog.OnServerInvoke = function(player: Player)
@@ -168,7 +180,7 @@ function Service.Init()
 		local function watch(attribute: string)
 			player:GetAttributeChangedSignal(attribute):Connect(function() task.defer(evaluate, player) end)
 		end
-		for _, attribute in {"CheckpointId","Summits","BestTimeMs","MemoryFragmentsCollected","WindrunnerBootsOwned","LonelySoulEpilogueCompleted","TitleCollectionUpdatedAt"} do watch(attribute) end
+		for _, attribute in {"CheckpointId","Summits","BestTimeMs","MemoryFragmentsCollected","WindrunnerBootsOwned","LonelySoulEpilogueCompleted","TitleCollectionUpdatedAt","MysteriesDiscovered","MysteriesTotal","MysteriesPercent"} do watch(attribute) end
 		task.spawn(function()
 			for _ = 1, 60 do
 				if player.Parent ~= Players then return end
