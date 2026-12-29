@@ -20,6 +20,9 @@ local saveLocks: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
 local lastEntitlementRefresh: {[number]: number} = {}
 local zoneConnections: {[number]: RBXScriptConnection} = {}
+local characterAddedConnections: {[number]: RBXScriptConnection} = {}
+local playerAttributeConnections: {[number]: {RBXScriptConnection}} = {}
+local boundCharacters = setmetatable({}, {__mode = "k"})
 local remote: RemoteFunction
 local changed: RemoteEvent
 local REQUEST_COOLDOWN = 0.35
@@ -281,22 +284,36 @@ function AuraService.Init()
 		end)
 		-- Immediately clear replicated cosmetic effects when the coordinator
 		-- marks this Player instance unavailable or its lease is lost.
-		player:GetAttributeChangedSignal("ProfileSessionReady"):Connect(function()
-			if not Session.IsReady(player) and player.Character then
-				AuraEffects.Clear(player.Character)
-			end
-		end)
-		player:GetAttributeChangedSignal("ProfileSessionUnavailable"):Connect(function()
-			if player:GetAttribute("ProfileSessionUnavailable") == true and player.Character then
-				AuraEffects.Clear(player.Character)
-			end
-		end)
+		local previousConnections = playerAttributeConnections[player.UserId]
+		if previousConnections then
+			for _, connection in previousConnections do connection:Disconnect() end
+		end
+		playerAttributeConnections[player.UserId] = {
+			player:GetAttributeChangedSignal("ProfileSessionReady"):Connect(function()
+				if not Session.IsReady(player) and player.Character then
+					AuraEffects.Clear(player.Character)
+				end
+			end),
+			player:GetAttributeChangedSignal("ProfileSessionUnavailable"):Connect(function()
+				if player:GetAttribute("ProfileSessionUnavailable") == true and player.Character then
+					AuraEffects.Clear(player.Character)
+				end
+			end),
+		}
 		task.spawn(loadPlayer, player)
 	end
 	Players.PlayerAdded:Connect(bindPlayer)
 	for _, player in Players:GetPlayers() do bindPlayer(player) end
 	Players.PlayerRemoving:Connect(function(player)
 		if player.Character then AuraEffects.Clear(player.Character) end
+		local characterConnection = characterAddedConnections[player.UserId]
+		if characterConnection then characterConnection:Disconnect() end
+		characterAddedConnections[player.UserId] = nil
+		local attributeConnections = playerAttributeConnections[player.UserId]
+		if attributeConnections then
+			for _, connection in attributeConnections do connection:Disconnect() end
+		end
+		playerAttributeConnections[player.UserId] = nil
 		-- Keep the cached profile available to the coordinator's flush barrier.
 		task.spawn(function()
 			while Session.IsReady(player) do task.wait(0.05) end
@@ -307,6 +324,8 @@ function AuraService.Init()
 			local zoneConnection = zoneConnections[player.UserId]
 			if zoneConnection then zoneConnection:Disconnect() end
 			zoneConnections[player.UserId] = nil
+			characterAddedConnections[player.UserId] = nil
+			playerAttributeConnections[player.UserId] = nil
 		end)
 	end)
 
@@ -321,8 +340,10 @@ function AuraService.Init()
 
 	-- Adaptive state is observed on the server so effects replicate to every client.
 	local function bindCharacter(player: Player, character: Model)
+		if boundCharacters[character] then return end
 		local humanoid = character:WaitForChild("Humanoid", 10)
-		if not humanoid or not humanoid:IsA("Humanoid") then return end
+		if not humanoid or not humanoid:IsA("Humanoid") or player.Character ~= character or not Session.IsReady(player) then return end
+		boundCharacters[character] = true
 		local lastState = ""
 		local function updateEnvironment()
 			local profile = profiles[player.UserId]
@@ -359,14 +380,16 @@ function AuraService.Init()
 		end)
 	end
 
-	Players.PlayerAdded:Connect(function(player)
-		player.CharacterAdded:Connect(function(character) bindCharacter(player, character) end)
-		if player.Character then task.defer(bindCharacter, player, player.Character) end
-	end)
-	for _, player in Players:GetPlayers() do
-		player.CharacterAdded:Connect(function(character) bindCharacter(player, character) end)
+	local function bindCharacterAdded(player: Player)
+		local previous = characterAddedConnections[player.UserId]
+		if previous then previous:Disconnect() end
+		characterAddedConnections[player.UserId] = player.CharacterAdded:Connect(function(character)
+			bindCharacter(player, character)
+		end)
 		if player.Character then task.defer(bindCharacter, player, player.Character) end
 	end
+	Players.PlayerAdded:Connect(bindCharacterAdded)
+	for _, player in Players:GetPlayers() do bindCharacterAdded(player) end
 end
 
 return AuraService
