@@ -55,6 +55,18 @@ close.BackgroundColor3 = Color3.fromRGB(55, 62, 70)
 close.Parent = panel
 Instance.new("UICorner", close).CornerRadius = UDim.new(0, 8)
 
+local hide = Instance.new("TextButton")
+hide.Name = "HideTitle"
+hide.Size = UDim2.fromOffset(112, 34)
+hide.Position = UDim2.new(1, -164, 0, 10)
+hide.BackgroundColor3 = Color3.fromRGB(65, 72, 78)
+hide.TextColor3 = Color3.new(1,1,1)
+hide.Font = Enum.Font.GothamBold
+hide.TextSize = 11
+hide.Text = "HIDE TITLE"
+hide.Parent = panel
+Instance.new("UICorner", hide).CornerRadius = UDim.new(0, 8)
+
 local list = Instance.new("ScrollingFrame")
 list.Name = "Entries"
 list.Position = UDim2.fromOffset(12, 58)
@@ -107,6 +119,12 @@ local function refresh()
 		end)
 	end
 end
+
+hide.Activated:Connect(function()
+	equipEvent:FireServer("")
+	task.wait(0.2)
+	if panel.Visible then refresh() end
+end)
 
 open.Activated:Connect(function()
 	panel.Visible = not panel.Visible
