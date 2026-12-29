@@ -78,6 +78,8 @@ end
 -- A timed run is eligible only when the player begins a fresh expedition at
 -- Base Camp. The server starts the clock after observing deliberate movement
 -- away from the spawn point; a rejoin at a later checkpoint cannot create a PB.
+-- This is a server-observed personal-best timer, not proof of obstacle completion
+-- or a complete anti-cheat system; public ranked boards remain gated on validation.
 local function armRunTimer(player: Player, character: Model)
 	local userId = player.UserId
 	if not isPlayerReady(player) or not runEligible[userId] or awaitingRunSpawn[userId]
