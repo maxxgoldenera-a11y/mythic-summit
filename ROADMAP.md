@@ -65,7 +65,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Build the physical Aura Sanctuary in Base Camp.
 - [ ] Verify all six AuraZone volumes and exact ZoneName attributes in Studio; Base Camp remains the default zone.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, multiplayer visibility, and low-end Android performance.
-- [ ] Implement and test the VIP nameplate/lounge.
+- [x] Implement server-verified VIP nameplate and lounge entrance access; VIP remains cosmetic/social only.
+- [ ] Configure the VIP Game Pass ID, build the tagged lounge/spawn in Studio, and test purchase refresh/access denial.
 - [x] Implement free Windrunner Boots in every player inventory; +10% WalkSpeed while equipped, no cooldown, no shoe mesh, foot wind trails, and server-side toggle.
 - [x] Gate personal-best eligibility on the +10% Windrunner Boots baseline; disabling boots after timing begins invalidates that run.
 - [ ] Studio-test Tool activation, R6/R15 foot trails, speed fairness, and PB rejection after mid-run disable.
