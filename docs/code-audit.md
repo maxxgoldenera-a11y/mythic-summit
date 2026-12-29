@@ -33,6 +33,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - Consumable spending now distinguishes a first spend from an idempotent replay. A replay returns success without indicating a new spend, so callers must not apply the effect again.
 - Consumable spends now atomically create durable pending-effect intents; servers can recover them after rejoin and acknowledge completion only after applying the effect. Revive and Trail Hint still need idempotent gameplay action handlers before products can be enabled.
 - Global Summit leaderboard queued values use a monotonic maximum; zero-Summit profiles no longer create empty global/regional rows, and leaderboard reads filter legacy zero-score entries.
+- First Summit badge awarding is server-only, checks badge metadata/ownership, retries on a later join after transient failure, and is disabled while `Config.Badges.FirstSummit` is zero. Badge failures do not block Summit completion.
 - Donor podium state is cleared before avatar recreation; the recovery branch now preserves the full Top 100 board and Top 3 podium implementation.
 - Roadmap and game-design documents were synchronized with the canonical 18 checkpoint names, six AuraZone volumes, story reward flow, and monetization boundaries.
 - Staging plans now include consumable replay, effect-recovery, leaderboard monotonicity, and conditional join-fence budget cases.
