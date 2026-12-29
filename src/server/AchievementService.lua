@@ -225,6 +225,7 @@ function Service.RecordMemoryFragments(player: Player, count: number)
 end
 
 function Service.RecordStoryComplete(player: Player)
+	PlayerDataService.AddStoryArchive(player, "summit_epilogue")
 	updateAchievement(player, "lore_story_complete", 1)
 end
 
