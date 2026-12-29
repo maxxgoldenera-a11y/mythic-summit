@@ -91,8 +91,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Atomic inventory spend with unique use IDs and explicit new-use/replay results.
 - [x] Rewarded Ad Aura receipt handler that grants permanent Aura ownership when explicitly configured.
 - [x] Durable consumable pending-effect journal with replay after rejoin and idempotent completion acknowledgment.
-- [ ] Implement idempotent server gameplay handlers for Revive and Trail Hint; never enable products until crash/rejoin tests pass.
-- [ ] Integrate and test Revive at a safe checkpoint respawn and Trail Hint at actual obstacle prompts.
+- [x] Implement idempotent server gameplay handlers for Revive and Trail Hint; product IDs remain disabled until crash/rejoin tests pass.
+- [x] Integrate Revive with the safe-checkpoint character respawn pipeline and Trail Hint with mystery-only clue points; Studio testing remains pending.
 - [x] Select and approve Thunderstorm as the separate Rewarded Ad Aura identity.
 - [ ] Deferred: do not implement or enable a Rewarded Video presentation/access flow in this development pass. Keep the receipt handler dormant and all related IDs empty.
 - [ ] Keep every product map empty until its complete flow passes staging tests.
@@ -208,3 +208,10 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - Added fenced profile fields `Achievements`, `OwnedTitles`, and `EquippedTitle`; existing profiles migrate through safe defaults without a separate DataStore.
 - Added a responsive title collection panel and server-validated equip/hide requests.
 - Mystery Journal-specific completion achievements are intentionally not granted until the full mystery registry exists; current six Memory Fragment achievements are separate.
+
+
+## Revive implementation update
+- Added a server-controlled 3.5-second post-death request window. The client cannot request a revive while alive or after the window expires.
+- Inventory consumption is atomic and creates a durable pending-effect record. Character reload is handled by Roblox, and the existing CheckpointService restores the last saved checkpoint.
+- The item is acknowledged only after the new character is alive and checkpoint data is ready. Pending effects are reconciled on rejoin.
+- The revive product allowlist remains empty until staging confirms the death/automatic-respawn race and recovery behavior.
