@@ -62,7 +62,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Full Visibility through server-created replicated effects; visual quality must not change ownership.
 - [x] Beyond the Summit is a persistent story-earned Aura.
 - [ ] Configure real Premium and Mythic Game Pass IDs in Creator Dashboard.
-- [ ] Build the physical Aura Sanctuary in Base Camp.
+- [x] Implement the server-validated Aura Sanctuary interaction that opens the existing Aura Wardrobe.
+- [ ] Build and tag the physical Aura Sanctuary in Base Camp; Studio-test prompt reach and mobile interaction.
 - [ ] Verify all six AuraZone volumes and exact ZoneName attributes in Studio; Base Camp remains the default zone.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, multiplayer visibility, and low-end Android performance.
 - [x] Implement server-verified VIP nameplate and lounge entrance access; VIP remains cosmetic/social only.
