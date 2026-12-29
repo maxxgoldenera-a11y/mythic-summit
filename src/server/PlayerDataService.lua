@@ -13,6 +13,14 @@ local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local PlayerDataService = {}
 
+export type AudioSettings = {
+	BackgroundMusic: number,
+	AmbientSound: number,
+	SoundEffects: number,
+	CharacterVoice: number,
+	Quality: string,
+}
+
 export type Profile = {
 	Summits: number,
 	BestTimeMs: number,
@@ -20,7 +28,12 @@ export type Profile = {
 	UpdatedAt: number,
 	LastAwardedExpeditionId: string?,
 	SessionGeneration: number,
+	AudioSettings: AudioSettings,
 }
+
+local function defaultAudioSettings(): AudioSettings
+	return {BackgroundMusic=1, AmbientSound=1, SoundEffects=1, CharacterVoice=1, Quality="High"}
+end
 
 local profiles: {[number]: Profile} = {}
 local loaded: {[number]: boolean} = {}
@@ -40,6 +53,7 @@ local function newProfile(): Profile
 		UpdatedAt = now,
 		LastAwardedExpeditionId = nil,
 		SessionGeneration = 0,
+		AudioSettings = defaultAudioSettings(),
 }
 end
 
@@ -61,6 +75,16 @@ local function sanitize(raw: any): Profile
 	end
 	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
 	if isFiniteNumber(raw.SessionGeneration) then profile.SessionGeneration = raw.SessionGeneration end
+	if typeof(raw.AudioSettings) == "table" then
+		for _, key in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
+			if isFiniteNumber(raw.AudioSettings[key]) then
+				profile.AudioSettings[key] = math.clamp(raw.AudioSettings[key], 0, 1)
+			end
+		end
+		if raw.AudioSettings.Quality == "Low" or raw.AudioSettings.Quality == "Medium" or raw.AudioSettings.Quality == "High" then
+			profile.AudioSettings.Quality = raw.AudioSettings.Quality
+		end
+	end
 	return profile
 end
 
@@ -245,6 +269,7 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 			if not stored.LastAwardedExpeditionId and snapshot.LastAwardedExpeditionId then
 				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
 			end
+			stored.AudioSettings = table.clone(snapshot.AudioSettings)
 			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
@@ -254,6 +279,35 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 	if not saved then warn("MYTHIC SUMMIT: profile save failed or session fence rejected write for", userId, result) end
 	saving[userId] = nil
 	return saved
+end
+
+
+
+function PlayerDataService.GetAudioSettings(player: Player): AudioSettings?
+	if not PlayerDataService.IsLoaded(player) then return nil end
+	return table.clone(profiles[player.UserId].AudioSettings)
+end
+
+function PlayerDataService.SetAudioSettings(player: Player, raw: any): boolean
+	if typeof(raw) ~= "table" or not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	local generation = Session.GetGeneration(player)
+	if not generation or profile.SessionGeneration ~= generation then return false end
+	local nextSettings = table.clone(profile.AudioSettings)
+	for _, key in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
+		local value = raw[key]
+		if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then return false end
+		nextSettings[key] = math.clamp(value, 0, 1)
+	end
+	if raw.Quality ~= "Low" and raw.Quality ~= "Medium" and raw.Quality ~= "High" then return false end
+	nextSettings.Quality = raw.Quality
+	local previous = profile.AudioSettings
+	profile.AudioSettings = nextSettings
+	if not PlayerDataService.SavePlayer(player) then
+		if PlayerDataService.IsLoaded(player) then profile.AudioSettings = previous end
+		return false
+	end
+	return PlayerDataService.IsLoaded(player)
 end
 
 function PlayerDataService.Flush(player: Player): boolean
