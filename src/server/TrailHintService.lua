@@ -119,17 +119,24 @@ local function retryPending(player: Player)
 		end
 	end
 	if #effects == 0 then pending[player] = nil end
+	player:SetAttribute("TrailHintPending", pending[player] ~= nil and #pending[player] > 0)
 end
 
 local function loadPending(player: Player)
 	if not Session.WaitForReady(player) then return end
+	player:SetAttribute("TrailHintDataReady", false)
 	local effects = Inventory.GetPendingEffects(player)
-	if not effects then return end
+	if not effects then
+		task.delay(5, function() if player.Parent == Players then loadPending(player) end end)
+		return
+	end
 	local trailEffects = {}
 	for _, effect in effects do
 		if effect.ItemId == "trail_hint" then table.insert(trailEffects, effect) end
 	end
 	if #trailEffects > 0 then pending[player] = trailEffects end
+	player:SetAttribute("TrailHintPending", #trailEffects > 0)
+	player:SetAttribute("TrailHintDataReady", true)
 	retryPending(player)
 end
 
@@ -142,7 +149,7 @@ function Service.Init()
 	useRemote.Parent = remotes
 
 	useRemote.OnServerInvoke = function(player)
-		if not Session.IsReady(player) then return {ok = false, message = "Player data is not ready."} end
+		if not Session.IsReady(player) or player:GetAttribute("TrailHintDataReady") ~= true then return {ok = false, message = "Trail Hint inventory is still loading."} end
 		if busy[player] then return {ok = false, message = "Please wait."} end
 		local now = os.clock()
 		if now - (lastUse[player] or 0) < USE_COOLDOWN then
@@ -150,6 +157,9 @@ function Service.Init()
 		end
 		if player:GetAttribute("ActiveTrailHintId") ~= nil then
 			return {ok = false, message = "A mystery hint is already active."}
+		end
+		if pending[player] and #pending[player] > 0 then
+			return {ok = false, message = "Your previous Trail Hint is still being restored."}
 		end
 		local _part, hintText, mysteryId = nearestMysteryHint(player)
 		if not hintText or not mysteryId then
@@ -169,6 +179,7 @@ function Service.Init()
 		if not applied then
 			pending[player] = pending[player] or {}
 			table.insert(pending[player], effect)
+			player:SetAttribute("TrailHintPending", true)
 			busy[player] = nil
 			return {ok = true, message = "Trail Hint saved. It will appear when the mystery is in range."}
 		end
@@ -177,12 +188,14 @@ function Service.Init()
 	end
 
 	Players.PlayerAdded:Connect(function(player)
+		player:SetAttribute("TrailHintDataReady", false)
 		task.spawn(loadPending, player)
 		player.CharacterAdded:Connect(function()
 			task.delay(2, function() retryPending(player) end)
 		end)
 	end)
 	for _, player in Players:GetPlayers() do
+		player:SetAttribute("TrailHintDataReady", false)
 		task.spawn(loadPending, player)
 		player.CharacterAdded:Connect(function()
 			task.delay(2, function() retryPending(player) end)
