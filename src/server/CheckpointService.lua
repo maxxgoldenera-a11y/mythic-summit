@@ -69,12 +69,18 @@ local function dataKey(userId: number): string
 	return tostring(userId)
 end
 
+local function isPlayerReady(player: Player): boolean
+	local generation = Session.GetGeneration(player)
+	return playerReady[player.UserId] == true and generation ~= nil
+		and playerGeneration[player.UserId] == generation
+end
+
 -- A timed run is eligible only when the player begins a fresh expedition at
 -- Base Camp. The server starts the clock after observing deliberate movement
 -- away from the spawn point; a rejoin at a later checkpoint cannot create a PB.
 local function armRunTimer(player: Player, character: Model)
 	local userId = player.UserId
-	if not playerReady[userId] or not runEligible[userId] or awaitingRunSpawn[userId]
+	if not isPlayerReady(player) or not runEligible[userId] or awaitingRunSpawn[userId]
 		or runStartedAt[userId] or (playerCheckpoint[userId] or 0) ~= 0 then
 		return
 	end
@@ -200,7 +206,7 @@ end
 
 local function persistCheckpoint(player: Player, targetId: number): (boolean, number?)
 	local userId = player.UserId
-	if saving[userId] or not Session.IsReady(player) then return false, nil end
+	if saving[userId] or not isPlayerReady(player) then return false, nil end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false, nil end
 	saving[userId] = true
@@ -239,7 +245,7 @@ local function respawnAtCheckpoint(player: Player, character: Model)
 	while player.Parent == Players and not playerReady[userId] and not playerLoadFailed[userId] do
 		task.wait(0.1)
 	end
-	if player.Parent ~= Players or not playerReady[userId] then return end
+	if player.Parent ~= Players or not isPlayerReady(player) then return end
 
 	local id = playerCheckpoint[userId] or 0
 	local target = checkpointCFrames[id]
@@ -263,7 +269,7 @@ local function respawnAtCheckpoint(player: Player, character: Model)
 	-- Let the default spawn placement settle before applying the saved checkpoint.
 	RunService.Heartbeat:Wait()
 	if player.Parent == Players and player.Character == character
-		and character:IsDescendantOf(Workspace) and Session.IsReady(player) then
+		and character:IsDescendantOf(Workspace) and isPlayerReady(player) then
 		character:PivotTo(target + Vector3.new(0, 4, 0))
 	end
 end
@@ -292,7 +298,7 @@ local function registerCheckpoint(instance: Instance)
 	checkpointConnections[instance] = instance.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if not player or player.Character ~= character or not playerReady[player.UserId] or not Session.IsReady(player) then return end
+		if not player or player.Character ~= character or not isPlayerReady(player) then return end
 
 		local userId = player.UserId
 		local now = os.clock()
@@ -342,12 +348,12 @@ local function registerCheckpoint(instance: Instance)
 end
 
 function CheckpointService.GetCheckpointId(player: Player): number
-	if not playerReady[player.UserId] then return 0 end
+	if not isPlayerReady(player) then return 0 end
 	return playerCheckpoint[player.UserId] or 0
 end
 
 function CheckpointService.GetExpeditionId(player: Player): string?
-	if not playerReady[player.UserId] or not Session.IsReady(player) then return nil end
+	if not isPlayerReady(player) then return nil end
 	return playerExpeditionId[player.UserId]
 end
 
@@ -358,7 +364,7 @@ end
 
 function CheckpointService.GetRunTimeMs(player: Player): number?
 	local userId = player.UserId
-	if not playerReady[userId] or not Session.IsReady(player) or not runEligible[userId]
+	if not isPlayerReady(player) or not runEligible[userId]
 		or (playerCheckpoint[userId] or 0) < TOTAL_CHECKPOINTS or not runStartedAt[userId] then
 		return nil
 	end
@@ -369,7 +375,7 @@ end
 
 function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string): boolean
 	local userId = player.UserId
-	if not playerReady[userId] or saving[userId] or not Session.IsReady(player) then return false end
+	if not isPlayerReady(player) or saving[userId] then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
 	saving[userId] = true
@@ -423,12 +429,14 @@ end
 
 function CheckpointService.Flush(player: Player)
 	local userId = player.UserId
-	while saving[userId] do task.wait(0.05) end
+	local generation = Session.GetGeneration(player)
+	if not generation or playerGeneration[userId] ~= generation then return true end
+	while saving[userId] and playerGeneration[userId] == generation do task.wait(0.05) end
 	return true
 end
 
 function CheckpointService.IsReady(player: Player): boolean
-	return playerReady[player.UserId] == true
+	return isPlayerReady(player)
 end
 
 function CheckpointService.Init()
@@ -454,7 +462,7 @@ function CheckpointService.Init()
 		player.CharacterAdded:Connect(function(character)
 			-- Respawn starts a new traversal attempt; do not let elapsed time from
 			-- the previous life satisfy the next checkpoint's travel gate.
-			if playerReady[player.UserId] then
+			if isPlayerReady(player) then
 				lastCheckpointAt[player.UserId] = os.clock()
 				if awaitingRunSpawn[player.UserId] then
 					awaitingRunSpawn[player.UserId] = false
