@@ -31,7 +31,7 @@ local function updateTitle(player: Player)
 		gui.LightInfluence = 0
 		gui.MaxDistance = 110
 		gui.Adornee = head
-		gui.Parent = player:WaitForChild("PlayerGui", 2) or head
+		gui.Parent = head
 		playerGuis[player] = gui
 		local label = Instance.new("TextLabel")
 		label.Name = "TitleText"
@@ -52,7 +52,7 @@ local function updateTitle(player: Player)
 		MasterOfMysteries="Master of Mysteries",
 		TheWinner="The Winner",
 	}
-	label.Text = titleNames[titleId] or tostring(titleId)
+	label.Text = tostring(player:GetAttribute("EquippedTitleName") or titleNames[titleId] or titleId)
 	if titleId == "MasterOfMysteries" then
 		label.TextColor3 = Color3.fromRGB(238, 198, 104)
 		label.TextStrokeColor3 = Color3.fromRGB(74, 55, 24)
@@ -79,6 +79,7 @@ local function watchPlayer(player: Player)
 	end
 	player.CharacterAdded:Connect(watchCharacter)
 	player:GetAttributeChangedSignal("EquippedTitle"):Connect(function() updateTitle(player) end)
+	player:GetAttributeChangedSignal("EquippedTitleName"):Connect(function() updateTitle(player) end)
 	player:GetAttributeChangedSignal("TitlesHidden"):Connect(function() updateTitle(player) end)
 	if player.Character then task.spawn(watchCharacter, player.Character) end
 end
