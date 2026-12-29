@@ -386,7 +386,7 @@ end
 
 local windParts = {}
 local function registerWind(instance: Instance)
-	if not instance:IsA("BasePart") or instance.CanCollide then return end
+	if not instance:IsA("BasePart") or instance.CanCollide or not instance.Anchored then return end
 	windParts[instance] = {Base=instance.CFrame, Phase=math.random() * math.pi * 2}
 end
 for _, instance in CollectionService:GetTagged("WindAnimated") do registerWind(instance) end
