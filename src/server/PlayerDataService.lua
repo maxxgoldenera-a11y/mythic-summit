@@ -65,7 +65,10 @@ local function sanitize(raw: any): Profile
 end
 
 function PlayerDataService.IsLoaded(player: Player): boolean
-	return loaded[player.UserId] == true and Session.IsReady(player)
+	if loaded[player.UserId] ~= true or not Session.IsReady(player) then return false end
+	local generation = Session.GetGeneration(player)
+	local profile = profiles[player.UserId]
+	return generation ~= nil and profile ~= nil and profile.SessionGeneration == generation
 end
 
 function PlayerDataService.GetProfile(player: Player): Profile?
@@ -216,7 +219,7 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 	if not profile then return true end
 	if not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
-	if not generation then return false end
+	if not generation or profile.SessionGeneration ~= generation then return false end
 
 	saving[userId] = true
 	local key = tostring(userId)
@@ -269,7 +272,7 @@ function PlayerDataService.Init()
 		-- belonged to this Player instance. A rapid same-server rejoin may already
 		-- have loaded a newer generation by the time this cleanup task resumes.
 		local userId = player.UserId
-		local removingGeneration = Session.GetGeneration(player)
+		local removingGeneration = Session.GetGeneration(player) or (profiles[userId] and profiles[userId].SessionGeneration)
 		task.spawn(function()
 			while Session.IsReady(player) do task.wait(0.05) end
 			local current = profiles[userId]
