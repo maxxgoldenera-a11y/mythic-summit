@@ -47,13 +47,12 @@ local function nearestMysteryHint(player: Player): (BasePart?, string?, string?)
 			local hintText = if typeof(mysteryId) == "string" then getHintText(mysteryId) else nil
 			if typeof(mysteryId) == "string" and #mysteryId > 0 and #mysteryId <= 64
 				and typeof(hintText) == "string" then
-					local distance = (root.Position - instance.Position).Magnitude
-					if distance < bestDistance then
-						bestDistance = distance
-						bestPart = instance
-						bestText = hintText
-						bestId = mysteryId
-					end
+				local distance = (root.Position - instance.Position).Magnitude
+				if distance < bestDistance then
+					bestDistance = distance
+					bestPart = instance
+					bestText = hintText
+					bestId = mysteryId
 				end
 			end
 		end
