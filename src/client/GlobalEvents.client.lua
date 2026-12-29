@@ -79,7 +79,7 @@ local adminOk, isAdmin = pcall(function() return adminStatus:InvokeServer() end)
 if adminOk and isAdmin == true then
 	local adminToggle = Instance.new("TextButton")
 	adminToggle.Size = UDim2.fromOffset(48, 34)
-	adminToggle.Position = UDim2.new(1, -58, 0, 330)
+	adminToggle.Position = UDim2.new(1, -58, 0, 370)
 	adminToggle.Text = "ADMIN"
 	adminToggle.BackgroundColor3 = Color3.fromRGB(75, 65, 42)
 	adminToggle.TextColor3 = Color3.fromRGB(250, 240, 215)
