@@ -62,7 +62,6 @@ local function newProfile(): Profile
 		OwnedTitles = {},
 		EquippedTitle = "",
 	}
-}
 end
 
 local function sanitize(raw: any): Profile
@@ -300,7 +299,7 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 			stored.AudioSettings = table.clone(snapshot.AudioSettings)
 			for id in snapshot.Achievements do stored.Achievements[id] = true end
 			for title in snapshot.OwnedTitles do stored.OwnedTitles[title] = true end
-			if snapshot.EquippedTitle ~= "" and stored.OwnedTitles[snapshot.EquippedTitle] then
+			if snapshot.EquippedTitle == "" or stored.OwnedTitles[snapshot.EquippedTitle] then
 				stored.EquippedTitle = snapshot.EquippedTitle
 			end
 			stored.SessionGeneration = generation
