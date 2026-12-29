@@ -122,7 +122,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
 - The 20 emote and paired interaction animation IDs are intentionally zero placeholders in `SocialInteractionService.lua`. Upload approved animations in Studio and replace IDs before expecting animation playback.
 - `WorldAtmosphereService` owns a server clock and per-zone weather attributes. Its cycle/transition durations are provisional tuning defaults, not tested final pacing.
-- Studio-authored non-collidable foliage can use the `WindAnimated` tag with optional numeric `WindAmplitude` and `WindFrequency` attributes. Weather ParticleEmitters use the `WeatherEmitter` tag, `WeatherKind` string attribute, and optional `BaseRate` number.
+- Studio-authored anchored, non-collidable foliage can use the `WindAnimated` tag with optional numeric `WindAmplitude` and `WindFrequency` attributes. Weather ParticleEmitters use the `WeatherEmitter` tag, `WeatherKind` string attribute, and optional `BaseRate` number.
 - Optional audio layers can use `AudioQualityMedium` or `AudioQualityHigh` tags. The client volume groups and quality presets are local presentation only; they do not change gameplay or server audio.
 - Add original, approved audio and animation assets before release. No placeholder IDs are playable assets.
 
@@ -169,3 +169,5 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 - Tag Base Camp fire ParticleEmitters, PointLights, and Fire instances with CampfireEffect; the client enables them at night and disables them during the day.
 - Guitar audio can use a MythicAudio Sound tagged with CueName=CampGuitar and ZoneName=Base Camp; the cue duration increases when more players gather near the guitar.
+
+- Guitar activity sets a short shared Base Camp music cue; the cue lasts longer when more players are near the guitar. Its duration is a tuning default and should be playtested.
