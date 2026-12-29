@@ -43,3 +43,7 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 ## Trail Hint
 - Install `TrailHint.client.lua` in StarterPlayerScripts. It displays the server-provided mystery clue and its 10-minute expiry.
 - The client cannot select a clue or submit clue text; only tagged MysteryHintPoint content is eligible.
+## Main progress HUD
+- Install `MythicHUD.client.lua` in StarterPlayerScripts.
+- Displays Summit count, checkpoint progress/name, current zone, and server-started run timer. It auto-hides after 12 seconds of inactivity and retains a small Show UI control; the user can explicitly hide it.
+- Journal, achievement, and inventory navigation are intentionally not shown until those underlying systems are implemented.
