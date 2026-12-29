@@ -38,7 +38,9 @@ local function isPublicServer(): boolean
 	return game.JobId ~= "" and game.PrivateServerId == ""
 end
 
-local lastRequest: {[number]: number} = {}\n\nlocal function publishPresence()
+local lastRequest: {[number]: number} = {}
+
+local function publishPresence()
 	if not isPublicServer() then return end
 	local value = {
 		PlaceId=game.PlaceId,
@@ -102,7 +104,7 @@ joinServer.OnServerInvoke = function(player: Player, jobId: any)
 	return true, "Joining server."
 end
 
-Players.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)\n\nPlayers.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)
+Players.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)
 
 function Service.Init()
 	if not isPublicServer() then return end
