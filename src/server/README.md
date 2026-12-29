@@ -166,3 +166,6 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Foot wind trails are generated locally on R6/R15 leg parts while moving. No shoe model is attached.
 - Personal-best eligibility is tied to the +10% baseline: if boots are disabled after a timed run starts, that run cannot submit a PB even if boots are re-equipped later. A fresh expedition can qualify again.
 - Test Tool activation on touch, keyboard, and gamepad; confirm the inventory icon does not block other mobile UI.
+
+- Tag Base Camp fire ParticleEmitters, PointLights, and Fire instances with CampfireEffect; the client enables them at night and disables them during the day.
+- Guitar audio can use a MythicAudio Sound tagged with CueName=CampGuitar and ZoneName=Base Camp; the cue duration increases when more players gather near the guitar.
