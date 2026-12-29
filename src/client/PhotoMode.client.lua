@@ -62,7 +62,7 @@ local panel = Instance.new("Frame")
 panel.Name = "Controls"
 panel.AnchorPoint = Vector2.new(0.5, 1)
 panel.Position = UDim2.new(0.5, 0, 1, -18)
-panel.Size = UDim2.new(0.96, 0, 0, 112)
+panel.Size = UDim2.new(0.96, 0, 0, 164)
 panel.BackgroundColor3 = Color3.fromRGB(16, 21, 27)
 panel.BackgroundTransparency = 0.08
 panel.Visible = false
@@ -90,11 +90,49 @@ controls.Position = UDim2.fromOffset(8, 31)
 controls.Size = UDim2.new(1, -16, 1, -38)
 controls.Parent = panel
 local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.new(0, 82, 0, 34)
-grid.CellPadding = UDim2.fromOffset(5, 5)
-grid.FillDirectionMaxCells = 6
+grid.CellSize = UDim2.new(0, 76, 0, 34)
+grid.CellPadding = UDim2.fromOffset(4, 4)
+grid.FillDirectionMaxCells = 4
 grid.SortOrder = Enum.SortOrder.LayoutOrder
 grid.Parent = controls
+
+local galleryPanel = Instance.new("Frame")
+galleryPanel.Name = "Gallery"
+galleryPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+galleryPanel.Position = UDim2.fromScale(0.5, 0.5)
+galleryPanel.Size = UDim2.new(0.92, 0, 0.68, 0)
+galleryPanel.BackgroundColor3 = Color3.fromRGB(16, 21, 27)
+galleryPanel.Visible = false
+galleryPanel.Parent = gui
+local galleryCorner = Instance.new("UICorner")
+galleryCorner.CornerRadius = UDim.new(0, 14)
+galleryCorner.Parent = galleryPanel
+local galleryTitle = Instance.new("TextLabel")
+galleryTitle.BackgroundTransparency = 1
+galleryTitle.Position = UDim2.fromOffset(14, 8)
+galleryTitle.Size = UDim2.new(1, -70, 0, 30)
+galleryTitle.Font = Enum.Font.GothamBold
+galleryTitle.TextSize = 16
+galleryTitle.TextColor3 = Color3.fromRGB(245, 247, 249)
+galleryTitle.TextXAlignment = Enum.TextXAlignment.Left
+galleryTitle.Text = "MYTHIC SUMMIT • PHOTO GALLERY"
+galleryTitle.Parent = galleryPanel
+local galleryClose = makeButton(galleryPanel, "CloseGallery", "CLOSE", UDim2.new(1, -64, 0, 7), UDim2.fromOffset(54, 30))
+local galleryScroll = Instance.new("ScrollingFrame")
+galleryScroll.Name = "Captures"
+galleryScroll.Position = UDim2.fromOffset(10, 44)
+galleryScroll.Size = UDim2.new(1, -20, 1, -54)
+galleryScroll.BackgroundTransparency = 1
+galleryScroll.BorderSizePixel = 0
+galleryScroll.ScrollBarThickness = 6
+galleryScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+galleryScroll.CanvasSize = UDim2.fromOffset(0, 0)
+galleryScroll.Parent = galleryPanel
+local galleryGrid = Instance.new("UIGridLayout")
+galleryGrid.CellSize = UDim2.new(0.5, -8, 0, 132)
+galleryGrid.CellPadding = UDim2.fromOffset(8, 8)
+galleryGrid.SortOrder = Enum.SortOrder.LayoutOrder
+galleryGrid.Parent = galleryScroll
 
 local function setFilter(index: number)
 	filterIndex = ((index - 1) % #FILTERS) + 1
@@ -128,6 +166,8 @@ local function updateCamera()
 	local offset = Vector3.new(math.sin(yaw) * horizontal, math.sin(pitch) * distance, math.cos(yaw) * horizontal)
 	camera.CFrame = CFrame.lookAt(target + offset, target)
 end
+
+galleryClose.Activated:Connect(function() galleryPanel.Visible = false; galleryOpen = false end)
 
 local function enterPhotoMode()
 	if active then return end
@@ -169,7 +209,7 @@ local function exitPhotoMode()
 end
 
 local function addControl(name: string, title: string, callback: () -> ())
-	local button = makeButton(controls, name, title, UDim2.new(), UDim2.fromOffset(82, 34))
+	local button = makeButton(controls, name, title, UDim2.new(), UDim2.fromOffset(76, 34))
 	button.LayoutOrder = #controls:GetChildren()
 	button.Activated:Connect(callback)
 	return button
@@ -239,10 +279,43 @@ addControl("Gallery", "Gallery", function()
 			return
 		end
 		local page = pages:GetCurrentPage()
-		status.Text = tostring(#page) .. " screenshot(s) in Roblox Captures"
+		for _, child in galleryScroll:GetChildren() do
+			if child:IsA("Frame") then child:Destroy() end
+		end
+		for index, capture in page do
+			local tile = Instance.new("Frame")
+			tile.Name = "Capture" .. tostring(index)
+			tile.BackgroundColor3 = Color3.fromRGB(38, 46, 54)
+			tile.BorderSizePixel = 0
+			tile.LayoutOrder = index
+			tile.Parent = galleryScroll
+			local preview = Instance.new("ImageLabel")
+			preview.Name = "Preview"
+			preview.Position = UDim2.fromOffset(5, 5)
+			preview.Size = UDim2.new(1, -10, 1, -36)
+			preview.BackgroundColor3 = Color3.fromRGB(12, 16, 20)
+			preview.ScaleType = Enum.ScaleType.Fit
+			preview.Parent = tile
+			local previewOk = pcall(function()
+				preview.Image = Content.fromObject(capture)
+			end)
+			if not previewOk then preview:Destroy() end
+			local dateLabel = Instance.new("TextLabel")
+			dateLabel.BackgroundTransparency = 1
+			dateLabel.Position = UDim2.new(0, 6, 1, -28)
+			dateLabel.Size = UDim2.new(1, -12, 0, 22)
+			dateLabel.Font = Enum.Font.Gotham
+			dateLabel.TextSize = 11
+			dateLabel.TextColor3 = Color3.fromRGB(220, 230, 235)
+			dateLabel.Text = capture.CaptureTime:FormatLocalTime("LL", "en-us")
+			dateLabel.Parent = tile
+		end
+		galleryPanel.Visible = true
+		galleryOpen = true
+		status.Text = tostring(#page) .. " screenshot(s) loaded"
 		busy = false
-		-- The native Roblox Captures view owns browsing, preview, and deletion.
-		-- This experience only reads metadata and never copies capture files.
+		-- Gallery entries are local Roblox Capture objects; no image bytes are
+		-- uploaded to this experience or copied to an arbitrary filesystem.
 	end)
 end)
 addControl("Exit", "Exit", exitPhotoMode)
