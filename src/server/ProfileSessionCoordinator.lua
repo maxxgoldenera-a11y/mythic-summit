@@ -36,6 +36,7 @@ local stores: {FenceTarget} = {
 	{store = DataStoreService:GetDataStore(Config.DataStores.Checkpoints), isCheckpoint = true},
 	{store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.SummitMemories)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory), isConsumableInventory = true},
 }
