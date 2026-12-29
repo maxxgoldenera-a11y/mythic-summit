@@ -16,7 +16,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - `Bootstrap.server.lua` initializes the session coordinator before player data services.
 - DataStore API access is enabled only for the staging universe.
 - Test account starts with known profile, checkpoint, aura, memory-fragment, region, consumable-inventory, and donation-ledger records. With donation products disabled, a clean join performs six player-store UpdateAsync fences plus lease acquisition. When any donation product is enabled, it performs 23 store fences plus lease acquisition (six core stores and 17 donation receipt shard/index keys).
-- The v2 donation ledger uses 16 receipt shard keys plus one aggregate-index key per player; all 17 keys must be fenced before the session becomes ready.
+- The v2 donation ledger uses 16 receipt shard keys plus one aggregate-index key per player; when donation products are enabled, all 17 keys must be fenced before the session becomes ready.
 - Server logs capture UserId, JobId, lease generation, and each store-fencing result.
 
 ## Test matrix
