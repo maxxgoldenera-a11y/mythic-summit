@@ -5,6 +5,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Service = {}
 local promptConnections: {[Instance]: RBXScriptConnection} = {}
@@ -115,6 +116,13 @@ local function attachPrompt(instance: Instance, tag: string)
 		elseif activity == "Campfire" then
 			noticeRemote:FireClient(player, "You joined the Base Camp gathering.")
 		elseif activity == "Guitar" then
+			local nearbyCount = 0
+			for _, candidate in Players:GetPlayers() do
+				local candidateRoot = rootOf(candidate)
+				if candidateRoot and (candidateRoot.Position - part.Position).Magnitude <= 30 then nearbyCount += 1 end
+			end
+			local guitarDuration = math.clamp(20 + nearbyCount * 8, 20, 60)
+			Workspace:SetAttribute("MythicCampGuitarUntil", os.time() + guitarDuration)
 			if GUITAR_ANIMATION_ID <= 0 then
 				noticeRemote:FireClient(player, "The guitar animation is waiting for its approved Studio asset.")
 			else
