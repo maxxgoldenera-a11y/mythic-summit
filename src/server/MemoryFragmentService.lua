@@ -195,6 +195,12 @@ local function collectFragment(player: Player, fragmentId: string, part: BasePar
 		if saved and updated and player.Parent == Players then
 			profiles[userId] = updated
 			publish(player)
+			player:SetAttribute("MythicAudioCue", "Discovery")
+			task.delay(14, function()
+				if player.Parent == Players and player:GetAttribute("MythicAudioCue") == "Discovery" then
+					player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
+				end
+			end)
 		end
 	end)
 	-- Always release the per-player operation lock, even if an unexpected error occurs.
