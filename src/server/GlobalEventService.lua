@@ -311,7 +311,7 @@ function Service.Init()
 		end)
 	end)
 	local ok, event = pcall(function() return store:GetAsync("CurrentEvent") end)
-	if ok and typeof(event) == "table" then deliverEvent(event) end
+	if ok and typeof(event) == "table" and event.Ended ~= true then deliverEvent(event) end
 
 	task.spawn(function()
 		while true do
