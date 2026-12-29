@@ -59,4 +59,10 @@ After server-confirmed route completion, present a story choice. Reveal the pano
 - While equipped, the avatar receives a restrained wind effect around the feet; it is subtle while idle and becomes visible during movement. No shoe mesh is shown, preserving the player's outfit.
 - Initial movement modifier proposal: +10% WalkSpeed, with no jump-height bonus. This must be balanced and server-controlled before implementation.
 - Windrunner Boots are not a paid requirement and do not bypass obstacles. Speedrun timing/leaderboard categories must be decided before this modifier is allowed to affect ranked records.
+
+## Personal-best timing
+- A timed run starts only on a fresh Base Camp expedition, after the server observes the player deliberately moving away from spawn.
+- Dying and respawning during that same server run does not reset the run timer, but it does reset the checkpoint travel gate.
+- Rejoining at a saved checkpoint can still complete the expedition, but that partial run cannot submit a personal best.
+- The personal-best duration is stored atomically with the expedition's idempotent Summit receipt. A global ranked board is not enabled until movement-modifier categories and route validation are finalized.
 - Donations support the experience and must not grant gameplay advantages.
