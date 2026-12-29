@@ -9,6 +9,7 @@ local Service = {}
 local MAX_TIME_MS = 24 * 60 * 60 * 1000
 
 function Service.SetBestTimeMs(userId: number, timeMs: number): boolean
+	if Config.SpeedrunLeaderboardEnabled ~= true then return false end
 	if typeof(userId) ~= "number" or userId <= 0 or userId % 1 ~= 0
 		or typeof(timeMs) ~= "number" or timeMs ~= timeMs or timeMs < 30000
 		or timeMs > MAX_TIME_MS or timeMs % 1 ~= 0 then
@@ -28,6 +29,9 @@ function Service.SetBestTimeMs(userId: number, timeMs: number): boolean
 end
 
 function Service.GetTop(limit: number?): ({{UserId: number, BestTimeMs: number}}?, string?)
+	if Config.SpeedrunLeaderboardEnabled ~= true then
+		return nil, "Ranked speedruns are disabled until route-integrity validation passes"
+	end
 	local pageSize = math.clamp(math.floor(limit or 100), 1, 100)
 	local ok, page = pcall(function()
 		return store:GetSortedAsync(true, pageSize):GetCurrentPage()
