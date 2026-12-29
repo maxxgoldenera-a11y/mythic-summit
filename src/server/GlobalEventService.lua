@@ -212,7 +212,7 @@ end
 
 local function checkEventMilestones()
 	local ok, event = pcall(function() return store:GetAsync("CurrentEvent") end)
-	if not ok or typeof(event) ~= "table" then return end
+	if not ok or typeof(event) ~= "table" or event.Ended == true then return end
 	local now = os.time()
 	local milestones = {
 		{Key="StartingSoon", At=event.StartAt and event.StartAt - 300, Text="Event Starting Soon"},
@@ -296,7 +296,8 @@ local function handleAdminAction(player: Player, action: any, payload: any)
 	return false, "Unknown action."
 end
 
-adminAction.OnServerInvoke = handleAdminAction\nadminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end
+adminAction.OnServerInvoke = handleAdminAction
+adminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end\nadminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end
 
 function Service.Init()
 	pcall(function()
