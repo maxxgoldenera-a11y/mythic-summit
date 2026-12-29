@@ -28,7 +28,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Test session contention, stale writes, shutdown flush, DataStore outages, and join bursts in a separate staging universe.
 - [ ] Test full route completion, respawn, reconnect, and summit interruption recovery in Studio.
 - [ ] Add/verify comprehensive anti-teleport and movement validation before competitive ranking.
-- [ ] Add Summit badge and measured best-time pipeline.
+- [ ] Add Summit badge and measured best-time pipeline. Best-time category rules must account for movement modifiers before a competitive global board is enabled.
 
 ## Phase 3 — Summit story and Memory Fragments
 - [x] Server-controlled Solo/Duo story selection scaffold.
@@ -61,7 +61,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Verify all six AuraZone volumes and exact ZoneName attributes in Studio; Base Camp remains the default zone.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, multiplayer visibility, and low-end Android performance.
 - [ ] Implement and test the VIP nameplate/lounge.
-- [ ] Design the separate Rewarded Ad Aura. It is an additional permanent cosmetic entitlement outside the 24-Aura main catalog; its name, appearance, Aura ID, and product ID are not approved/configured yet.
+- [ ] Design the separate Rewarded Ad Aura as a future optional cosmetic outside the 24-Aura main catalog; its identity is not approved. Keep its receipt handler dormant and its IDs empty; no ad presentation or access flow is part of this development pass.
 
 ## Phase 6 — Donations and community
 - [x] Centralized Developer Product receipt router.
@@ -83,8 +83,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Implement idempotent server gameplay handlers for Revive and Trail Hint; never enable products until crash/rejoin tests pass.
 - [ ] Integrate and test Revive at a safe checkpoint respawn and Trail Hint at actual obstacle prompts.
 - [ ] Select and approve the separate Rewarded Ad Aura identity.
-- [ ] Configure its Developer Product ID and integrate Roblox Rewarded Video using the current Creator eligibility and API requirements.
-- [ ] Test video completion, cancellation, receipt retry, permanent ownership, and cross-server delivery in a qualifying staging experience.
+- [ ] Deferred: do not implement or enable a Rewarded Video presentation/access flow in this development pass. Keep the receipt handler dormant and all related IDs empty.
 - [ ] Keep every product map empty until its complete flow passes staging tests.
 
 
@@ -106,6 +105,7 @@ Some child branches were created before their parent branches received later com
 - [ ] Finish the cross-PR dependency and changed-file audit.
 - [ ] Add/run automated Luau static analysis where a reliable CI toolchain is available.
 - [ ] Complete code-only review of every client script and RemoteEvent/RemoteFunction.
+- [x] Reconcile default profile join fencing count: 6 player-store fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled.
 - [ ] Reconcile all final module placement, tags, attributes, and asset permissions before Studio import.
 
 ## Release gate
@@ -115,6 +115,6 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 3. Session contention, DataStore failures, join bursts, shutdown recovery, and receipt retries pass.
 4. All 18 checkpoints, obstacles, story prompts, Aura zones, and leaderboards pass solo and multiplayer tests.
 5. Game Pass, Developer Product, badge, and asset IDs/permissions are configured and verified.
-6. Rewarded Video eligibility and end-to-end reward processing are confirmed.
+6. Optional Rewarded Video remains disabled unless separately approved and independently eligible; it is not a launch requirement.
 7. Touch controls and performance pass on a low-end Android device.
 8. The 45–60 minute first-clear target is measured, not assumed.
