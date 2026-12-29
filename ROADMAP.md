@@ -12,10 +12,13 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 
 ## Phase 1 — Mountain route
 - [x] 18 checkpoint IDs, labels, ordered progression, session respawn code prepared.
+- [x] Zone-specific strange-but-fair obstacle concept specification in `docs/zone-obstacle-concepts.md`.
+- [x] Optional Trail Items policy and Windrunner Boots concept in `docs/trail-items.md` (design only; no item code).
 - [ ] Build Base Camp and six 3D zones in Studio.
 - [ ] Place exactly 18 checkpoint parts tagged Checkpoint with CheckpointId 1–18.
 - [ ] Verify respawn, checkpoint order, touch controls, and route readability.
 - [ ] Tune obstacles using real playtests.
+- [ ] Implement Windrunner Boots only after movement, checkpoint integrity, leaderboard fairness, and mobile tests pass.
 
 ## Phase 2 — Progression and summit
 - [x] Player profile and summit award starter.
@@ -40,11 +43,22 @@ Status: **development kit only**. "Code prepared" means committed, not Roblox-en
 - [ ] Region selection UI, privacy disclosure, hide-region option, and physical boards.
 - [ ] Test cross-server ranking consistency.
 
-## Phase 5 — Cosmetic passes
-- [x] Server ownership verification scaffold and VIP/Radio/Aura config slots.
-- [ ] Configure actual Game Pass IDs in Creator Dashboard.
-- [ ] Implement VIP nameplate/lounge and Aura selection. (Radio gamepass has been removed from the current design.)
-- [ ] Profile Android performance and entitlement refresh.
+## Phase 5 — Cosmetic passes and Aura
+- [x] Server-side Game Pass ownership verification foundation.
+- [x] 24-Aura catalog: 12 Free, 8 Premium, 4 Mythic.
+- [x] Hybrid ownership model and server-verified pass entitlement checks.
+- [x] Persistent free-Aura inventory and equipped selection.
+- [x] Adaptive Aura states: Idle, Movement, Jump, Landing.
+- [x] Six-zone environmental intensity bridge; map volume parts still need tagging in Studio.
+- [x] Full Visibility through server-created replicated effects.
+- [x] Touch-friendly wardrobe, local preview, and per-viewer quality controls.
+- [ ] Configure real Premium and Mythic Game Pass IDs in Creator Dashboard.
+- [ ] Build the physical Aura Sanctuary in Base Camp.
+- [ ] Place and tag the seven AuraZone volumes with their exact ZoneName attributes.
+- [ ] Connect Beyond the Summit reward to a server-verified story completion.
+- [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, and multi-player visibility.
+- [ ] Profile Android performance with several simultaneous Mythic Auras.
+- [ ] Implement VIP nameplate/lounge.
 
 ## Phase 6 — Donations and community
 - [x] Developer Product receipt/idempotency starter and lifetime donor total.
