@@ -102,3 +102,11 @@ local initialStatus = player:GetAttribute("CheckpointStatus")
 if typeof(initialStatus) == "string" and initialStatus ~= "" and initialStatus ~= "Ready" and initialStatus ~= "Saved" then
 	show(initialStatus, true)
 end
+
+player:GetAttributeChangedSignal("VIPAccessNotice"):Connect(function()
+	local notice = player:GetAttribute("VIPAccessNotice")
+	if typeof(notice) == "string" and notice ~= "" then
+		show(notice, true)
+		player:SetAttribute("VIPAccessNotice", nil)
+	end
+end)
