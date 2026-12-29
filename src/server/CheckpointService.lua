@@ -103,6 +103,7 @@ local function armRunTimer(player: Player, character: Model)
 			and runEligible[userId] and not runStartedAt[userId] do
 			if humanoid.MoveDirection.Magnitude > 0.1 and (root.Position - origin).Magnitude >= RUN_START_DISTANCE then
 				runStartedAt[userId] = os.clock()
+				player:SetAttribute("RunStartedAtUnix", os.time())
 				player:SetAttribute("RunStarted", true)
 				if player:GetAttribute("WindrunnerBootsEquipped") ~= true then player:SetAttribute("WindrunnerRunBaselineValid", false) end
 				runStartCharacter[userId] = nil
@@ -204,6 +205,7 @@ local function loadPlayer(player: Player)
 	player:SetAttribute("CheckpointId", loadedId)
 	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
 	player:SetAttribute("RunStarted", false)
+	player:SetAttribute("RunStartedAtUnix", nil)
 	player:SetAttribute("WindrunnerRunBaselineValid", loadedId == 0 and player:GetAttribute("WindrunnerBootsEquipped") == true)
 	player:SetAttribute("CheckpointDataReady", true)
 	player:SetAttribute("CheckpointStatus", "Ready")
@@ -436,6 +438,7 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	player:SetAttribute("CheckpointNotice", "New expedition ready")
 	player:SetAttribute("CheckpointStatus", "Ready")
 	player:SetAttribute("RunStarted", false)
+	player:SetAttribute("RunStartedAtUnix", nil)
 	player:SetAttribute("WindrunnerRunBaselineValid", player:GetAttribute("WindrunnerBootsEquipped") == true)
 	player:SetAttribute("MythicAudioCue", nil)
 	return true
