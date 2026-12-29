@@ -125,7 +125,7 @@ local function updateZoneAudio()
 		local matches = (soundZone == nil or soundZone == zone or soundZone == "*")
 			and (soundWeather == nil or soundWeather == weather)
 			and (timeOfDay == nil or (timeOfDay == "Night" and (hour >= 18 or hour <= 6)) or (timeOfDay == "Day" and hour > 6 and hour < 18))
-			and (cueName == nil or cueName == cue)
+			and (cueName == nil or cueName == cue or (cueName == "CampGuitar" and zone == "Base Camp" and (tonumber(Workspace:GetAttribute("MythicCampGuitarUntil")) or 0) > os.time()))
 		local group = soundGroups[if typeof(kind) == "string" then kind else "SoundEffects"]
 		if group then sound.SoundGroup = group end
 		local baseVolume = tonumber(sound:GetAttribute("MythicBaseVolume"))
@@ -177,6 +177,16 @@ local function queueSettingsSave()
 			warn("MYTHIC SUMMIT: audio preference save failed:", message)
 		end
 	end)
+end
+
+local function updateCampfire()
+	local hour = Lighting.ClockTime
+	local activeAtNight = hour >= 18 or hour <= 6
+	for _, instance in CollectionService:GetTagged("CampfireEffect") do
+		if instance:IsA("ParticleEmitter") or instance:IsA("PointLight") or instance:IsA("Fire") then
+			instance.Enabled = activeAtNight
+		end
+	end
 end
 
 local function createAudioPanel()
@@ -338,7 +348,9 @@ end)
 
 updateWeather()
 updateZoneAudio()
-Lighting:GetPropertyChangedSignal("ClockTime"):Connect(updateZoneAudio)
+Lighting:GetPropertyChangedSignal("ClockTime"):Connect(function() updateZoneAudio(); updateCampfire() end)
 CollectionService:GetInstanceAddedSignal("MythicAudio"):Connect(updateZoneAudio)
+CollectionService:GetInstanceAddedSignal("CampfireEffect"):Connect(updateCampfire)
+Workspace:GetAttributeChangedSignal("MythicCampGuitarUntil"):Connect(updateZoneAudio)
 CollectionService:GetInstanceRemovedSignal("MythicAudio"):Connect(updateZoneAudio)
 createAudioPanel()
