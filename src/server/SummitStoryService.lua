@@ -47,6 +47,7 @@ function Service.Init()
 		if now - (lastRemoteRequest[player.UserId] or 0) < 0.25 then return end
 		lastRemoteRequest[player.UserId] = now
 		if action == "StoryComplete" then
+			AchievementService.RecordStoryComplete(player)
 			player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
 		elseif action == "StartSolo" then
 			if not atSummit(player) or not hasRecentSummit(player) then return end
