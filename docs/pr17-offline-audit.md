@@ -67,7 +67,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `src/client/PhotoMode.client.lua` with character-focus/free-scenery camera modes, orbit/tilt/zoom controls, and Natural/Warm/Dreamy/Monochrome local filters.
 - Screenshot capture uses `CaptureService:TakeScreenshotCaptureAsync` and the Roblox-managed save prompt. The gallery requests read/upload permission and displays the current page of local Roblox Captures.
 - No arbitrary device filesystem access, server-side image storage, or automatic upload to the experience is used.
-- GitHub Actions Luau Syntax Validation run #337 completed successfully for the Photo Mode source. Roblox CaptureService capability/permissions, touch layout, image preview, and camera restoration still require Studio/device testing.
+- GitHub Actions Luau Syntax Validation run #337 completed successfully for the Photo Mode source. Roblox documents CaptureService as requiring the `Capture` capability; sandboxed script containers must grant it. User gallery permission is requested at runtime. Touch layout, image preview, and camera restoration still require Studio/device testing.
 ## Follow-up implementation — VIP nameplate and lounge
 - Added `VIPService.lua` using the existing `MonetizationService.HasPass` entitlement cache; no new ownership trust is placed in client attributes.
 - VIP nameplate is cosmetic. Lounge entry checks ownership server-side and teleports only to a tagged `VIPLoungeSpawn`; no movement, checkpoint, reward, or speedrun bonus is granted.
