@@ -39,10 +39,11 @@ Status: source syntax passes the pinned Luau compiler. No Roblox Studio runtime 
 
 These are already approved design systems but still need offline implementation or Studio assets:
 - Mystery Journal UI and complete mystery registry (story Memory Fragment collection is separate).
-- 18-achievement system, Title Collection, and main HUD/achievement tracker.
+- Full data-driven Mystery Journal registry and Mystery Journal-specific achievements; the six Memory Fragment story journal is implemented separately.
+- Achievement/Title system is now implemented with 18 server-derived achievements, persistent earned titles, equip/hide controls, and replicated overhead title display. The main HUD exists; an expanded achievement tracker is part of the Title Collection panel.
 - Photo Mode and Roblox CaptureService screenshot saving/local gallery browser are now implemented in `PhotoMode.client.lua`; pose/expressions, full visual-polish review, and device compatibility remain Studio gates.
 - TextService-filtered Summit Memory Billboard is implemented with one session-fenced note per player, cross-server latest-note index, and owner edit/delete; multi-server and filter behavior remain staging gates.
-- Revive and Trail Hint gameplay handlers/effects; receipt/inventory ledger scaffolding exists.
+- Revive and Trail Hint gameplay handlers are implemented with atomic inventory spending and durable pending-effect recovery. Revive uses a short post-death window and the existing checkpoint respawn pipeline; product IDs remain disabled pending staging tests.
 - Global Top 100 speedrun leaderboard is now implemented as a derived OrderedDataStore projection and tagged physical board.
 - Region selection UI, VIP nameplate/lounge, Aura Sanctuary, donation kiosks/anonymous display UX.
 - Seasonal Base Camp decoration and free cosmetic reward grant logic. Event scheduling/announcements are implemented; seasonal art/rewards are not.
@@ -96,3 +97,16 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 ## Final source validation snapshot
 - Latest PR head Luau Syntax Validation run #428 passed: all repository Luau files compiled with the pinned compiler.
 - This is syntax-only validation. No Roblox Studio engine, physics, animation, CaptureService, Marketplace, MessagingService, DataStore staging, multiplayer, or device-performance tests are represented by this result.
+
+## Follow-up implementation — Achievements and Title Collection
+- Added `AchievementTitleService.lua` with 18 achievements evaluated only from server-owned checkpoint, Summit, Memory Fragment, personal-best, Windrunner, and epilogue state.
+- Added persistent `Achievements`, `OwnedTitles`, and `EquippedTitle` fields to the existing PlayerProfiles schema. Existing records receive safe defaults; no new DataStore or session fence is introduced.
+- Added server-validated title equip/hide remotes, a mobile-friendly collection panel, and a replicated overhead title display.
+- Achievement writes are serialized with PlayerDataService autosaves and skip already-unlocked IDs to avoid redundant DataStore writes.
+- Mystery Journal-specific achievements are intentionally deferred until the full mystery registry is implemented; the current six Memory Fragment achievements do not claim those mystery milestones.
+
+## Follow-up implementation — Safe-checkpoint Revive
+- Added `ReviveService.lua` and `RevivePrompt.client.lua`. The server opens a 3.5-second post-death window only when the player has a Revive inventory balance.
+- Use is server-validated and atomically consumes one inventory item. Character reload follows the normal Roblox respawn path; CheckpointService restores the last durable checkpoint.
+- The pending-effect record is acknowledged only after a living character and checkpoint data are available. A successful rejoin reconciles an interrupted revive.
+- `Config.ConsumableProducts` remains empty; automatic respawn race, checkpoint restoration, and crash/rejoin behavior still require staging/Studio validation.
