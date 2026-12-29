@@ -103,6 +103,8 @@ local function armRunTimer(player: Player, character: Model)
 			and runEligible[userId] and not runStartedAt[userId] do
 			if humanoid.MoveDirection.Magnitude > 0.1 and (root.Position - origin).Magnitude >= RUN_START_DISTANCE then
 				runStartedAt[userId] = os.clock()
+				player:SetAttribute("RunStarted", true)
+				if player:GetAttribute("WindrunnerBootsEquipped") ~= true then player:SetAttribute("WindrunnerRunBaselineValid", false) end
 				runStartCharacter[userId] = nil
 				return
 			end
@@ -429,6 +431,8 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	player:SetAttribute("CheckpointName", "Base Camp")
 	player:SetAttribute("CheckpointNotice", "New expedition ready")
 	player:SetAttribute("CheckpointStatus", "Ready")
+	player:SetAttribute("RunStarted", false)
+	player:SetAttribute("WindrunnerRunBaselineValid", player:GetAttribute("WindrunnerBootsEquipped") == true)
 	player:SetAttribute("MythicAudioCue", nil)
 	return true
 end
