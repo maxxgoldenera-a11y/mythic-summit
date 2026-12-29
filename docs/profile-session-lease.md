@@ -2,7 +2,7 @@
 
 ## Implemented in source
 
-The server bootstrap starts `ProfileSessionCoordinator` before any player-scoped service. The coordinator acquires a per-user lease, then fences six single-key player-scoped stores and all 17 v2 donation receipt keys before marking the player profile ready.
+The server bootstrap starts `ProfileSessionCoordinator` before any player-scoped service. The coordinator acquires a per-user lease, then fences six single-key player-scoped stores before marking the player profile ready. It adds all 17 v2 donation receipt key fences only when at least one donation product is enabled.
 
 | Store | Record key |
 | --- | --- |
