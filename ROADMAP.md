@@ -172,8 +172,10 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - [ ] Implement the 18-achievement system: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion achievement.
 - [ ] Implement Player Title Collection: unlocked/locked state, requirement display, equip one title, hide title, and persistent selection.
 - [ ] Implement the main Minimalist Adventure HUD with checkpoint, summit progress, speedrun timer, Mystery Journal, Achievement, Inventory, auto-hide, and explicit Hide UI mode.
-- [ ] Implement Photo Mode camera controls, Character Focus/Free Scenery, pose/expressions, filters, and local visual adjustments.
-- [ ] Implement Photo Gallery only through Roblox/platform-supported screenshot capture/save behavior; do not assume arbitrary local filesystem access from game scripts.
+- [x] Implement base Photo Mode with Character Focus/Free Scenery, orbit/tilt/zoom, and local Natural/Warm/Dreamy/Monochrome filters.
+- [ ] Add pose/expression controls and further local visual adjustments after approved animation assets and Studio review.
+- [x] Integrate Roblox CaptureService screenshot capture/save and a local Roblox Captures gallery browser; do not assume arbitrary local filesystem access from game scripts.
+- [ ] Validate CaptureService permissions, screenshot preview, gallery browsing, and device compatibility in Studio.
 - [ ] Implement the TextService-filtered Summit Memory Billboard: one note per player, cross-server persistence, owner edit/delete, and platform-required filtering.
 - [ ] Connect the Revive and Trail Hint inventory receipt ledger to server-authoritative gameplay handlers, safe revive placement, 10-minute mystery-only guidance, and crash/rejoin idempotency.
 - [x] Implement the global Top 100 speedrun leaderboard source projection and physical board; preserve the +10% Windrunner Boots baseline and reject partial-checkpoint/rejoined runs.
