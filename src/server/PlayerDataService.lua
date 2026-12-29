@@ -325,7 +325,7 @@ end
 
 function PlayerDataService.UnlockAchievement(player: Player, achievementId: string, title: string): boolean
 	if typeof(achievementId) ~= "string" or #achievementId < 1 or #achievementId > 48
-		or typeof(title) ~= "string" or #title < 1 or #title > 32
+		or typeof(title) ~= "string" or #title > 32
 		or not PlayerDataService.IsLoaded(player) then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
@@ -340,7 +340,7 @@ function PlayerDataService.UnlockAchievement(player: Player, achievementId: stri
 			local data = sanitize(raw)
 			newlyUnlocked = data.Achievements[achievementId] ~= true
 			data.Achievements[achievementId] = true
-			data.OwnedTitles[title] = true
+			if title ~= "" then data.OwnedTitles[title] = true end
 			data.SessionGeneration = generation
 			data.UpdatedAt = os.time()
 			return data
