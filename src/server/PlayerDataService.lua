@@ -118,12 +118,12 @@ local function sanitize(raw: any): Profile
 	profile.UnlockedTitles = copyBooleanMap(raw.UnlockedTitles)
 	profile.StoryArchive = copyBooleanMap(raw.StoryArchive)
 	profile.AchievementProgress = copyNumberMap(raw.AchievementProgress)
-	if typeof(raw.EquippedTitle) == "string" and #raw.EquippedTitle <= 80 then profile.EquippedTitle = raw.EquippedTitle end
+	if typeof(raw.EquippedTitle) == "string" and #raw.EquippedTitle <= 80 and profile.UnlockedTitles[raw.EquippedTitle] then profile.EquippedTitle = raw.EquippedTitle end
 	profile.TitlesHidden = raw.TitlesHidden == true
 	if typeof(raw.SelectedAchievements) == "table" then
 		local seen = {}
 		for _, id in raw.SelectedAchievements do
-			if typeof(id) == "string" and #id > 0 and #id <= 80 and not seen[id] and #profile.SelectedAchievements < 3 then
+			if typeof(id) == "string" and #id > 0 and #id <= 80 and not profile.Achievements[id] and not seen[id] and #profile.SelectedAchievements < 3 then
 				seen[id] = true
 				table.insert(profile.SelectedAchievements, id)
 			end
