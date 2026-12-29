@@ -47,6 +47,9 @@ signals.Parent = playerGui
 local openJournalSignal = signals:FindFirstChild("OpenJournal") or Instance.new("BindableEvent")
 openJournalSignal.Name = "OpenJournal"
 openJournalSignal.Parent = signals
+local openMysteriesSignal = signals:FindFirstChild("OpenMysteries") or Instance.new("BindableEvent")
+openMysteriesSignal.Name = "OpenMysteries"
+openMysteriesSignal.Parent = signals
 local visibilitySignal = signals:FindFirstChild("VisibilityChanged") or Instance.new("BindableEvent")
 visibilitySignal.Name = "VisibilityChanged"
 visibilitySignal.Parent = signals
@@ -59,9 +62,21 @@ journalButton.BackgroundColor3 = Color3.fromRGB(42, 58, 65)
 journalButton.TextColor3 = Color3.fromRGB(183, 243, 107)
 journalButton.Font = Enum.Font.GothamBold
 journalButton.TextSize = 11
-journalButton.Text = "MEMORY JOURNAL"
+journalButton.Text = "MEMORIES"
 journalButton.Parent = stats
 Instance.new("UICorner", journalButton).CornerRadius = UDim.new(0, 7)
+
+local mysteriesButton = Instance.new("TextButton")
+mysteriesButton.Name = "OpenMysteries"
+mysteriesButton.Position = UDim2.fromOffset(108, 92)
+mysteriesButton.Size = UDim2.fromOffset(100, 26)
+mysteriesButton.BackgroundColor3 = Color3.fromRGB(42, 58, 65)
+mysteriesButton.TextColor3 = Color3.fromRGB(183, 243, 107)
+mysteriesButton.Font = Enum.Font.GothamBold
+mysteriesButton.TextSize = 11
+mysteriesButton.Text = "MYSTERIES"
+mysteriesButton.Parent = stats
+Instance.new("UICorner", mysteriesButton).CornerRadius = UDim.new(0, 7)
 
 local timerPanel = makePanel("SpeedrunTimer", UDim2.new(1, -172, 0, 12), UDim2.fromOffset(160, 54))
 local timerText = Instance.new("TextLabel")
@@ -117,6 +132,11 @@ journalButton.Activated:Connect(function()
 	lastActivity = os.clock()
 	if autoHidden then setHidden(false) end
 	openJournalSignal:Fire()
+end)
+mysteriesButton.Activated:Connect(function()
+	lastActivity = os.clock()
+	if autoHidden then setHidden(false) end
+	openMysteriesSignal:Fire()
 end)
 
 local function formatTime(seconds: number): string
