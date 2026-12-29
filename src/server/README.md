@@ -29,6 +29,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - AuraEffects
 - AuraService
 - AuraZoneService
+- AuraSanctuaryService
 - MemoryFragmentService
 - SummitMemoryBillboardService
 - DonorHallOfFameService
@@ -55,6 +56,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
 - Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
+- Aura Sanctuary interaction BasePart: tag `AuraSanctuary` and add a ProximityPrompt.
 - Memory Fragment BaseParts: tag `MemoryFragment`, valid `FragmentId`, and a ProximityPrompt.
 - The Waiting Place epilogue trigger: tag `LonelySoulEpilogue` and a ProximityPrompt.
 
@@ -198,3 +200,6 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - VIP players receive a small cosmetic nameplate. The lounge entrance prompt checks ownership again on the server and only then moves the character to a tagged `VIPLoungeSpawn` part.
 - VIP is cosmetic/social access only; it does not change movement, checkpoint rules, rewards, or speedrun eligibility.
 - Set `Config.GamePasses.VIP` to the real pass ID only after the purchase setup is ready. A zero ID keeps purchase prompting disabled.
+## Aura Sanctuary
+- `AuraSanctuaryService` opens the existing Aura Wardrobe when a player interacts with a tagged `AuraSanctuary` BasePart and its ProximityPrompt.
+- Aura ownership, entitlement checks, and equip persistence remain server-authoritative in `AuraService`; the Sanctuary adds no extra unlocks or gameplay advantages.
