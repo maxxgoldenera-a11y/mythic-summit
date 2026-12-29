@@ -12,6 +12,8 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - SummitService
 - LeaderboardService
 - LeaderboardBoardService
+- SpeedrunLeaderboardService
+- SpeedrunLeaderboardBoardService
 - RegionService
 - RegionLeaderboardService
 - MonetizationService
@@ -46,6 +48,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Checkpoint BaseParts: CollectionService tag `Checkpoint`, integer attribute `CheckpointId` from 1 to 18.
 - Summit finish BasePart: tag `SummitFinish`.
 - Physical global summit board BasePart: tag `TopSummitsBoard`.
+- Physical global Top 100 speedrun board BasePart: tag `TopSpeedrunBoard`.
 - Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
 - Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
@@ -171,3 +174,11 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Guitar audio can use a MythicAudio Sound tagged with CueName=CampGuitar and ZoneName=Base Camp; the cue duration increases when more players gather near the guitar.
 
 - Guitar activity sets a short shared Base Camp music cue; the cue lasts longer when more players are near the guitar. Its duration is a tuning default and should be playtested.
+
+## Global Top 100 speedrun leaderboard
+- Add SpeedrunLeaderboardService and SpeedrunLeaderboardBoardService as server-only ModuleScripts; Bootstrap initializes the board service.
+- Tag a physical Workspace BasePart with `TopSpeedrunBoard` to render the global Top 100.
+- PlayerProfiles remains the source of truth for personal bests. The OrderedDataStore is a derived projection, reconciled on join and updated after a valid PB.
+- Lower time is better. Only validated runs from 30 seconds through 24 hours are accepted; zero and invalid values never appear. A player's projection only improves and cannot be overwritten by a slower run.
+- The Top 100 board refreshes every 60 seconds. Username lookup is cached per server. If DataStore reads fail, the board shows an unavailable state rather than stale fabricated results.
+- Studio/staging must validate OrderedDataStore ascending order, tie behavior, API budget, 100-row scrolling, and leaderboard projection recovery after a failed write.
