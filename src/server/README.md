@@ -30,6 +30,8 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - MemoryFragmentService
 - DonorHallOfFameService
 - ObstacleMotionService
+- SocialInteractionService
+- WorldAtmosphereService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
@@ -105,3 +107,14 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Respawning resets the traversal timer. Summit completion requires a short interval after checkpoint 18.
 - These checks deter instant checkpoint teleports; they are not a complete anti-cheat system. Add server-validated obstacle completion tokens before relying on competitive progression integrity.
 - Install CheckpointStatus.client.lua in StarterPlayerScripts to display save confirmations and progression/save errors.
+
+
+## Social interaction and living world
+- Install \`SocialInteraction.client.lua\` and \`WorldAtmosphere.client.lua\` as LocalScripts in StarterPlayerScripts.
+- \`SocialInteractionService\` creates \`ReplicatedStorage.MythicSocialRemotes\` and validates emote requests, group membership, proximity, and interaction consent on the server.
+- Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
+- The 20 emote and paired interaction animation IDs are intentionally zero placeholders in \`SocialInteractionService.lua\`. Upload approved animations in Studio and replace IDs before expecting animation playback.
+- \`WorldAtmosphereService\` owns a server clock and per-zone weather attributes. Its cycle/transition durations are provisional tuning defaults, not tested final pacing.
+- Studio-authored non-collidable foliage can use the \`WindAnimated\` tag with optional numeric \`WindAmplitude\` and \`WindFrequency\` attributes. Weather ParticleEmitters use the \`WeatherEmitter\` tag, \`WeatherKind\` string attribute, and optional \`BaseRate\` number.
+- Optional audio layers can use \`AudioQualityMedium\` or \`AudioQualityHigh\` tags. The client volume groups and quality presets are local presentation only; they do not change gameplay or server audio.
+- Add original, approved audio and animation assets before release. No placeholder IDs are playable assets.
