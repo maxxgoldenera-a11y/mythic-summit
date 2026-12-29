@@ -32,11 +32,11 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - Global Summit leaderboard queued values now use a monotonic maximum, preventing delayed stale lower totals from replacing higher queued totals.
 - Donor podium state is cleared before avatar recreation; the recovery branch now preserves the full Top 100 board and Top 3 podium implementation.
 - Roadmap and game-design documents were synchronized with the canonical 18 checkpoint names, six AuraZone volumes, story reward flow, and monetization boundaries.
-- Staging plans now include consumable replay, effect-recovery, leaderboard monotonicity, and 23-operation clean-join budget cases.
+- Staging plans now include consumable replay, effect-recovery, leaderboard monotonicity, and conditional join-fence budget cases.
 
 ## Remaining off-Studio engineering work
 
-1. Finish a complete static review of every client script and every RemoteEvent/RemoteFunction contract; Aura remote entitlement refresh has been throttled and its async cache publication fenced.
+1. Static client/server contract review is complete: Aura equip/refresh, Region selection, Summit Story invites, Memory Fragment prompts, checkpoint touches, and Developer Product receipts were inspected. All state-changing decisions remain server-side; Studio abuse/network tests remain outstanding.
 2. Complete the durable action/effect recovery design for Revive and Trail Hint before connecting gameplay.
 3. Keep Rewarded Ad Aura dormant; do not implement an ad presentation/access flow or configure its IDs in this development pass.
 4. The pinned Luau syntax-validation workflow passed on current PR #16 head `2582e8171190e950a4c5a8ae251dee0c69839414` (run #26). It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
@@ -49,10 +49,10 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 - No live DataStore fault injection, two-server contention, join-burst, shutdown, or purchase receipt test has passed.
 - Join fencing is conditional: 6 player-store UpdateAsync fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled. Test both configurations at several concurrent join counts.
 - No donation, consumable, Aura Game Pass, or Rewarded Ad product IDs are configured.
-- The Rewarded Ad Aura identity is not selected; the receipt handler is dormant and must remain unconfigured.
+- The Rewarded Ad Aura identity is not selected; the receipt handler is dormant and must remain unconfigured. No ad presentation/access flow is part of this development pass.
 - Revive and Trail Hint gameplay triggers are not connected; their product IDs must remain empty.
 - World generator, checkpoint geometry, obstacle timings, story prompts, Aura zones, donor display, and touch controls have not been playtested.
-- Full route anti-teleport/movement validation, trusted best-time pipeline, badge, privacy UX, and moderated memory billboard remain release work.
+- Full route anti-teleport/movement validation, trusted best-time pipeline, badge, privacy UX, and moderated memory billboard remain release work. `BestTimeMs` profile merging now uses the lower positive duration, but no trusted timer or speedrun leaderboard exists yet.
 - The 45–60 minute first-clear target is not measured.
 
 ## Required release test matrix
