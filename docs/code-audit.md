@@ -39,7 +39,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 1. Static client/server contract review is complete: Aura equip/refresh, Region selection, Summit Story invites, Memory Fragment prompts, checkpoint touches, and Developer Product receipts were inspected. All state-changing decisions remain server-side; Studio abuse/network tests remain outstanding.
 2. Complete the durable action/effect recovery design for Revive and Trail Hint before connecting gameplay.
 3. Keep Rewarded Ad Aura dormant; do not implement an ad presentation/access flow or configure its IDs in this development pass.
-4. The pinned Luau syntax-validation workflow passed on current PR #16 head `2582e8171190e950a4c5a8ae251dee0c69839414` (run #26). It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
+4. The pinned Luau syntax-validation workflow passed on source commit `f0ee607647fbd1baf68d76f758f0f9e369368f99` (run #52461321857), compiling all repository Luau files. Later PR #16 commits in this pass are documentation-only. It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
 5. Reconcile the stacked PR branches after each parent merge; inspect changed files and preserve the latest donor board, obstacle controller, donation router, and recovery changes.
 6. Confirm module installation paths, tags, attributes, asset permissions, and configuration are documented for the final integrated tree.
 
