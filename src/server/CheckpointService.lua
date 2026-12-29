@@ -25,6 +25,10 @@ local playerLoadFailed: {[number]: boolean} = {}
 local touchDebounce: {[number]: number} = {}
 local saving: {[number]: boolean} = {}
 local lastCheckpointAt: {[number]: number} = {}
+local runEligible: {[number]: boolean} = {}
+local runStartedAt: {[number]: number} = {}
+local runStartCharacter: {[number]: Model} = {}
+local awaitingRunSpawn: {[number]: boolean} = {}
 
 local TOTAL_CHECKPOINTS = 18
 local TOUCH_COOLDOWN = 0.65
@@ -32,6 +36,9 @@ local TOUCH_COOLDOWN = 0.65
 -- normal sprint/jump movement. Segment distance adds a proportional travel floor.
 local MIN_CHECKPOINT_TRAVEL_SECONDS = 2.5
 local MAX_CHECKPOINT_TRAVEL_SECONDS = 18
+local RUN_START_DISTANCE = 6
+local MIN_RECORDED_RUN_SECONDS = 30
+local MAX_RECORDED_RUN_SECONDS = 24 * 60 * 60
 local ASSUMED_MAX_ROUTE_SPEED = 55
 local LOAD_ATTEMPTS = 3
 local SAVE_ATTEMPTS = 3
@@ -59,6 +66,40 @@ local DEFINITIONS = {
 
 local function dataKey(userId: number): string
 	return tostring(userId)
+end
+
+-- A timed run is eligible only when the player begins a fresh expedition at
+-- Base Camp. The server starts the clock after observing deliberate movement
+-- away from the spawn point; a rejoin at a later checkpoint cannot create a PB.
+local function armRunTimer(player: Player, character: Model)
+	local userId = player.UserId
+	if not playerReady[userId] or not runEligible[userId] or awaitingRunSpawn[userId]
+		or runStartedAt[userId] or (playerCheckpoint[userId] or 0) ~= 0 then
+		return
+	end
+	if runStartCharacter[userId] == character then return end
+	runStartCharacter[userId] = character
+
+	task.spawn(function()
+		local root = character:WaitForChild("HumanoidRootPart", 10)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if not root or not root:IsA("BasePart") or not humanoid or not humanoid:IsA("Humanoid")
+			or player.Parent ~= Players or player.Character ~= character or not Session.IsReady(player) then
+			if runStartCharacter[userId] == character then runStartCharacter[userId] = nil end
+			return
+		end
+
+		local origin = root.Position
+		while player.Parent == Players and player.Character == character and Session.IsReady(player)
+			and runEligible[userId] and not runStartedAt[userId] do
+			if humanoid.MoveDirection.Magnitude > 0.1 and (root.Position - origin).Magnitude >= RUN_START_DISTANCE then
+				runStartedAt[userId] = os.clock()
+				return
+			end
+			task.wait(0.1)
+		end
+		if runStartCharacter[userId] == character then runStartCharacter[userId] = nil end
+	end)
 end
 
 local function loadPlayer(player: Player)
@@ -142,11 +183,16 @@ local function loadPlayer(player: Player)
 	playerCheckpoint[userId] = loadedId
 	playerExpeditionId[userId] = expeditionId
 	lastCheckpointAt[userId] = os.clock()
+	runEligible[userId] = loadedId == 0
+	runStartedAt[userId] = nil
+	runStartCharacter[userId] = nil
+	awaitingRunSpawn[userId] = false
 	playerReady[userId] = true
 	player:SetAttribute("CheckpointId", loadedId)
 	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
 	player:SetAttribute("CheckpointDataReady", true)
 	player:SetAttribute("CheckpointStatus", "Ready")
+	if player.Character then task.defer(armRunTimer, player, player.Character) end
 end
 
 local function persistCheckpoint(player: Player, targetId: number): (boolean, number?)
@@ -307,6 +353,17 @@ function CheckpointService.GetLastCheckpointAt(player: Player): number?
 	return lastCheckpointAt[player.UserId]
 end
 
+function CheckpointService.GetRunTimeMs(player: Player): number?
+	local userId = player.UserId
+	if not playerReady[userId] or not Session.IsReady(player) or not runEligible[userId]
+		or (playerCheckpoint[userId] or 0) < TOTAL_CHECKPOINTS or not runStartedAt[userId] then
+		return nil
+	end
+	local elapsed = os.clock() - runStartedAt[userId]
+	if elapsed < MIN_RECORDED_RUN_SECONDS or elapsed > MAX_RECORDED_RUN_SECONDS then return nil end
+	return math.floor(elapsed * 1000)
+end
+
 function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string): boolean
 	local userId = player.UserId
 	if not playerReady[userId] or saving[userId] or not Session.IsReady(player) then return false end
@@ -350,6 +407,10 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 
 	playerCheckpoint[userId] = 0
 	lastCheckpointAt[userId] = os.clock()
+	runEligible[userId] = true
+	runStartedAt[userId] = nil
+	runStartCharacter[userId] = nil
+	awaitingRunSpawn[userId] = true
 	player:SetAttribute("CheckpointId", 0)
 	player:SetAttribute("CheckpointName", "Base Camp")
 	player:SetAttribute("CheckpointNotice", "New expedition ready")
@@ -392,8 +453,14 @@ function CheckpointService.Init()
 			-- the previous life satisfy the next checkpoint's travel gate.
 			if playerReady[player.UserId] then
 				lastCheckpointAt[player.UserId] = os.clock()
+				if awaitingRunSpawn[player.UserId] then
+					awaitingRunSpawn[player.UserId] = false
+					runStartedAt[player.UserId] = nil
+					runStartCharacter[player.UserId] = nil
+				end
 			end
 			task.spawn(respawnAtCheckpoint, player, character)
+			task.spawn(armRunTimer, player, character)
 		end)
 		task.spawn(loadPlayer, player)
 		if player.Character then
@@ -416,6 +483,10 @@ function CheckpointService.Init()
 			playerLoadFailed[userId] = nil
 			touchDebounce[userId] = nil
 			lastCheckpointAt[userId] = nil
+			runEligible[userId] = nil
+			runStartedAt[userId] = nil
+			runStartCharacter[userId] = nil
+			awaitingRunSpawn[userId] = nil
 		end)
 	end)
 end
