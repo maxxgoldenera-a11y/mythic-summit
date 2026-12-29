@@ -133,7 +133,13 @@ epilogue.Parent = panel
 Instance.new("UICorner", epilogue).CornerRadius = UDim.new(0, 8)
 
 local function refresh()
-	local unavailable = player:GetAttribute("MemoryFragmentDataUnavailable") == true
+	local dataState = player:GetAttribute("MemoryFragmentDataUnavailable")
+	if dataState == nil then
+		status.Text = "Loading your memory collection…"
+		progress.Text = "PROGRESS  -- / 6"
+		return
+	end
+	local unavailable = dataState == true
 	if unavailable then
 		status.Text = "Memory data is temporarily unavailable. Rejoin if this persists."
 		progress.Text = "PROGRESS  -- / 6"
