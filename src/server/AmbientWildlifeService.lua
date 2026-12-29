@@ -73,8 +73,9 @@ local function runAnimal(instance: Instance)
 				local destination = origin + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
 				local path: Path? = nil
 				local ok = pcall(function()
-					path = PathfindingService:CreatePath({AgentRadius=2, AgentHeight=5, AgentCanJump=true})
-					(path :: Path):ComputeAsync(root.Position, destination)
+					local computedPath = PathfindingService:CreatePath({AgentRadius=2, AgentHeight=5, AgentCanJump=true})
+					computedPath:ComputeAsync(root.Position, destination)
+					path = computedPath
 				end)
 				if ok and path and path.Status == Enum.PathStatus.Success then
 					for _, waypoint in (path :: Path):GetWaypoints() do
