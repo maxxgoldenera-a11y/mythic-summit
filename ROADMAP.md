@@ -176,7 +176,8 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - [ ] Implement Photo Gallery only through Roblox/platform-supported screenshot capture/save behavior; do not assume arbitrary local filesystem access from game scripts.
 - [ ] Implement the TextService-filtered Summit Memory Billboard: one note per player, cross-server persistence, owner edit/delete, and platform-required filtering.
 - [ ] Connect the Revive and Trail Hint inventory receipt ledger to server-authoritative gameplay handlers, safe revive placement, 10-minute mystery-only guidance, and crash/rejoin idempotency.
-- [ ] Implement the global Top 100 speedrun leaderboard. Preserve the +10% Windrunner Boots baseline and reject partial-checkpoint/rejoined runs.
+- [x] Implement the global Top 100 speedrun leaderboard source projection and physical board; preserve the +10% Windrunner Boots baseline and reject partial-checkpoint/rejoined runs.
+- [ ] Enable ranked writes/display only after server-side route-integrity validation passes in staging.
 - [ ] Build region selection UI, privacy disclosure, and hide-region option on top of the existing RegionService.
 - [ ] Implement VIP nameplate/lounge, Aura Sanctuary, donation kiosks, anonymous donor display/privacy UX, and physical board placement.
 - [ ] Implement Seasonal Base Camp decoration and free permanent equal-status cosmetic reward grants for Winter, Summer, Anniversary, Spring, and Autumn.
