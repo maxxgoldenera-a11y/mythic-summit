@@ -151,10 +151,15 @@ local function saveNote(player: Player, rawText: string): (boolean, string)
 	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		return false, "Profile session changed"
 	end
-	if not updateIndex(player, generation, now) then
-		return true, "Note saved. Board indexing will retry when you edit it again."
-	end
 	boardCache = nil
+	if not updateIndex(player, generation, now) then
+		task.delay(60, function()
+			if Session.IsReady(player) and Session.GetGeneration(player) == generation then
+				updateIndex(player, generation, now)
+			end
+		end)
+		return true, "Note saved. Board indexing is retrying."
+	end
 	return true, "Summit Memory saved."
 end
 
