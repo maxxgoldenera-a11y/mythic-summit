@@ -30,6 +30,9 @@ export type Profile = {
 	LastAwardedExpeditionId: string?,
 	SessionGeneration: number,
 	AudioSettings: AudioSettings,
+	Achievements: {[string]: boolean},
+	OwnedTitles: {[string]: boolean},
+	EquippedTitle: string,
 }
 
 local function defaultAudioSettings(): AudioSettings
@@ -55,6 +58,10 @@ local function newProfile(): Profile
 		LastAwardedExpeditionId = nil,
 		SessionGeneration = 0,
 		AudioSettings = defaultAudioSettings(),
+		Achievements = {},
+		OwnedTitles = {},
+		EquippedTitle = "",
+	}
 }
 end
 
@@ -76,6 +83,20 @@ local function sanitize(raw: any): Profile
 	end
 	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
 	if isFiniteNumber(raw.SessionGeneration) then profile.SessionGeneration = raw.SessionGeneration end
+	if typeof(raw.Achievements) == "table" then
+		for id, value in raw.Achievements do
+			if typeof(id) == "string" and #id <= 48 and value == true then profile.Achievements[id] = true end
+		end
+	end
+	if typeof(raw.OwnedTitles) == "table" then
+		for title, value in raw.OwnedTitles do
+			if typeof(title) == "string" and #title <= 32 and value == true then profile.OwnedTitles[title] = true end
+		end
+	end
+	if typeof(raw.EquippedTitle) == "string" and #raw.EquippedTitle <= 32
+		and (raw.EquippedTitle == "" or profile.OwnedTitles[raw.EquippedTitle] == true) then
+		profile.EquippedTitle = raw.EquippedTitle
+	end
 	if typeof(raw.AudioSettings) == "table" then
 		for _, key in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
 			if isFiniteNumber(raw.AudioSettings[key]) then
@@ -277,6 +298,11 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
 			end
 			stored.AudioSettings = table.clone(snapshot.AudioSettings)
+			for id in snapshot.Achievements do stored.Achievements[id] = true end
+			for title in snapshot.OwnedTitles do stored.OwnedTitles[title] = true end
+			if snapshot.EquippedTitle ~= "" and stored.OwnedTitles[snapshot.EquippedTitle] then
+				stored.EquippedTitle = snapshot.EquippedTitle
+			end
 			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
@@ -289,6 +315,62 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 end
 
 
+
+function PlayerDataService.UnlockAchievement(player: Player, achievementId: string, title: string): boolean
+	if typeof(achievementId) ~= "string" or #achievementId < 1 or #achievementId > 48
+		or typeof(title) ~= "string" or #title < 1 or #title > 32
+		or not PlayerDataService.IsLoaded(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local newlyUnlocked = false
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			newlyUnlocked = data.Achievements[achievementId] ~= true
+			data.Achievements[achievementId] = true
+			data.OwnedTitles[title] = true
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		warn("MYTHIC SUMMIT: achievement save failed", player.UserId, achievementId, result)
+		return false
+	end
+	profiles[player.UserId] = sanitize(result)
+	return newlyUnlocked
+end
+
+function PlayerDataService.EquipTitle(player: Player, title: string): boolean
+	if typeof(title) ~= "string" or #title > 32 or not PlayerDataService.IsLoaded(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local profile = profiles[player.UserId]
+	if title ~= "" and (not profile or profile.OwnedTitles[title] ~= true) then return false end
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			if title ~= "" and data.OwnedTitles[title] ~= true then return nil end
+			data.EquippedTitle = title
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		warn("MYTHIC SUMMIT: title equip save failed", player.UserId, result)
+		return false
+	end
+	profiles[player.UserId] = sanitize(result)
+	return true
+end
 
 function PlayerDataService.GetAudioSettings(player: Player): AudioSettings?
 	if not PlayerDataService.IsLoaded(player) then return nil end
