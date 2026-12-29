@@ -38,7 +38,7 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 
 1. Finish a complete static review of every client script and every RemoteEvent/RemoteFunction contract; Aura remote entitlement refresh has been throttled and its async cache publication fenced.
 2. Complete the durable action/effect recovery design for Revive and Trail Hint before connecting gameplay.
-3. Integrate the Roblox Rewarded Video prompt flow only after the extra Aura identity and a real test Developer Product ID are approved.
+3. Keep Rewarded Ad Aura dormant; do not implement an ad presentation/access flow or configure its IDs in this development pass.
 4. The pinned Luau syntax-validation workflow passed on current PR #16 head `2582e8171190e950a4c5a8ae251dee0c69839414` (run #26). It compiles every `.lua` file in `src/` and `studio/`; this catches syntax errors but is not Roblox API type analysis or engine testing. Add a Roblox-aware analyzer once the project has a maintained API-definition/sourcemap setup.
 5. Reconcile the stacked PR branches after each parent merge; inspect changed files and preserve the latest donor board, obstacle controller, donation router, and recovery changes.
 6. Confirm module installation paths, tags, attributes, asset permissions, and configuration are documented for the final integrated tree.
@@ -47,9 +47,9 @@ Audit scope: current server/client Luau source, profile persistence, checkpoint 
 
 - Luau syntax compilation passed on PR #16 head `2582e8171190e950a4c5a8ae251dee0c69839414`; Roblox-aware type analysis and Roblox Studio runtime tests have not been performed.
 - No live DataStore fault injection, two-server contention, join-burst, shutdown, or purchase receipt test has passed.
-- The clean join currently performs 23 sequential UpdateAsync fencing operations. This needs request-budget testing at several concurrent join counts.
+- Join fencing is conditional: 6 player-store UpdateAsync fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled. Test both configurations at several concurrent join counts.
 - No donation, consumable, Aura Game Pass, or Rewarded Ad product IDs are configured.
-- The Rewarded Ad Aura name/design/ID is not selected; the receipt handler is dormant.
+- The Rewarded Ad Aura identity is not selected; the receipt handler is dormant and must remain unconfigured.
 - Revive and Trail Hint gameplay triggers are not connected; their product IDs must remain empty.
 - World generator, checkpoint geometry, obstacle timings, story prompts, Aura zones, donor display, and touch controls have not been playtested.
 - Full route anti-teleport/movement validation, trusted best-time pipeline, badge, privacy UX, and moderated memory billboard remain release work.
