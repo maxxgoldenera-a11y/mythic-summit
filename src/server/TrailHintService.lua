@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
 local HttpService = game:GetService("HttpService")
 
 local Session = require(script.Parent.ProfileSessionCoordinator)
@@ -12,6 +13,7 @@ local Inventory = require(script.Parent.ConsumableInventoryService)
 local Service = {}
 local remotes: Folder
 local useRemote: RemoteFunction
+local hintContent: Folder
 local pending: {[Player]: {{UseId: string, ItemId: string, CreatedAt: number, MysteryId: string?}}} = {}
 local busy: {[Player]: boolean} = {}
 local lastUse: {[Player]: number} = {}
@@ -19,6 +21,17 @@ local USE_COOLDOWN = 3
 local HINT_DURATION = 10 * 60
 local MAX_DISTANCE = 85
 local MAX_HINT_CHARACTERS = 240
+
+local function getHintText(mysteryId: string): string?
+	local value = hintContent and hintContent:FindFirstChild(mysteryId)
+	if not value or not value:IsA("StringValue") then return nil end
+	local hintText = value.Value
+	local ok, characters = pcall(utf8.len, hintText)
+	if not ok or typeof(characters) ~= "number" or characters < 1 or characters > MAX_HINT_CHARACTERS then
+		return nil
+	end
+	return hintText
+end
 
 local function nearestMysteryHint(player: Player): (BasePart?, string?, string?)
 	local character = player.Character
@@ -31,11 +44,9 @@ local function nearestMysteryHint(player: Player): (BasePart?, string?, string?)
 	for _, instance in CollectionService:GetTagged("MysteryHintPoint") do
 		if instance:IsA("BasePart") then
 			local mysteryId = instance:GetAttribute("MysteryId")
-			local hintText = instance:GetAttribute("HintText")
+			local hintText = if typeof(mysteryId) == "string" then getHintText(mysteryId) else nil
 			if typeof(mysteryId) == "string" and #mysteryId > 0 and #mysteryId <= 64
 				and typeof(hintText) == "string" then
-				local ok, characters = pcall(utf8.len, hintText)
-				if ok and typeof(characters) == "number" and characters > 0 and characters <= MAX_HINT_CHARACTERS then
 					local distance = (root.Position - instance.Position).Magnitude
 					if distance < bestDistance then
 						bestDistance = distance
@@ -57,13 +68,8 @@ local function mysteryHintById(player: Player, mysteryId: string): (BasePart?, s
 	for _, instance in CollectionService:GetTagged("MysteryHintPoint") do
 		if instance:IsA("BasePart") and instance:GetAttribute("MysteryId") == mysteryId
 			and (root.Position - instance.Position).Magnitude <= MAX_DISTANCE then
-			local hintText = instance:GetAttribute("HintText")
-			if typeof(hintText) == "string" then
-				local ok, characters = pcall(utf8.len, hintText)
-				if ok and typeof(characters) == "number" and characters > 0 and characters <= MAX_HINT_CHARACTERS then
-					return instance, hintText, mysteryId
-				end
-			end
+			local hintText = getHintText(mysteryId)
+			if hintText then return instance, hintText, mysteryId end
 		end
 	end
 	return nil, nil, nil
@@ -141,6 +147,9 @@ local function loadPending(player: Player)
 end
 
 function Service.Init()
+	hintContent = ServerStorage:FindFirstChild("MysteryHintContent") or Instance.new("Folder")
+	hintContent.Name = "MysteryHintContent"
+	hintContent.Parent = ServerStorage
 	remotes = ReplicatedStorage:FindFirstChild("TrailHintRemotes") or Instance.new("Folder")
 	remotes.Name = "TrailHintRemotes"
 	remotes.Parent = ReplicatedStorage
