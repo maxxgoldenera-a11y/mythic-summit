@@ -35,6 +35,12 @@ local function newProfile(): AuraProfile
 	return {Owned = {}, Equipped = nil}
 end
 
+local function hasCurrentProfile(player: Player): boolean
+	local generation = Session.GetGeneration(player)
+	return loaded[player.UserId] == true and generation ~= nil
+		and profileGenerations[player.UserId] == generation and profiles[player.UserId] ~= nil
+end
+
 local function sanitize(raw: any): AuraProfile
 	local profile = newProfile()
 	if typeof(raw) ~= "table" then return profile end
@@ -60,7 +66,7 @@ local function save(player: Player): boolean
 	local profile = profiles[userId]
 	if not profile or not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
-	if not generation then return false end
+	if not generation or profileGenerations[userId] ~= generation then return false end
 	saveLocks[userId] = true
 	local snapshot = sanitize(profile)
 	local ok, result
@@ -94,7 +100,7 @@ end
 
 local function hasAccess(player: Player, definition): boolean
 	local profile = profiles[player.UserId]
-	if not profile then return false end
+	if not profile or profileGenerations[player.UserId] ~= Session.GetGeneration(player) then return false end
 	if definition.Tier == "Free" then
 		return profile.Owned[definition.Id] == true
 	end
@@ -124,7 +130,7 @@ end
 local function applyEquipped(player: Player)
 	local profile = profiles[player.UserId]
 	local character = player.Character
-	if not profile or not character then return end
+	if not profile or not hasCurrentProfile(player) or not character then return end
 	local definition = profile.Equipped and AuraConfig.Get(profile.Equipped)
 	if not definition or not hasAccess(player, definition) then
 		AuraEffects.Clear(character)
@@ -136,7 +142,7 @@ end
 
 local function refreshFreeUnlocks(player: Player)
 	local profile = profiles[player.UserId]
-	if not profile or not Session.IsReady(player) then return end
+	if not profile or not hasCurrentProfile(player) then return end
 	local summits = math.max(0, math.floor(player:GetAttribute("Summits") or 0))
 	local changedProfile = false
 	for _, definition in AuraConfig.Auras do
@@ -203,7 +209,7 @@ local function loadPlayer(player: Player)
 end
 
 local function invoke(player: Player, action: string, value: any?)
-	if not loaded[player.UserId] or not Session.IsReady(player) then return {ok = false, message = "Aura data belum siap atau sesi tidak tersedia."} end
+	if not hasCurrentProfile(player) or not Session.IsReady(player) then return {ok = false, message = "Aura data belum siap atau sesi tidak tersedia."} end
 	local now = os.clock()
 	if now - (lastRequest[player.UserId] or 0) < REQUEST_COOLDOWN then
 		return {ok = false, message = "Tunggu sebentar sebelum mencoba lagi."}
@@ -256,7 +262,7 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	-- Server-only reward hook. Never expose this function through a client RemoteEvent.
 	local definition = AuraConfig.Get(auraId)
 	local profile = profiles[player.UserId]
-	if not definition or not profile or not loaded[player.UserId] or not Session.IsReady(player) then return false end
+	if not definition or not profile or not hasCurrentProfile(player) or not Session.IsReady(player) then return false end
 	local wasOwned = profile.Owned[auraId] == true
 	profile.Owned[auraId] = true
 	local saved = save(player.UserId)
@@ -266,7 +272,7 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 end
 
 function AuraService.Flush(player: Player): boolean
-	if not profiles[player.UserId] then return true end
+	if not hasCurrentProfile(player) then return true end
 	return save(player)
 end
 
