@@ -13,20 +13,20 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 
 
 ## Social and world presentation
-- Install \`SocialInteraction.client.lua\` in StarterPlayerScripts for the mobile-friendly Emotes / Interact / Group UI and accept/decline prompts.
-- Install \`WorldAtmosphere.client.lua\` in StarterPlayerScripts for per-zone weather presentation, tagged foliage sway, audio groups, and local quality controls.
+- Install `SocialInteraction.client.lua` in StarterPlayerScripts for the mobile-friendly Emotes / Interact / Group UI and accept/decline prompts.
+- Install `WorldAtmosphere.client.lua` in StarterPlayerScripts for per-zone weather presentation, tagged foliage sway, audio groups, and local quality controls.
 - Native Roblox emotes remain available. Custom emote and paired-interaction playback stays unavailable until valid uploaded animation IDs are configured in the server service.
-- The audio sliders and quality preset are currently session-local presentation settings. Durable preference storage and Studio verification remain open tasks.
+- Audio preferences are saved in the player profile and restored on rejoin; visual/audio behavior still requires Studio verification.
 
 
 ## Base Camp Social Hub
-- Install \`SocialHub.client.lua\` in StarterPlayerScripts for informational NPC dialogue and activity feedback.
+- Install `SocialHub.client.lua` in StarterPlayerScripts for informational NPC dialogue and activity feedback.
 - NPC dialogue is delivered by the server after a proximity prompt. Keep it informational; no questline or schedule system is included.
 
 
 ## Global events and server browser
-- Install \`GlobalEvents.client.lua\` and \`ServerBrowser.client.lua\` in StarterPlayerScripts.
-- The announcement banner is non-blocking. Admin publishing is performed through the server-authorized \`MythicEventRemotes.AdminAction\` RemoteFunction; a creator-facing control panel is still needed if not using a trusted in-game admin console.
+- Install `GlobalEvents.client.lua` and `ServerBrowser.client.lua` in StarterPlayerScripts.
+- The announcement banner is non-blocking. Admin publishing is performed through the server-authorized `MythicEventRemotes.AdminAction` RemoteFunction; a creator-facing control panel is still needed if not using a trusted in-game admin console.
 - The public server browser lists only public instances. Private server discovery and invitation remain Roblox-native.
 
-- Audio preferences are loaded and saved through \`AudioSettingsService\`; settings are account-profile scoped and survive rejoin.
+- Audio preferences are loaded and saved through `AudioSettingsService`; settings are account-profile scoped and survive rejoin.
