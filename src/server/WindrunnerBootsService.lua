@@ -55,11 +55,32 @@ local function createFootTrail(part: BasePart)
 	trail.Parent = part
 end
 
+local function applySpeed(player: Player, humanoid: Humanoid)
+	local baseSpeed = tonumber(humanoid:GetAttribute("MythicBaseWalkSpeed"))
+	if not baseSpeed or baseSpeed ~= baseSpeed or baseSpeed == math.huge or baseSpeed == -math.huge then
+		baseSpeed = BASE_WALK_SPEED
+		humanoid:SetAttribute("MythicBaseWalkSpeed", baseSpeed)
+	end
+	local multiplier = if player:GetAttribute("WindrunnerBootsEquipped") == true then SPEED_MULTIPLIER else 1
+	local targetSpeed = baseSpeed * multiplier
+	humanoid:SetAttribute("MythicAppliedWalkSpeed", targetSpeed)
+	humanoid.WalkSpeed = targetSpeed
+end
+
 local function applyCharacter(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if not humanoid or not humanoid:IsA("Humanoid") then return end
-	local equipped = player:GetAttribute("WindrunnerBootsEquipped") == true
-	humanoid.WalkSpeed = BASE_WALK_SPEED * (if equipped then SPEED_MULTIPLIER else 1)
+	if humanoid:GetAttribute("MythicBaseWalkSpeed") == nil then
+		humanoid:SetAttribute("MythicBaseWalkSpeed", humanoid.WalkSpeed)
+	end
+	applySpeed(player, humanoid)
+	humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+		local applied = tonumber(humanoid:GetAttribute("MythicAppliedWalkSpeed"))
+		if applied and math.abs(humanoid.WalkSpeed - applied) < 0.001 then return end
+		local multiplier = if player:GetAttribute("WindrunnerBootsEquipped") == true then SPEED_MULTIPLIER else 1
+		humanoid:SetAttribute("MythicBaseWalkSpeed", humanoid.WalkSpeed / multiplier)
+		applySpeed(player, humanoid)
+	end)
 
 	local left = character:FindFirstChild("LeftFoot") or character:FindFirstChild("Left Leg")
 	local right = character:FindFirstChild("RightFoot") or character:FindFirstChild("Right Leg")
@@ -85,7 +106,7 @@ local function setEquipped(player: Player, equipped: boolean)
 	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if humanoid then humanoid.WalkSpeed = BASE_WALK_SPEED * (if equipped then SPEED_MULTIPLIER else 1) end
+	if humanoid then applySpeed(player, humanoid) end
 	if character then
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		setTrailEnabled(character, equipped and humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0.1)
