@@ -162,7 +162,8 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 	if not PlayerDataService.IsLoaded(player) or not Session.IsReady(player) or expeditionId == "" then return false, nil, false, false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false, nil, false, false end
-	local validRunTime = isFiniteNumber(runTimeMs) and runTimeMs >= 30000
+	local validRunTime = typeof(runTimeMs) == "number" and runTimeMs == runTimeMs
+		and runTimeMs > -math.huge and runTimeMs < math.huge and runTimeMs >= 30000
 		and runTimeMs <= MAX_BEST_TIME_MS and runTimeMs % 1 == 0
 	local previousBest = profiles[player.UserId] and profiles[player.UserId].BestTimeMs or 0
 	local awardedNow = false
