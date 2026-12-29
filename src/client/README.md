@@ -51,3 +51,7 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 - Install `MysteryJournal.client.lua` in StarterPlayerScripts alongside `MythicHUD.client.lua`.
 - The HUD Journal button opens a six-region Memory Journal backed by server-published Memory Fragment attributes. It shows discovered/undiscovered status and The Lonely Soul epilogue unlock/completion.
 - This is the six-fragment journal foundation, not yet the complete mystery registry or achievement tracker.
+## Adaptive Aura particle quality
+- Install `AuraVisualQuality.client.lua` in StarterPlayerScripts.
+- Touch-first devices locally render replicated Aura particles at 55% of the server-selected adaptive rate. Desktop/controller clients retain the authored rate.
+- This is a client-only visual budget adjustment; it does not alter Aura ownership, progression, or server gameplay.
