@@ -53,8 +53,13 @@ remote.OnClientEvent:Connect(function(kind, data)
 		heading.Text = tostring(data.Title or "MYTHIC SUMMIT")
 		body.Text = tostring(data.Body or "")
 	elseif kind == "LiveEvent" then
-		heading.Text = tostring(data.Name or "Live Event")
-		body.Text = tostring(data.Theme or "A global event is active.")
+		if data.Ended == true then
+			heading.Text = "Event Ended"
+			body.Text = "Thanks for joining the event."
+		else
+			heading.Text = tostring(data.Name or "Live Event")
+			body.Text = tostring(data.Theme or "A global event is active.")
+		end
 	else
 		return
 	end
