@@ -43,7 +43,7 @@ These are already approved design systems but still need offline implementation 
 - Photo Mode and Photo Gallery. Direct local file writing is not assumed; gallery capture must use Roblox/platform-supported screenshot APIs.
 - TextService-filtered Summit Memory Billboard.
 - Revive and Trail Hint gameplay handlers/effects; receipt/inventory ledger scaffolding exists.
-- Global Top 100 speedrun leaderboard; only personal-best timing is currently implemented.
+- Global Top 100 speedrun leaderboard is now implemented as a derived OrderedDataStore projection and tagged physical board.
 - Region selection UI, VIP nameplate/lounge, Aura Sanctuary, donation kiosks/anonymous display UX.
 - Seasonal Base Camp decoration and free cosmetic reward grant logic. Event scheduling/announcements are implemented; seasonal art/rewards are not.
 - Full final world art and final obstacle tuning.
@@ -55,3 +55,10 @@ These are already approved design systems but still need offline implementation 
 ## Merge recommendation
 
 Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not merge the parent chain or publish until Studio and staging gates pass.
+
+## Follow-up implementation — Global Top 100 speedruns
+- Added `SpeedrunLeaderboardService.lua` and `SpeedrunLeaderboardBoardService.lua`.
+- Added the stable `MythicSummit_TopSpeedruns_v1` OrderedDataStore name and Bootstrap initialization.
+- PlayerDataService reconciles saved personal bests on join and projects newly improved bests after the atomic expedition award. The profile record remains authoritative; leaderboard writes cannot regress a time.
+- Acceptance bounds match the existing timed-run validation: 30 seconds minimum, 24 hours maximum, integer milliseconds only. Lower time sorts first.
+- Source integration is committed; Roblox Studio and live/staging DataStore behavior remain unverified.
