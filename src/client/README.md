@@ -5,7 +5,7 @@ Client scripts belong in StarterPlayerScripts or StarterGui. Keep client respons
 Do not let client scripts award summit counts, grant purchases, set donation amounts, decide game-pass ownership, or write leaderboard scores. Request server actions through validated RemoteEvents and treat server responses as authoritative.
 
 ## Aura
-Install `AuraWardrobe.client.lua` as a LocalScript in StarterPlayerScripts. It creates the wardrobe UI, local preview, and per-viewer quality controls. The server replicates equipped Aura effects to all players.
+Install `AuraWardrobe.client.lua` as a LocalScript in StarterPlayerScripts. It creates the wardrobe UI, local preview, and per-viewer quality controls. The server replicates equipped Aura effects to all players. Interacting with a tagged Aura Sanctuary opens this same wardrobe; the sanctuary does not grant extra ownership or gameplay advantages.
 
 
 ## Checkpoint status
