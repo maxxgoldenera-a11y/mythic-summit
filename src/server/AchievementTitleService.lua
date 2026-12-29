@@ -44,6 +44,32 @@ local getCatalog = remotes:FindFirstChild("GetCatalog") or Instance.new("RemoteF
 getCatalog.Name = "GetCatalog"
 getCatalog.Parent = remotes
 
+local function updateOverheadTitle(player: Player, title: string)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then return end
+	local existing = head:FindFirstChild("MythicEquippedTitle")
+	if existing then existing:Destroy() end
+	if title == "" then return end
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "MythicEquippedTitle"
+	billboard.Size = UDim2.fromOffset(220, 28)
+	billboard.StudsOffset = Vector3.new(0, 3.35, 0)
+	billboard.AlwaysOnTop = false
+	billboard.MaxDistance = 90
+	billboard.Adornee = head
+	billboard.Parent = head
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = title
+	label.TextColor3 = Color3.fromRGB(183, 243, 107)
+	label.TextStrokeTransparency = 0.35
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Parent = billboard
+end
+
 local function publish(player: Player)
 	local profile = PlayerDataService.GetProfile(player)
 	if not profile then return end
@@ -52,6 +78,7 @@ local function publish(player: Player)
 	table.sort(owned)
 	player:SetAttribute("AchievementCount", #owned)
 	player:SetAttribute("EquippedTitle", profile.EquippedTitle)
+	updateOverheadTitle(player, profile.EquippedTitle)
 end
 
 local function unlock(player: Player, id: string)
@@ -126,6 +153,14 @@ end)
 
 function Service.Init()
 	local function setup(player: Player)
+		player.CharacterAdded:Connect(function()
+			task.defer(function()
+				if player.Parent == Players then
+					local profile = PlayerDataService.GetProfile(player)
+					if profile then updateOverheadTitle(player, profile.EquippedTitle) end
+				end
+			end)
+		end)
 		local function watch(attribute: string)
 			player:GetAttributeChangedSignal(attribute):Connect(function() task.defer(evaluate, player) end)
 		end
