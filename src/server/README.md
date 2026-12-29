@@ -32,6 +32,8 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - ObstacleMotionService
 - SocialInteractionService
 - WorldAtmosphereService
+- SocialHubService
+- AmbientWildlifeService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
@@ -118,3 +120,12 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Studio-authored non-collidable foliage can use the \`WindAnimated\` tag with optional numeric \`WindAmplitude\` and \`WindFrequency\` attributes. Weather ParticleEmitters use the \`WeatherEmitter\` tag, \`WeatherKind\` string attribute, and optional \`BaseRate\` number.
 - Optional audio layers can use \`AudioQualityMedium\` or \`AudioQualityHigh\` tags. The client volume groups and quality presets are local presentation only; they do not change gameplay or server audio.
 - Add original, approved audio and animation assets before release. No placeholder IDs are playable assets.
+
+
+## Base Camp Social Hub and wildlife
+- Tag informational NPC Models with \`BaseCampNPC\`; set \`NPCName\` and \`NPCRole\` to one of \`MountainKeeper\`, \`MountainGuide\`, \`EquipmentManager\`, or \`CampCaretaker\`.
+- Tag activity Parts/Models with \`SocialHubInteractable\` and set \`ActivityType\` to \`Campfire\`, \`Guitar\`, \`Seat\`, or \`PhotoSpot\`.
+- Seat activities require a real Seat descendant or a Seat-tagged instance. Guitar animation remains disabled until \`GUITAR_ANIMATION_ID\` is configured with an approved asset.
+- NPCs are static informational guides only: no questline, personal story, schedule, player profile, or friend system.
+- Tag ambient animal Models with \`AmbientWildlife\`. Each needs a Humanoid and HumanoidRootPart (or PrimaryPart). Optional attributes: \`WanderRadius\` (8–60), \`WanderSpeed\` (3–12), \`ActiveAtNight\`, \`ActiveInDay\`, \`ZoneName\`, and \`RequiredWeather\`.
+- Wildlife behavior is ambient only. Do not add feeding, capture, inventory, or quest prompts to these models.
