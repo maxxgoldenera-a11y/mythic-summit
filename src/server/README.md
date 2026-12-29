@@ -7,6 +7,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - ProfileSessionLease
 - ProfileSessionCoordinator
 - PlayerDataService
+- SummitBadgeService
 - CheckpointService
 - SummitService
 - LeaderboardService
@@ -52,11 +53,12 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Keep DataStore names stable after release.
 
 ## Configuration before testing
+- Set `Config.Badges.FirstSummit` to the enabled First Summit badge ID after creating the experience badge.
 - Set actual Game Pass IDs in `Config.GamePasses`; `Aura` is the Premium Aura bundle.
 - Set `Config.MythicGamePasses.EternalCosmos`, `SeraphimRequiem`, and `GenesisOverlord` to their individual Game Pass IDs.
 - Add Developer Product IDs mapped to the exact Robux values in `Config.DonationProducts`.
 - Do not add a paid Radio pass; Radio monetization was intentionally removed.
-- Never leave placeholder IDs in a public release.
+- Never leave placeholder IDs in a public release. A zero FirstSummit badge ID intentionally disables badge requests.
 
 ## Aura and story setup
 - Add `AuraWardrobe.client.lua` to StarterPlayerScripts.
@@ -68,7 +70,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - `AuraService.GrantAura(player, "beyond_the_summit")` is a server-only reward hook. Never call it from a client remote.
 
 ## Studio validation still required
-This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
+This branch is source-integrated but not release-verified. Roblox Studio execution, Roblox-aware type analysis, live DataStore access, two-server contention, shutdown flush, timed-run behavior, badge delivery, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
 
 
 ### Interactive obstacle attributes
