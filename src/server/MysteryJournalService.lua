@@ -178,9 +178,6 @@ function Service.Discover(player: Player, mysteryId: string, interaction: boolea
 	end
 	local globalComplete = total > 0 and found >= total
 	AchievementService.RecordMysteryProgress(player, found, total)
-	if globalComplete then
-		PlayerDataService.UnlockTitle(player, "MasterOfMysteries")
-	end
 	journalEvent:FireClient(player, "Discovered", {
 		Id=mysteryId, Name=entry.DisplayName, Description=entry.Description,
 		Category=entry.Category, ZoneName=entry.ZoneName, ImageId=entry.ImageId,
@@ -217,8 +214,8 @@ getJournal.OnServerInvoke = function(player: Player)
 	end)
 	local totalPercent = if total > 0 then math.floor((found / total) * 100 + 0.5) else 0
 	AchievementService.RecordMysteryProgress(player, found, total)
-	if total > 0 and found >= total then PlayerDataService.UnlockTitle(player, "MasterOfMysteries") end
-	return {Entries=result, Zones=zones, Found=found, Total=total, TotalPercent=totalPercent, Categories={
+	local progression = PlayerDataService.GetProgression(player)
+	return {Entries=result, Zones=zones, Found=found, Total=total, TotalPercent=totalPercent, StoryArchive=progression and progression.StoryArchive or {}, Categories={
 		"Hidden Location", "Ancient Artifact", "Secret Passage",
 		"Environmental Secret", "Lonely Soul Memory", "Easter Egg",
 	}}
