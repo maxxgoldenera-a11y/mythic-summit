@@ -31,7 +31,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Add server-observed personal-best timing for fresh Base Camp expeditions; the timer starts after deliberate movement, persists atomically with the idempotent Summit receipt, survives deaths in the same run, and excludes partial-checkpoint rejoins.
 - [x] Prepare server-side First Summit badge awarding with a disabled-by-default ID and join-time recovery for existing Summit owners.
 - [ ] Create/enable the First Summit badge and configure its ID; verify award and retry behavior in Studio.
-- [ ] Add the global Top 100 speedrun leaderboard. All eligible records use the Windrunner Boots +10% baseline; timing remains server-observed and is not a complete anti-cheat proof.
+- [x] Implement the global Top 100 speedrun leaderboard projection and tagged physical board; all eligible records use the Windrunner Boots +10% baseline.
+- [ ] Keep ranked writes/display disabled until server-side route-integrity validation and exploit-resistance tests pass in staging.
 
 ## Phase 3 — Summit story and Memory Fragments
 - [x] Server-controlled Solo/Duo story selection scaffold.
