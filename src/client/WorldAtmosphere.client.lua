@@ -1,0 +1,203 @@
+--!strict
+-- Client-only presentation for weather, foliage wind, and audio controls.
+-- Studio must provide tagged non-collidable foliage parts and WeatherEmitter
+-- ParticleEmitters with approved textures. This script never changes obstacle physics.
+
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local weatherColor = Lighting:FindFirstChild("MythicWeatherColor") :: ColorCorrectionEffect?
+if not weatherColor then
+	weatherColor = Instance.new("ColorCorrectionEffect")
+	weatherColor.Name = "MythicWeatherColor"
+	weatherColor.Saturation = 0
+	weatherColor.Contrast = 0
+	weatherColor.Parent = Lighting
+end
+
+local soundGroups = {}
+for _, name in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
+	local group = SoundService:FindFirstChild("Mythic" .. name) :: SoundGroup?
+	if not group then
+		group = Instance.new("SoundGroup")
+		group.Name = "Mythic" .. name
+		group.Volume = 1
+		group.Parent = SoundService
+	end
+	soundGroups[name] = group
+end
+
+local function weatherAttribute(zone: string): string
+	return "MythicWeather_" .. string.gsub(zone, "%W", "")
+end
+
+local function updateWeather()
+	local zone = player:GetAttribute("CurrentMountainZone")
+	if typeof(zone) ~= "string" or zone == "" then zone = "Base Camp" end
+	local weather = Workspace:GetAttribute(weatherAttribute(zone))
+	if typeof(weather) ~= "string" then weather = "Clear" end
+
+	local targetSaturation = 0
+	local targetContrast = 0
+	if weather == "Fog" or weather == "Mist" or weather == "WaterMist" or weather == "LuminousMist" then
+		targetSaturation = -0.12
+		targetContrast = -0.05
+	elseif weather == "Rain" or weather == "Drizzle" or weather == "Blizzard" then
+		targetSaturation = -0.2
+		targetContrast = 0.04
+	elseif weather == "Snow" then
+		targetSaturation = -0.08
+	end
+	weatherColor.Saturation = targetSaturation
+	weatherColor.Contrast = targetContrast
+
+	for _, instance in CollectionService:GetTagged("WeatherEmitter") do
+		if instance:IsA("ParticleEmitter") then
+			local kind = instance:GetAttribute("WeatherKind")
+			local enabled = kind == weather
+				or (kind == "Rain" and (weather == "Rain" or weather == "Drizzle"))
+				or (kind == "Snow" and (weather == "Snow" or weather == "Blizzard"))
+				or (kind == "Mist" and (weather == "Mist" or weather == "Fog" or weather == "WaterMist" or weather == "LuminousMist"))
+			instance.Enabled = enabled
+		end
+	end
+end
+
+local function createAudioPanel()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "MythicAudioSettings"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local toggle = Instance.new("TextButton")
+	toggle.Name = "AudioSettingsButton"
+	toggle.Size = UDim2.fromOffset(42, 42)
+	toggle.Position = UDim2.new(1, -56, 0, 220)
+	toggle.Text = "♪"
+	toggle.TextScaled = true
+	toggle.BackgroundColor3 = Color3.fromRGB(30, 34, 38)
+	toggle.TextColor3 = Color3.fromRGB(235, 235, 225)
+	toggle.Parent = gui
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.Size = UDim2.fromOffset(250, 230)
+	panel.Position = UDim2.new(1, -264, 0, 266)
+	panel.BackgroundColor3 = Color3.fromRGB(24, 27, 30)
+	panel.BackgroundTransparency = 0.12
+	panel.Visible = false
+	panel.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = panel
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -16, 0, 30)
+	title.Position = UDim2.fromOffset(8, 6)
+	title.BackgroundTransparency = 1
+	title.Text = "AUDIO SETTINGS"
+	title.TextColor3 = Color3.fromRGB(240, 240, 230)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 14
+	title.Parent = panel
+
+	local rows = {
+		{Key="BackgroundMusic", Label="Background Music"},
+		{Key="AmbientSound", Label="Ambient Sound"},
+		{Key="SoundEffects", Label="Sound Effects"},
+		{Key="CharacterVoice", Label="Character Voice"},
+	}
+	for index, row in rows do
+		local y = 42 + (index - 1) * 43
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1, -16, 0, 16)
+		label.Position = UDim2.fromOffset(8, y)
+		label.BackgroundTransparency = 1
+		label.Text = row.Label
+		label.TextColor3 = Color3.fromRGB(225, 225, 220)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Font = Enum.Font.Gotham
+		label.TextSize = 12
+		label.Parent = panel
+
+		local minus = Instance.new("TextButton")
+		minus.Size = UDim2.fromOffset(28, 22)
+		minus.Position = UDim2.fromOffset(8, y + 17)
+		minus.Text = "−"
+		minus.Parent = panel
+		local value = Instance.new("TextLabel")
+		value.Size = UDim2.fromOffset(50, 22)
+		value.Position = UDim2.fromOffset(40, y + 17)
+		value.BackgroundTransparency = 1
+		value.Text = "100%"
+		value.TextColor3 = Color3.fromRGB(240, 240, 230)
+		value.Parent = panel
+		local plus = Instance.new("TextButton")
+		plus.Size = UDim2.fromOffset(28, 22)
+		plus.Position = UDim2.fromOffset(92, y + 17)
+		plus.Text = "+"
+		plus.Parent = panel
+
+		local group = soundGroups[row.Key]
+		local function setVolume(nextValue: number)
+			group.Volume = math.clamp(nextValue, 0, 1)
+			value.Text = tostring(math.floor(group.Volume * 100 + 0.5)) .. "%"
+		end
+		minus.Activated:Connect(function() setVolume(group.Volume - 0.1) end)
+		plus.Activated:Connect(function() setVolume(group.Volume + 0.1) end)
+	end
+
+	local quality = Instance.new("TextLabel")
+	quality.Size = UDim2.new(1, -16, 0, 18)
+	quality.Position = UDim2.fromOffset(8, 218)
+	quality.BackgroundTransparency = 1
+	quality.Text = "Audio quality: High (asset streaming managed by Roblox)"
+	quality.TextColor3 = Color3.fromRGB(180, 185, 180)
+	quality.Font = Enum.Font.Gotham
+	quality.TextSize = 10
+	quality.Parent = panel
+
+	toggle.Activated:Connect(function() panel.Visible = not panel.Visible end)
+end
+
+local windParts = {}
+local function registerWind(instance: Instance)
+	if not instance:IsA("BasePart") or instance.CanCollide then return end
+	windParts[instance] = {Base=instance.CFrame, Phase=math.random() * math.pi * 2}
+end
+for _, instance in CollectionService:GetTagged("WindAnimated") do registerWind(instance) end
+CollectionService:GetInstanceAddedSignal("WindAnimated"):Connect(registerWind)
+CollectionService:GetInstanceRemovedSignal("WindAnimated"):Connect(function(instance) windParts[instance] = nil end)
+
+local weatherConnections = {}
+for _, attribute in {"CurrentMountainZone"} do
+	table.insert(weatherConnections, player:GetAttributeChangedSignal(attribute):Connect(updateWeather))
+end
+for _, zone in {"Base Camp", "Whispering Forest", "Azure Falls", "Forgotten Ridge", "Frozen Reverie", "Heaven's Edge", "Celestial Summit"} do
+	table.insert(weatherConnections, Workspace:GetAttributeChangedSignal(weatherAttribute(zone)):Connect(updateWeather))
+end
+
+RunService.RenderStepped:Connect(function()
+	local strength = tonumber(Workspace:GetAttribute("MythicWindStrength")) or 0
+	local now = os.clock()
+	for instance, info in windParts do
+		if not instance.Parent then
+			windParts[instance] = nil
+		else
+			local amplitude = tonumber(instance:GetAttribute("WindAmplitude")) or 0.025
+			local frequency = tonumber(instance:GetAttribute("WindFrequency")) or 1.2
+			local angle = math.sin(now * frequency + info.Phase) * amplitude * strength
+			instance.CFrame = info.Base * CFrame.Angles(0, 0, angle)
+		end
+	end
+end)
+
+updateWeather()
+createAudioPanel()
