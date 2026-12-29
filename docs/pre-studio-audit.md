@@ -9,9 +9,9 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 - PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, and ConsumableInventory are fenced on every join. The 17 v2 donation receipt shard/index keys are additionally fenced only when at least one donation product is enabled.
 - ProfileSessionLease renews cross-server ownership and stops renewal when the coordinator abandons a failed flush.
 - The coordinator owns PlayerRemoving/BindToClose flush orchestration; service-level duplicate shutdown callbacks have been removed.
-- Checkpoint progression is persistent, sequential, and tied to an ExpeditionId. Summit award receipts prevent duplicate awards after interrupted reset.
-- Aura ownership/equip state is persisted under the active session generation. Free unlocks derive from lifetime Summit progress; Premium/Mythic entitlements are checked server-side.
-- Memory Fragments are server-authoritative and persistent. The epilogue completion record is saved before Beyond the Summit is granted; the next session can repair an interrupted Aura grant.
+- Checkpoint progression is persistent, sequential, and tied to an ExpeditionId. Summit award receipts prevent duplicate awards after interrupted reset. Checkpoint state and run timing are scoped to the active SessionGeneration.
+- Aura ownership/equip state is persisted under the active session generation. Free unlocks derive from lifetime Summit progress; Premium/Mythic entitlements are checked server-side. Aura saves and cleanup are bound to the exact Player instance/generation.
+- Memory Fragments are server-authoritative and persistent. The epilogue completion record is saved before Beyond the Summit is granted; the next session can repair an interrupted Aura grant. Memory Fragment writes and busy locks are generation-scoped and reject stale Player instances.
 - Developer Product receipts use one centralized router. Donation totals remain isolated from consumable purchases and cosmetic Aura rewards.
 - Consumable grants and spends are atomic. Spend results distinguish a new spend from an idempotent replay.
 - Rewarded Ad Aura receipt handling is present but dormant until the Aura identity and Developer Product ID are configured.
