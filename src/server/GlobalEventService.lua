@@ -278,8 +278,8 @@ local function handleAdminAction(player: Player, action: any, payload: any)
 		local ok = updateSchedule(schedule)
 		return ok, if ok then "Announcement scheduled." else "Schedule storage failed or the schedule list is full."
 	elseif action == "StartEvent" then
-		local name = cleanText(payload.Name, 80)
-		local theme = cleanText(payload.Theme, 40)
+		local name = filterBroadcastText(player, payload.Name, 80)
+		local theme = filterBroadcastText(player, payload.Theme, 40)
 		local target = payload.Target or "all"
 		local startAt = tonumber(payload.StartAt) or os.time()
 		local endAt = tonumber(payload.EndAt)
