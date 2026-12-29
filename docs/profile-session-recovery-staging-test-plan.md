@@ -15,7 +15,7 @@ Applies to: `feat/data-recovery-shutdown-hardening` / PR #16 and its session coo
 - The complete server module set is installed in ServerScriptService.
 - `Bootstrap.server.lua` initializes the session coordinator before player data services.
 - DataStore API access is enabled only for the staging universe.
-- Test account starts with known profile, checkpoint, aura, memory-fragment, region, consumable-inventory, and donation-ledger records. A clean join currently performs 23 sequential UpdateAsync fencing operations: six single-key player stores plus 17 donation receipt shard/index keys.
+- Test account starts with known profile, checkpoint, aura, memory-fragment, region, consumable-inventory, and donation-ledger records. With donation products disabled, a clean join performs six player-store UpdateAsync fences plus lease acquisition. When any donation product is enabled, it performs 23 store fences plus lease acquisition (six core stores and 17 donation receipt shard/index keys).
 - The v2 donation ledger uses 16 receipt shard keys plus one aggregate-index key per player; all 17 keys must be fenced before the session becomes ready.
 - Server logs capture UserId, JobId, lease generation, and each store-fencing result.
 
@@ -218,7 +218,7 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Legitimate purchase completion | Complete a staging Game Pass purchase | Server PromptGamePassPurchaseFinished refreshes entitlements independently of the client throttle |
 | Session lost during client refresh | Replace/expire the profile lease while Marketplace checks yield | Remote response reports session unavailable and does not continue a stale profile operation |
 
-### Rewarded Ad Aura receipt integration
+### Rewarded Ad Aura — dormant, not a current release feature
 
 | Case | Action | Expected result |
 |---|---|---|
@@ -229,7 +229,7 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Aura profile unavailable | Deliver receipt before Aura profile load or after load failure | NotProcessedYet; no false ownership acknowledgment |
 | Session generation changes | Expire/replace session during Aura save | AuraService rejects stale session publication; handler does not complete receipt |
 | Wrong product identity | Reuse PurchaseId with another ProductId/PlayerId | Global ledger conflict; handler fails closed |
-| Cosmetic-only invariant | Equip/claim Rewarded Ad Aura | No movement, checkpoint, revive, hint, or summit advantage is granted |
+This feature remains dormant. Keep its Aura ID and product ID empty and do not expose an ad presentation/access flow. No end-to-end rewarded-video tests are part of the current release plan.
 
 ### Consumable inventory first-session schema migration
 
