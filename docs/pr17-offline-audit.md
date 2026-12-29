@@ -72,3 +72,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `VIPService.lua` using the existing `MonetizationService.HasPass` entitlement cache; no new ownership trust is placed in client attributes.
 - VIP nameplate is cosmetic. Lounge entry checks ownership server-side and teleports only to a tagged `VIPLoungeSpawn`; no movement, checkpoint, reward, or speedrun bonus is granted.
 - The pass ID remains zero until configured, and the physical lounge/spawn tags require Studio setup.
+## Follow-up implementation — Aura Sanctuary
+- Added `AuraSanctuaryService.lua`: a tagged BasePart/ProximityPrompt opens the existing Aura Wardrobe through a server-validated RemoteEvent.
+- Aura ownership and equipment remain in the existing `AuraService`; the Sanctuary introduces no duplicate unlock or purchase path.
+- The physical Sanctuary prompt/props still require Studio assembly and interaction testing.
