@@ -439,6 +439,7 @@ function PlayerDataService.UpdateAchievementProgressBatch(player: Player, update
 			Progress=nextProgress,
 			Completed=completed,
 			NewlyCompleted=newlyCompleted,
+			Target=update.Target,
 			TitleId=update.TitleId,
 		}
 	end
