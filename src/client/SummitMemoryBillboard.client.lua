@@ -197,7 +197,7 @@ delete.Activated:Connect(function()
 		local result = request("Delete")
 		status.Text = tostring(result.message or "Delete failed")
 		busy = false
-		if result.ok then refresh() end
+		if result.ok then task.delay(1.6, refresh) end
 	end)
 end)
 openRemote.OnClientEvent:Connect(function()
