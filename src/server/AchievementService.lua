@@ -157,6 +157,7 @@ local function updateAchievements(player: Player, updates: {{Id: string, Progres
 	local saved, results = PlayerDataService.UpdateAchievementProgressBatch(player, updates)
 	if not saved then return false end
 	local anyNewCompletion = false
+	local progressUpdates = {}
 	for id, result in results do
 		local previous = progression.AchievementProgress[id] or 0
 		if result.NewlyCompleted then
@@ -171,9 +172,10 @@ local function updateAchievements(player: Player, updates: {{Id: string, Progres
 				end
 			end
 		elseif result.Progress > previous then
-			achievementEvent:FireClient(player, "Progress", {Id=id, Progress=result.Progress, Target=result.Target})
+			table.insert(progressUpdates, {Id=id, Progress=result.Progress, Target=result.Target})
 		end
 	end
+	if #progressUpdates > 0 then achievementEvent:FireClient(player, "ProgressBatch", progressUpdates) end
 	if anyNewCompletion then refreshAttributes(player) end
 	return true
 end
