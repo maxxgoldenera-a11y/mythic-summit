@@ -34,6 +34,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - AuraZoneService
 - AuraSanctuaryService
 - MemoryFragmentService
+- MysteryDiscoveryService
 - SummitMemoryBillboardService
 - DonorHallOfFameService
 - ObstacleMotionService
@@ -62,6 +63,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
 - Aura Sanctuary interaction BasePart: tag `AuraSanctuary` and add a ProximityPrompt.
 - Memory Fragment BaseParts: tag `MemoryFragment`, valid `FragmentId`, and a ProximityPrompt.
+- Mystery discovery BaseParts: tag `MysteryDiscovery`; set `MysteryId`, `MysteryZone` (one of six exact zone names), `MysteryCategory` (one of six approved categories), and `DiscoveryMode` (`Proximity` or `Interact`). `Interact` requires a ProximityPrompt; `Proximity` requires a touch-enabled trigger part.
 - The Waiting Place epilogue trigger: tag `LonelySoulEpilogue` and a ProximityPrompt.
 
 ## Data safety architecture
@@ -129,7 +131,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 
 ## Social interaction and living world
-- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, `PhotoMode.client.lua`, `TitleCollection.client.lua`, and `RevivePrompt.client.lua` as LocalScripts in StarterPlayerScripts.
+- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, `PhotoMode.client.lua`, `TitleCollection.client.lua`, `MysteryDiscoveryJournal.client.lua`, and `RevivePrompt.client.lua` as LocalScripts in StarterPlayerScripts.
 - `SocialInteractionService` creates `ReplicatedStorage.MythicSocialRemotes` and validates emote requests, group membership, proximity, and interaction consent on the server.
 - Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
 - The 20 emote and paired interaction animation IDs are intentionally zero placeholders in `SocialInteractionService.lua`. Upload approved animations in Studio and replace IDs before expecting animation playback.
@@ -227,3 +229,15 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - CheckpointService restores the last durable checkpoint; Revive never grants a checkpoint skip, extra Summit, or ranked advantage.
 - The consumed-effect journal is acknowledged only after a live character and checkpoint data are ready. A pending revive is reconciled after a successful rejoin.
 - Keep `Config.ConsumableProducts.revive` empty until Studio validates death-window timing, manual respawn behavior, simultaneous auto-respawn timing, checkpoint restoration, and crash/rejoin recovery.
+
+
+## Full Mystery Journal registry
+- Install `MysteryDiscoveryService` as a server ModuleScript and `MysteryDiscoveryJournal.client.lua` as a LocalScript in StarterPlayerScripts. The existing `MysteryJournal.client.lua` remains the separate six-fragment Lonely Soul Memory Journal.
+- Add a Folder named `MysteryDiscoveryContent` under ServerStorage. For every unique MysteryId, add a Folder named exactly that ID with StringValues `Name`, `Description`, and `Illustration`. Illustration must be a valid `rbxassetid://[digits]` image asset. Content remains server-only until discovered.
+- Exact zones: Whispering Forest, Azure Falls, Forgotten Ridge, Frozen Reverie, Heaven's Edge, Celestial Summit.
+- Exact categories: Hidden Location, Ancient Artifact, Secret Passage, Environmental Secret, Lonely Soul Memory, Easter Egg.
+- DiscoveryMode `Proximity` uses a hidden, anchored, non-collidable, CanTouch BasePart; `Interact` uses a BasePart with a ProximityPrompt. Server checks player distance and records each MysteryId once.
+- Per-zone and overall completion are calculated from the mystery entries actually registered in the world. No unapproved fixed number of mysteries per zone is assumed.
+- Locked entries expose only their category and a black silhouette/question mark. Name, description, and illustration are returned only after discovery.
+- The only Mystery Journal reward is the permanent cosmetic title `Master of Mysteries`, granted at 100% across all registered mysteries. No category badges or gameplay rewards are granted.
+- Final discovery names, descriptions, illustrations, world placements, and total counts are content-authoring work; do not invent them in code. Keep the registry stable before launch so 100% completion remains meaningful.
