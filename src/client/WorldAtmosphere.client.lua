@@ -109,7 +109,6 @@ end
 
 local soundTweenTokens: {[Sound]: number} = {}
 local audioTargets: {[Sound]: number} = {}
-local audioQuality = "High"
 local function updateZoneAudio()
 	local zone = currentZone()
 	local weather = currentWeather(zone)
@@ -261,6 +260,7 @@ local function createAudioPanel()
 		local function setVolume(nextValue: number)
 			group.Volume = math.clamp(nextValue, 0, 1)
 			value.Text = tostring(math.floor(group.Volume * 100 + 0.5)) .. "%"
+			queueSettingsSave()
 		end
 		minus.Activated:Connect(function() setVolume(group.Volume - 0.1) end)
 		plus.Activated:Connect(function() setVolume(group.Volume + 0.1) end)
@@ -282,6 +282,7 @@ local function createAudioPanel()
 		player:SetAttribute("MythicAudioQuality", value)
 		quality.Text = "Audio quality: " .. value
 		updateZoneAudio()
+		queueSettingsSave()
 	end
 	for index, value in {"Low", "Medium", "High"} do
 		local button = Instance.new("TextButton")
