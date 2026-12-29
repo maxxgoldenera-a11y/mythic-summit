@@ -94,6 +94,7 @@ local function armRunTimer(player: Player, character: Model)
 			and runEligible[userId] and not runStartedAt[userId] do
 			if humanoid.MoveDirection.Magnitude > 0.1 and (root.Position - origin).Magnitude >= RUN_START_DISTANCE then
 				runStartedAt[userId] = os.clock()
+				runStartCharacter[userId] = nil
 				return
 			end
 			task.wait(0.1)
