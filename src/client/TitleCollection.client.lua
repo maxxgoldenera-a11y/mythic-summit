@@ -110,12 +110,13 @@ local function refresh()
 		button.TextColor3 = Color3.fromRGB(18, 23, 29)
 		button.Font = Enum.Font.GothamBold
 		button.TextSize = 11
-		button.Text = item.Equipped and "EQUIPPED" or (item.Unlocked and "EQUIP" or "LOCKED")
-		button.Active = item.Unlocked and not item.Equipped
-		button.AutoButtonColor = item.Unlocked and not item.Equipped
+		local canEquip = item.Unlocked and item.Title ~= ""
+		button.Text = item.Equipped and "EQUIPPED" or (canEquip and "EQUIP" or (item.Unlocked and "UNLOCKED" or "LOCKED"))
+		button.Active = canEquip and not item.Equipped
+		button.AutoButtonColor = canEquip and not item.Equipped
 		button.Parent = row
 		button.Activated:Connect(function()
-			if item.Unlocked and not item.Equipped then equipEvent:FireServer(item.Title); task.wait(0.2); refresh() end
+			if item.Unlocked and item.Title ~= "" and not item.Equipped then equipEvent:FireServer(item.Title); task.wait(0.2); refresh() end
 		end)
 	end
 end
@@ -132,5 +133,8 @@ open.Activated:Connect(function()
 end)
 close.Activated:Connect(function() panel.Visible = false end)
 unlockedEvent.OnClientEvent:Connect(function(id, name, title)
+	if panel.Visible then refresh() end
+end)
+player:GetAttributeChangedSignal("TitleCollectionUpdatedAt"):Connect(function()
 	if panel.Visible then refresh() end
 end)
