@@ -29,7 +29,7 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 1. **Consumable effect recovery:** the inventory now atomically records pending effects and exposes recovery/completion APIs. Revive and Trail Hint are not connected to gameplay yet; implement idempotent server action handlers and test crash-before/after-effect recovery before enabling either product.
 2. **Rewarded Ad Aura:** keep the receipt handler dormant and IDs empty; no ad presentation/access flow is part of this development pass.
-3. **Luau static analysis:** pinned Luau syntax compilation passed on source commit `f0ee607647fbd1baf68d76f758f0f9e369368f99` (run #52461321857) before the latest personal-best and generation-cleanup changes. A fresh compile is required for the current source; syntax compilation checks parsing only, and a Roblox-aware type analyzer is still needed.
+3. **Luau static analysis:** pinned Luau syntax compilation passed on source commit `0cdbecc738826fd59e52b5de58cfcf78a5892b34` (run #52463447397), including the personal-best and generation-scoped cache changes. It checks parsing only; a Roblox-aware type analyzer is still needed.
 4. **Client/server contract audit:** completed as a static review. Aura, Region, Summit Story, Memory Fragment, checkpoint, and receipt paths retain server-side validation; the client only requests presentation/equipment actions. Runtime abuse and network behavior still require Studio tests.
 5. **Configuration:** all Game Pass and Developer Product IDs remain placeholders/empty. Do not expose purchase paths until IDs and staging receipts are verified.
 6. **World integration:** the greybox generator and server tags are prepared, but final map assembly, six AuraZone volumes, checkpoint placement, prompts, board placement, and collision tuning require Studio.
@@ -50,4 +50,4 @@ Target branch: `feat/data-recovery-shutdown-hardening` (stacked on the donation-
 
 ## Validation status
 
-Static source review and documentation updates only. No Luau analyzer, Roblox Studio runtime test, DataStore fault injection, multiplayer test, purchase test, or mobile performance test has been performed. This project must not be marked release-ready until the staging matrix passes.
+Static source review and documentation updates only. Pinned Luau syntax compilation passed on source commit `0cdbecc738826fd59e52b5de58cfcf78a5892b34` (run #52463447397). No Roblox-aware type analysis, Roblox Studio runtime test, DataStore fault injection, multiplayer test, purchase test, or mobile performance test has been performed. This project must not be marked release-ready until the staging matrix passes.
