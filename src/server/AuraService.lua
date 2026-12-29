@@ -228,7 +228,7 @@ local function invoke(player: Player, action: string, value: any?)
 		end
 		local previousEquipped = profile.Equipped
 		profile.Equipped = value
-		if not save(player.UserId) then
+		if not save(player) then
 			profile.Equipped = previousEquipped
 			return {ok = false, message = "Aura gagal disimpan. Coba lagi."}
 		end
@@ -238,7 +238,7 @@ local function invoke(player: Player, action: string, value: any?)
 	elseif action == "Unequip" then
 		local previousEquipped = profile.Equipped
 		profile.Equipped = nil
-		if not save(player.UserId) then
+		if not save(player) then
 			profile.Equipped = previousEquipped
 			return {ok = false, message = "Perubahan gagal disimpan. Coba lagi."}
 		end
@@ -265,7 +265,7 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	if not definition or not profile or not hasCurrentProfile(player) or not Session.IsReady(player) then return false end
 	local wasOwned = profile.Owned[auraId] == true
 	profile.Owned[auraId] = true
-	local saved = save(player.UserId)
+	local saved = save(player)
 	if not saved and not wasOwned then profile.Owned[auraId] = nil end
 	if saved then changed:FireClient(player, "Updated") end
 	return saved
