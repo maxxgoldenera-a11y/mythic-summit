@@ -297,7 +297,7 @@ local function handleAdminAction(player: Player, action: any, payload: any)
 end
 
 adminAction.OnServerInvoke = handleAdminAction
-adminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end\nadminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end
+adminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end
 
 function Service.Init()
 	pcall(function()
