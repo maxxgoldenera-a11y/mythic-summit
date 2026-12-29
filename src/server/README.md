@@ -51,6 +51,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Physical global summit board BasePart: tag `TopSummitsBoard`.
 - Physical global Top 100 speedrun board BasePart: tag `TopSpeedrunBoard`.
 - Summit Memory Billboard BasePart: tag `SummitMemoryBoard` and add a ProximityPrompt.
+- VIP lounge entrance BasePart: tag `VIPLoungeEntrance` and add a ProximityPrompt; tag one destination BasePart inside the lounge as `VIPLoungeSpawn`.
 - Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
 - Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
@@ -192,3 +193,8 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Notes are stored per user in the session-fenced SummitMemories DataStore. The global OrderedDataStore is only a latest-note discovery index; note text is never stored in the index.
 - Players can edit or delete their own note. The board lists up to 20 latest notes. All notes are public to players in the experience; do not enter personal or sensitive information.
 - Studio/staging must validate TextService filtering, cross-server visibility, simultaneous edits, delete/save races, DataStore outages, and mobile UI.
+## VIP nameplate and lounge
+- `VIPService` uses `MonetizationService.HasPass(player, "VIP")`; clients cannot self-assign VIP attributes or teleport into the lounge.
+- VIP players receive a small cosmetic nameplate. The lounge entrance prompt checks ownership again on the server and only then moves the character to a tagged `VIPLoungeSpawn` part.
+- VIP is cosmetic/social access only; it does not change movement, checkpoint rules, rewards, or speedrun eligibility.
+- Set `Config.GamePasses.VIP` to the real pass ID only after the purchase setup is ready. A zero ID keeps purchase prompting disabled.
