@@ -10,24 +10,25 @@ Trail Items are optional tools that make long expeditions more comfortable. They
 - Items must be readable and comfortable on touch, keyboard, and controller.
 - Keep the initial item roster small until the core mountain is playtested.
 
-## First proposed item: Trail Speed Coil
+## First approved item: Windrunner Boots
 
-**Role:** a modest travel aid for open paths and long connective sections.
+**Role:** wearable movement assistance for open paths and long connective sections. The item appears in the inventory as boots, but no shoe model is attached to the avatar.
 
 **Initial tuning proposal (not engine-tested):**
-- While equipped, set a modest movement increase, approximately 10% above the character's normal WalkSpeed.
+- Initial tuning proposal: approximately +10% above the character's normal WalkSpeed; this is not engine-tested and may be reduced after playtesting.
 - Do not increase JumpPower or JumpHeight.
+- Do not render a shoe mesh or accessory on the avatar. Show only a restrained wind effect around the feet: minimal while idle and more visible during movement.
 - Restore the character's normal WalkSpeed immediately when unequipped, on death, on respawn, and when the player leaves.
 - The server validates the equipped state and clamps the resulting WalkSpeed to the configured limit.
 - Never trust a client-reported speed or client-created Tool.
 - Do not let the coil alter checkpoint order, grant progress, or bypass server-side summit validation.
 
-The 10% value is a starting point for playtesting, not a final balance value. If it makes precision sections less controllable, reduce it or make it unavailable while the player is inside explicitly marked precision challenge volumes. Do not silently change movement in the middle of a jump.
+The 10% value is a starting point for playtesting, not a final balance value. If it makes precision sections less controllable, reduce it or make it unavailable while the player is inside explicitly marked precision challenge volumes. Do not silently change movement in the middle of a jump. Wind particles must remain lightweight, avoid covering the feet/landing surfaces, and respect the player's local visual-quality setting.
 
 ## Access and fairness
 
 Recommended initial policy:
-- Make the first Trail Speed Coil earnable through ordinary progression or a Base Camp tutorial reward.
+- Make Windrunner Boots earnable through ordinary progression or a Base Camp tutorial reward.
 - Do not make it mandatory and do not lock the only viable route behind it.
 - Keep any future paid cosmetics separate from movement assistance.
 - Do not add paid consumable boosts or random item crates.
@@ -42,15 +43,15 @@ The exact unlock checkpoint should be selected after the first route playtest. A
 
 ## Future item candidates — design only
 
-Do not implement these until the Speed Coil has passed touch and controller playtests:
+Do not implement these until Windrunner Boots have passed touch and controller playtests:
 - **Climber's Grip:** a short, limited recovery assist for designated climb surfaces; cannot attach to arbitrary geometry.
 - **Trail Lantern:** improves visibility in dark sections without revealing hidden routes or changing collision.
 - **Restoration Charm:** a one-time return to the most recently activated checkpoint; cannot be used to skip forward.
 
 ## Validation before implementation
 
-- [ ] Test normal movement and Speed Coil movement on touch, keyboard, and controller.
-- [ ] Confirm the coil does not make jumps overshoot or create unintended skips.
+- [ ] Test normal movement and Windrunner Boots movement on touch, keyboard, and controller.
+- [ ] Confirm the movement modifier does not make jumps overshoot or create unintended skips.
 - [ ] Confirm unequip, death, respawn, and disconnect always restore normal movement.
 - [ ] Confirm server-side speed limits cannot be bypassed by client manipulation.
 - [ ] Confirm checkpoint order and summit validation are unchanged.
@@ -59,4 +60,4 @@ Do not implement these until the Speed Coil has passed touch and controller play
 
 ## Current status
 
-This document is a design specification only. No Trail Item Tool, purchase, inventory, or movement modifier has been implemented yet. Roblox Studio testing is required before enabling the item in a live experience.
+This document is a design specification only. Windrunner Boots have been approved as a concept, but no item inventory, purchase, or movement modifier has been implemented yet. Roblox Studio testing is required before enabling the item in a live experience.
