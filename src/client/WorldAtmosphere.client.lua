@@ -125,7 +125,7 @@ local function updateWeather()
 		if cloudTween then cloudTween:Cancel() end
 		cloudTween = TweenService:Create(clouds, transition, {Cover=cloudCover, Density=cloudDensity})
 		cloudTween:Play()
-	
+	end
 
 	for _, instance in CollectionService:GetTagged("WeatherEmitter") do
 		if instance:IsA("ParticleEmitter") then
@@ -134,7 +134,11 @@ local function updateWeather()
 				or (kind == "Rain" and (weather == "Rain" or weather == "Drizzle"))
 				or (kind == "Snow" and (weather == "Snow" or weather == "Blizzard"))
 				or (kind == "Mist" and (weather == "Mist" or weather == "Fog" or weather == "WaterMist" or weather == "LuminousMist"))
-			local baseRate = tonumber(instance:GetAttribute("BaseRate")) or instance.Rate
+			local baseRate = tonumber(instance:GetAttribute("MythicBaseRate"))
+			if not baseRate then
+				baseRate = tonumber(instance:GetAttribute("BaseRate")) or instance.Rate
+				instance:SetAttribute("MythicBaseRate", baseRate)
+			end
 			local targetRate = if enabled then baseRate else 0
 			TweenService:Create(instance, TweenInfo.new(math.clamp(transitionSeconds, 5, 300)), {Rate = targetRate}):Play()
 			instance.Enabled = true
