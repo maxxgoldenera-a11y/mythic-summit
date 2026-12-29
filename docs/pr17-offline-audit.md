@@ -41,7 +41,7 @@ These are already approved design systems but still need offline implementation 
 - Mystery Journal UI and complete mystery registry (story Memory Fragment collection is separate).
 - 18-achievement system, Title Collection, and main HUD/achievement tracker.
 - Photo Mode and Roblox CaptureService screenshot saving/local gallery browser are now implemented in `PhotoMode.client.lua`; pose/expressions, full visual-polish review, and device compatibility remain Studio gates.
-- TextService-filtered Summit Memory Billboard.
+- TextService-filtered Summit Memory Billboard is implemented with one session-fenced note per player, cross-server latest-note index, and owner edit/delete; multi-server and filter behavior remain staging gates.
 - Revive and Trail Hint gameplay handlers/effects; receipt/inventory ledger scaffolding exists.
 - Global Top 100 speedrun leaderboard is now implemented as a derived OrderedDataStore projection and tagged physical board.
 - Region selection UI, VIP nameplate/lounge, Aura Sanctuary, donation kiosks/anonymous display UX.
