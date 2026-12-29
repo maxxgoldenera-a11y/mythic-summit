@@ -48,7 +48,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Voluntary region IDs and server allowlist.
 - [x] Region preference persistence and transition-recovery code prepared.
 - [x] Regional OrderedDataStore entries are treated as derived projections and checked against authoritative membership.
-- [ ] Build region selection UI, privacy disclosure, and hide-region option.
+- [x] Keep region selection UI out of scope; Roblox matchmaking selects region. Existing RegionService data remains available for regional boards if retained.
 - [ ] Add/position physical regional boards if retained in the final world.
 - [ ] Test cross-server region changes, stale projections, and read-failure behavior.
 
@@ -170,21 +170,26 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 
 
 ## Phase 10 — Remaining approved player systems
-- [ ] Build the complete Mystery Journal UI and data-driven registry for all six zones and six mystery categories. Story Memory Fragment collection remains a separate story progression system.
+- [x] Implement the six-region Memory Journal viewer for Memory Fragments and The Lonely Soul epilogue status.
+- [ ] Build the full data-driven Mystery Journal registry for all six zones and six mystery categories. Story Memory Fragment collection remains a separate story progression system.
 - [ ] Add per-zone mystery progress, undiscovered silhouettes, discovery reveal animation, journal archive, and global 100% Master of Mysteries title grant.
 - [ ] Implement the 18-achievement system: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion achievement.
 - [ ] Implement Player Title Collection: unlocked/locked state, requirement display, equip one title, hide title, and persistent selection.
-- [ ] Implement the main Minimalist Adventure HUD with checkpoint, summit progress, speedrun timer, Mystery Journal, Achievement, Inventory, auto-hide, and explicit Hide UI mode.
+- [x] Implement core responsive HUD with checkpoint, Summit progress, current zone, speedrun timer, Memory Journal entry point, inactivity auto-hide, and explicit Hide UI mode.
+- [ ] Add Achievement/Tracker and Inventory navigation after those systems are implemented.
 - [x] Implement base Photo Mode with Character Focus/Free Scenery, orbit/tilt/zoom, and local Natural/Warm/Dreamy/Monochrome filters.
 - [ ] Add pose/expression controls and further local visual adjustments after approved animation assets and Studio review.
 - [x] Integrate Roblox CaptureService screenshot capture/save and a local Roblox Captures gallery browser; do not assume arbitrary local filesystem access from game scripts.
 - [ ] Validate CaptureService permissions, screenshot preview, gallery browsing, and device compatibility in Studio.
 - [x] Implement the TextService-filtered Summit Memory Billboard: one note per player, cross-server persistence, owner edit/delete, and platform-required filtering.
-- [ ] Connect the Revive and Trail Hint inventory receipt ledger to server-authoritative gameplay handlers, safe revive placement, 10-minute mystery-only guidance, and crash/rejoin idempotency.
+- [x] Connect Trail Hint inventory to a server-authoritative 10-minute mystery-only clue handler with target-bound pending-effect recovery.
+- [ ] Implement Revive's server-authoritative safe-checkpoint respawn effect and crash/rejoin idempotency.
 - [x] Implement the global Top 100 speedrun leaderboard source projection and physical board; preserve the +10% Windrunner Boots baseline and reject partial-checkpoint/rejoined runs.
 - [ ] Enable ranked writes/display only after server-side route-integrity validation passes in staging.
-- [ ] Build region selection UI, privacy disclosure, and hide-region option on top of the existing RegionService.
-- [ ] Implement VIP nameplate/lounge, Aura Sanctuary, donation kiosks, anonymous donor display/privacy UX, and physical board placement.
+- [x] Keep region selection UI out of scope; Roblox matchmaking selects region.
+- [x] Implement VIP nameplate and server-verified lounge entry; Game Pass ID and physical lounge remain Studio configuration.
+- [x] Implement Aura Sanctuary prompt integration with the existing Aura Wardrobe; physical sanctuary build remains Studio work.
+- [ ] Build donation kiosks and anonymous donor display/privacy UX; configure Developer Product IDs and board placement in Studio.
 - [ ] Implement Seasonal Base Camp decoration and free permanent equal-status cosmetic reward grants for Winter, Summer, Anniversary, Spring, and Autumn.
 - [ ] Complete the final world art, obstacle timing/landing geometry, and first-clear timing playtests.
 
