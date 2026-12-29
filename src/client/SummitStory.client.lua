@@ -205,23 +205,25 @@ local function playStory(mode: string, partnerName: string?)
 	end
 
 	local ok, err = pcall(function()
-		color = Instance.new("ColorCorrectionEffect")
-		color.Name = "SummitStoryColor"
-		color.Parent = Lighting
-		bloom = Instance.new("BloomEffect")
-		bloom.Name = "SummitStoryBloom"
-		bloom.Intensity = 0.25
-		bloom.Size = 18
-		bloom.Threshold = 1.1
-		bloom.Parent = Lighting
+		local colorEffect = Instance.new("ColorCorrectionEffect")
+		color = colorEffect
+		colorEffect.Name = "SummitStoryColor"
+		colorEffect.Parent = Lighting
+		local bloomEffect = Instance.new("BloomEffect")
+		bloom = bloomEffect
+		bloomEffect.Name = "SummitStoryBloom"
+		bloomEffect.Intensity = 0.25
+		bloomEffect.Size = 18
+		bloomEffect.Threshold = 1.1
+		bloomEffect.Parent = Lighting
 
 		activeCamera.CameraType = Enum.CameraType.Scriptable
 		activeCamera.FieldOfView = 55
 		panel.Visible = true
 
 		if mode == "Duo" then
-			color.TintColor = Color3.fromRGB(255, 220, 226)
-			color.Saturation = 0.12
+			colorEffect.TintColor = Color3.fromRGB(255, 220, 226)
+			colorEffect.Saturation = 0.12
 			setCaption("TWO DESTINATIONS\\nTwo paths, one mountain...")
 			cameraShot(root, Vector3.new(8, 4, 10), Vector3.new(0, 2, 0), 4)
 			waitOrSkip(1)
@@ -233,8 +235,8 @@ local function playStory(mode: string, partnerName: string?)
 			waitOrSkip(2)
 			setCaption("TWO SOULS, ONE HORIZON\\nSome memories are better shared.")
 		else
-			color.TintColor = Color3.fromRGB(205, 224, 255)
-			color.Saturation = -0.08
+			colorEffect.TintColor = Color3.fromRGB(205, 224, 255)
+			colorEffect.Saturation = -0.08
 			setCaption("THE FORGOTTEN PATH\\nEvery step carries an echo.")
 			cameraShot(root, Vector3.new(8, 5, 12), Vector3.new(0, 1, 0), 4)
 			waitOrSkip(1)
