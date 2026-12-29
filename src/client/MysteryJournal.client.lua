@@ -225,9 +225,10 @@ local function hideMystery(mysteryId: string)
 				if instance:IsA("BasePart") then instance.LocalTransparencyModifier = 1 end
 				for _, descendant in instance:GetDescendants() do
 					if descendant:IsA("BasePart") then descendant.LocalTransparencyModifier = 1 end
-					if descendant:IsA("ProximityPrompt") and descendant.Name == "MysteryDiscoverPrompt" then
-						descendant.Enabled = false
-					end
+					if descendant:IsA("Decal") or descendant:IsA("Texture") then descendant.Transparency = 1 end
+					if descendant:IsA("ParticleEmitter") or descendant:IsA("PointLight") or descendant:IsA("Beam") or descendant:IsA("Trail") then descendant.Enabled = false end
+					if descendant:IsA("SurfaceGui") or descendant:IsA("BillboardGui") then descendant.Enabled = false end
+					if descendant:IsA("ProximityPrompt") and descendant.Name == "MysteryDiscoverPrompt" then descendant.Enabled = false end
 				end
 			end
 		end
@@ -387,3 +388,5 @@ if player.Character then
 	player.Character.ChildAdded:Connect(connectBook)
 	for _, child in player.Character:GetChildren() do connectBook(child) end
 end
+
+refresh()
