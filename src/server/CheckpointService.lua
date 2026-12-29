@@ -91,13 +91,13 @@ local function armRunTimer(player: Player, character: Model)
 		local root = character:WaitForChild("HumanoidRootPart", 10)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if not root or not root:IsA("BasePart") or not humanoid or not humanoid:IsA("Humanoid")
-			or player.Parent ~= Players or player.Character ~= character or not Session.IsReady(player) then
+			or player.Parent ~= Players or player.Character ~= character or not isPlayerReady(player) then
 			if runStartCharacter[userId] == character then runStartCharacter[userId] = nil end
 			return
 		end
 
 		local origin = root.Position
-		while player.Parent == Players and player.Character == character and Session.IsReady(player)
+		while player.Parent == Players and player.Character == character and isPlayerReady(player)
 			and runEligible[userId] and not runStartedAt[userId] do
 			if humanoid.MoveDirection.Magnitude > 0.1 and (root.Position - origin).Magnitude >= RUN_START_DISTANCE then
 				runStartedAt[userId] = os.clock()
@@ -242,7 +242,7 @@ end
 
 local function respawnAtCheckpoint(player: Player, character: Model)
 	local userId = player.UserId
-	while player.Parent == Players and not playerReady[userId] and not playerLoadFailed[userId] do
+	while player.Parent == Players and not isPlayerReady(player) and not playerLoadFailed[userId] do
 		task.wait(0.1)
 	end
 	if player.Parent ~= Players or not isPlayerReady(player) then return end
@@ -262,7 +262,7 @@ local function respawnAtCheckpoint(player: Player, character: Model)
 		RunService.Heartbeat:Wait()
 	end
 	if player.Parent ~= Players or player.Character ~= character
-		or not character:IsDescendantOf(Workspace) or not Session.IsReady(player) then
+		or not character:IsDescendantOf(Workspace) or not isPlayerReady(player) then
 		return
 	end
 
@@ -331,7 +331,7 @@ local function registerCheckpoint(instance: Instance)
 		touchDebounce[userId] = now
 		task.spawn(function()
 			local saved, persistedId = persistCheckpoint(player, id)
-			if not saved or not persistedId or player.Parent ~= Players or not Session.IsReady(player) then
+			if not saved or not persistedId or player.Parent ~= Players or not isPlayerReady(player) then
 				player:SetAttribute("CheckpointStatus", "Checkpoint save failed. Please retry this checkpoint.")
 				return
 			end
@@ -358,7 +358,7 @@ function CheckpointService.GetExpeditionId(player: Player): string?
 end
 
 function CheckpointService.GetLastCheckpointAt(player: Player): number?
-	if not playerReady[player.UserId] or not Session.IsReady(player) then return nil end
+	if not isPlayerReady(player) then return nil end
 	return lastCheckpointAt[player.UserId]
 end
 
@@ -409,7 +409,7 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	end
 
 	saving[userId] = nil
-	if not reset or player.Parent ~= Players or not Session.IsReady(player)
+	if not reset or player.Parent ~= Players or not isPlayerReady(player)
 		or Session.GetGeneration(player) ~= generation then
 		return false
 	end
