@@ -11,6 +11,7 @@ local MonetizationService = require(script.Parent.MonetizationService)
 local Service = {}
 local entranceConnections: {[Instance]: RBXScriptConnection} = {}
 local characterConnections: {[Player]: RBXScriptConnection} = {}
+local vipAttributeConnections: {[Player]: RBXScriptConnection} = {}
 
 local function removeNameplate(character: Model)
 	local head = character:FindFirstChild("Head")
@@ -58,7 +59,9 @@ local function setupPlayer(player: Player)
 			if player.Parent == Players then updatePlayer(player) end
 		end)
 	end)
-	player:GetAttributeChangedSignal("HasVIP"):Connect(function()
+	local oldAttributeConnection = vipAttributeConnections[player]
+	if oldAttributeConnection then oldAttributeConnection:Disconnect() end
+	vipAttributeConnections[player] = player:GetAttributeChangedSignal("HasVIP"):Connect(function()
 		updatePlayer(player)
 	end)
 	if player.Character then updatePlayer(player) end
@@ -91,9 +94,11 @@ local function registerEntrance(instance: Instance)
 			end
 			return
 		end
-		local destinations = CollectionService:GetTagged("VIPLoungeSpawn")
-		local destination = destinations[1]
-		if not destination or not destination:IsA("BasePart") then
+		local destination: BasePart? = nil
+		for _, candidate in CollectionService:GetTagged("VIPLoungeSpawn") do
+			if candidate:IsA("BasePart") then destination = candidate; break end
+		end
+		if not destination then
 			warn("MYTHIC SUMMIT: VIP access granted but no VIPLoungeSpawn BasePart is tagged")
 			player:SetAttribute("VIPAccessNotice", "VIP Lounge is not ready yet.")
 			return
@@ -118,6 +123,9 @@ function Service.Init()
 		local connection = characterConnections[player]
 		if connection then connection:Disconnect() end
 		characterConnections[player] = nil
+		local attributeConnection = vipAttributeConnections[player]
+		if attributeConnection then attributeConnection:Disconnect() end
+		vipAttributeConnections[player] = nil
 	end)
 end
 
