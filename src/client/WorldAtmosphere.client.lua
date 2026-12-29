@@ -286,8 +286,7 @@ local function createAudioPanel()
 	quality.TextSize = 10
 	quality.Parent = panel
 
-	local qualityButtons = {}
-	local function applyQuality(value: string)
+		local function applyQuality(value: string)
 		audioQuality = value
 		player:SetAttribute("MythicAudioQuality", value)
 		quality.Text = "Audio quality: " .. value
@@ -305,7 +304,6 @@ local function createAudioPanel()
 		button.Font = Enum.Font.GothamSemibold
 		button.TextSize = 11
 		button.Activated:Connect(function() applyQuality(value) end)
-		table.insert(qualityButtons, button)
 	end
 	quality.Text = "Audio quality: " .. audioQuality
 
@@ -355,5 +353,11 @@ CollectionService:GetInstanceAddedSignal("MythicAudio"):Connect(updateZoneAudio)
 CollectionService:GetInstanceAddedSignal("CampfireEffect"):Connect(updateCampfire)
 CollectionService:GetInstanceAddedSignal("WeatherEmitter"):Connect(updateWeather)
 Workspace:GetAttributeChangedSignal("MythicCampGuitarUntil"):Connect(updateZoneAudio)
-CollectionService:GetInstanceRemovedSignal("MythicAudio"):Connect(updateZoneAudio)
+CollectionService:GetInstanceRemovedSignal("MythicAudio"):Connect(function(instance)
+	if instance:IsA("Sound") then
+		audioTargets[instance] = nil
+		soundTweenTokens[instance] = nil
+	end
+	updateZoneAudio()
+end)
 createAudioPanel()
