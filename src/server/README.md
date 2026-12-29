@@ -30,6 +30,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - AuraService
 - AuraZoneService
 - MemoryFragmentService
+- SummitMemoryBillboardService
 - DonorHallOfFameService
 - ObstacleMotionService
 - SocialInteractionService
@@ -49,6 +50,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Summit finish BasePart: tag `SummitFinish`.
 - Physical global summit board BasePart: tag `TopSummitsBoard`.
 - Physical global Top 100 speedrun board BasePart: tag `TopSpeedrunBoard`.
+- Summit Memory Billboard BasePart: tag `SummitMemoryBoard` and add a ProximityPrompt.
 - Donor Hall of Fame sign BasePart: tag `DonorHallOfFame`.
 - Dynamic obstacle BaseParts: tag `MovingObstacle`, `RotatingObstacle`, or `CollapsingObstacle` with the attributes documented below.
 - Aura zone-volume BaseParts: tag `AuraZone`, string attribute `ZoneName`, `CanTouch = true`, anchored and non-collidable.
@@ -57,7 +59,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 
 ## Data safety architecture
 - `ProfileSessionCoordinator` acquires a per-player cross-server lease before any player-scoped data service loads.
-- The coordinator fences PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, and ConsumableInventory on every join. It additionally fences all 17 DonationReceipts v2 keys whenever at least one donation product is enabled; with the current empty donation allowlist, those 17 writes are skipped.
+- The coordinator fences PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, SummitMemories, Regions, and ConsumableInventory on every join. It additionally fences all 17 DonationReceipts v2 keys whenever at least one donation product is enabled; with the current empty donation allowlist, those 17 writes are skipped.
 - Player-scoped writes must retain the exact active generation in their `UpdateAsync` callback. Do not add direct writes that bypass this contract.
 - Checkpoints migrate legacy numeric values to versioned records and persist an `ExpeditionId`.
 - Summit awards use `LastAwardedExpeditionId` to prevent duplicate awards when the same expedition retries after an interrupted checkpoint reset.
@@ -183,3 +185,10 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - `Config.SpeedrunLeaderboardEnabled` defaults to `false`. Do not enable it until server-side route-integrity validation and exploit-resistance tests pass in staging; current checkpoint travel gates deter simple teleports but are not a complete anti-cheat proof.
 - The Top 100 board refreshes every 60 seconds. Username lookup is cached per server. If DataStore reads fail, the board shows an unavailable state rather than stale fabricated results.
 - Studio/staging must validate OrderedDataStore ascending order, tie behavior, API budget, 100-row scrolling, and leaderboard projection recovery after a failed write.
+## Summit Memory Billboard
+- Install `SummitMemoryBillboardService` as a server-only ModuleScript and `SummitMemoryBillboard.client.lua` as a LocalScript in StarterPlayerScripts.
+- Tag one or more physical BaseParts with `SummitMemoryBoard` and add a ProximityPrompt. The prompt opens the mobile-friendly note editor and latest-memory list.
+- Each player has one editable note, limited to 180 UTF-8 characters. Server-side TextService filtering uses the broadcast-safe result before persistence or public display; filter failures fail closed.
+- Notes are stored per user in the session-fenced SummitMemories DataStore. The global OrderedDataStore is only a latest-note discovery index; note text is never stored in the index.
+- Players can edit or delete their own note. The board lists up to 20 latest notes. All notes are public to players in the experience; do not enter personal or sensitive information.
+- Studio/staging must validate TextService filtering, cross-server visibility, simultaneous edits, delete/save races, DataStore outages, and mobile UI.
