@@ -42,8 +42,8 @@ toggle.Parent = gui
 
 local panel = Instance.new("Frame")
 panel.Name = "SocialPanel"
-panel.Size = UDim2.fromOffset(290, 390)
-panel.Position = UDim2.new(1, -300, 0, 218)
+panel.Size = UDim2.fromOffset(290, 330)
+panel.Position = UDim2.new(0.5, -145, 0.5, -165)
 panel.BackgroundColor3 = Color3.fromRGB(22, 26, 29)
 panel.BackgroundTransparency = 0.08
 panel.Visible = false
