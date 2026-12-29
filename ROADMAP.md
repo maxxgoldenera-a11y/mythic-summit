@@ -31,7 +31,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Add server-observed personal-best timing for fresh Base Camp expeditions; the timer starts after deliberate movement, persists atomically with the idempotent Summit receipt, survives deaths in the same run, and excludes partial-checkpoint rejoins.
 - [x] Prepare server-side First Summit badge awarding with a disabled-by-default ID and join-time recovery for existing Summit owners.
 - [ ] Create/enable the First Summit badge and configure its ID; verify award and retry behavior in Studio.
-- [ ] Add a public speedrun leaderboard. Ranked categories remain blocked until Windrunner Boots and other movement modifiers have an approved fairness policy; the current timer is server-observed, not a complete anti-cheat proof.
+- [ ] Add the global Top 100 speedrun leaderboard. All eligible records use the Windrunner Boots +10% baseline; timing remains server-observed and is not a complete anti-cheat proof.
 
 ## Phase 3 — Summit story and Memory Fragments
 - [x] Server-controlled Solo/Duo story selection scaffold.
@@ -40,7 +40,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Beyond the Summit Aura is granted only after the persisted six-fragment epilogue completion.
 - [ ] Build final camera staging, avatar blocking, scene props, music, and Eternal Echo crystal in Studio.
 - [ ] Test camera cleanup on respawn, disconnect, skip, and mobile.
-- [ ] Implement the moderated Summit Memory Billboard, reporting, and privacy controls.
+- [ ] Implement the TextService-filtered Summit Memory Billboard with one note per player, cross-server persistence, owner edit/delete, and platform-required text filtering.
 
 ## Phase 4 — Regional rankings
 - [x] Voluntary region IDs and server allowlist.
