@@ -345,6 +345,9 @@ local function registerCheckpoint(instance: Instance)
 			player:SetAttribute("CheckpointName", DEFINITIONS[persistedId] or "Base Camp")
 			player:SetAttribute("CheckpointNotice", DEFINITIONS[persistedId] or "Checkpoint saved")
 			player:SetAttribute("CheckpointStatus", "Saved")
+			if persistedId >= 17 and player:GetAttribute("MythicAudioCue") == nil then
+				player:SetAttribute("MythicAudioCue", "SummitApproach")
+			end
 		end)
 	end)
 end
@@ -426,6 +429,7 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	player:SetAttribute("CheckpointName", "Base Camp")
 	player:SetAttribute("CheckpointNotice", "New expedition ready")
 	player:SetAttribute("CheckpointStatus", "Ready")
+	player:SetAttribute("MythicAudioCue", nil)
 	return true
 end
 
