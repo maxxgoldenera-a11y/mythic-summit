@@ -105,11 +105,11 @@ Independent work to review separately: PR #4 (Creator Control Center), PR #7 (ob
 Some child branches were created before their parent branches received later commits. GitHub currently reports the reviewed PRs as mergeable, but merge order still matters: after each parent PR is merged, refresh/retarget the next child PR against the integrated parent branch and inspect its changed-file diff before merging. Never assume a green/mergeable status proves that every parent feature is already present in the child branch.
 
 ## Offline engineering status
-- [x] Static source review of session, checkpoint, receipt, leaderboard, Aura, story, and obstacle services has begun.
+- [x] Code-only review of session, checkpoint, receipt, leaderboard, Aura, story, and obstacle service paths completed; runtime behavior remains unverified.
 - [x] Staging test plans and server installation notes updated.
-- [ ] Finish the cross-PR dependency and changed-file audit.
+- [x] Verify the stacked PR dependency chain and inventory changed-file lists for PRs #4–#16; re-review full diffs again during the eventual merge sequence.
 - [ ] Add/run automated Luau static analysis where a reliable CI toolchain is available.
-- [ ] Complete code-only review of every client script and RemoteEvent/RemoteFunction.
+- [x] Complete code-only review of every client script and RemoteEvent/RemoteFunction; abuse, network, and UI behavior still require Studio tests.
 - [x] Reconcile default profile join fencing count: 6 player-store fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled.
 - [ ] Reconcile all final module placement, tags, attributes, and asset permissions before Studio import.
 
