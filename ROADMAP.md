@@ -29,7 +29,9 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Test full route completion, respawn, reconnect, and summit interruption recovery in Studio.
 - [ ] Add/verify comprehensive anti-teleport and movement validation before competitive ranking.
 - [x] Add server-observed personal-best timing for fresh Base Camp expeditions; the timer starts after deliberate movement, persists atomically with the idempotent Summit receipt, survives deaths in the same run, and excludes partial-checkpoint rejoins.
-- [ ] Add the Summit badge and a public speedrun leaderboard. Ranked categories remain blocked until Windrunner Boots and other movement modifiers have an approved fairness policy; the current timer is server-observed, not a complete anti-cheat proof.
+- [x] Prepare server-side First Summit badge awarding with a disabled-by-default ID and join-time recovery for existing Summit owners.
+- [ ] Create/enable the First Summit badge and configure its ID; verify award and retry behavior in Studio.
+- [ ] Add a public speedrun leaderboard. Ranked categories remain blocked until Windrunner Boots and other movement modifiers have an approved fairness policy; the current timer is server-observed, not a complete anti-cheat proof.
 
 ## Phase 3 — Summit story and Memory Fragments
 - [x] Server-controlled Solo/Duo story selection scaffold.
