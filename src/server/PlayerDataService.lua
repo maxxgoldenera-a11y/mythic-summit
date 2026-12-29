@@ -417,25 +417,59 @@ function PlayerDataService.SetMysteryDiscovered(player: Player, mysteryId: strin
 	return saved, saved
 end
 
-function PlayerDataService.UpdateAchievementProgress(player: Player, achievementId: string, progress: number, target: number, titleId: string): (boolean, number, boolean)
-	if typeof(achievementId) ~= "string" or #achievementId == 0 or #achievementId > 80
-		or typeof(titleId) ~= "string" or #titleId == 0 or #titleId > 80
-		or not isFiniteNumber(progress) or not isFiniteNumber(target) or target <= 0
-		or not PlayerDataService.IsLoaded(player) then return false, 0, false end
+function PlayerDataService.UpdateAchievementProgressBatch(player: Player, updates: {any}): (boolean, {[string]: any})
+	if typeof(updates) ~= "table" or #updates > 18 or not PlayerDataService.IsLoaded(player) then return false, {} end
 	local profile = profiles[player.UserId]
-	local nextProgress = math.max(profile.AchievementProgress[achievementId] or 0, math.clamp(progress, 0, target))
-	local completed = nextProgress >= target
+	local results: {[string]: any} = {}
+	local seen = {}
+	local changed = false
+	for _, update in updates do
+		if typeof(update) ~= "table" or typeof(update.Id) ~= "string" or #update.Id == 0 or #update.Id > 80
+			or typeof(update.TitleId) ~= "string" or #update.TitleId == 0 or #update.TitleId > 80
+			or not isFiniteNumber(update.Progress) or not isFiniteNumber(update.Target) or update.Target <= 0
+			or seen[update.Id] then return false, {} end
+		seen[update.Id] = true
+		local current = profile.AchievementProgress[update.Id] or 0
+		local nextProgress = math.max(current, math.clamp(update.Progress, 0, update.Target))
+		local wasCompleted = profile.Achievements[update.Id] == true
+		local completed = wasCompleted or nextProgress >= update.Target
+		local newlyCompleted = not wasCompleted and completed
+		if nextProgress ~= current or newlyCompleted then changed = true end
+		results[update.Id] = {
+			Progress=nextProgress,
+			Completed=completed,
+			NewlyCompleted=newlyCompleted,
+			TitleId=update.TitleId,
+		}
+	end
+	if not changed then return true, results end
 	local saved = saveProgressionMutation(player, function()
-		profile.AchievementProgress[achievementId] = nextProgress
-		if completed then
-			profile.Achievements[achievementId] = true
-			profile.UnlockedTitles[titleId] = true
+		local completedIds = {}
+		for id, result in results do
+			profile.AchievementProgress[id] = result.Progress
+			if result.Completed then
+				profile.Achievements[id] = true
+				profile.UnlockedTitles[result.TitleId] = true
+				completedIds[id] = true
+			end
+		end
+		if next(completedIds) then
 			local selected = {}
-			for _, id in profile.SelectedAchievements do if id ~= achievementId then table.insert(selected, id) end end
+			for _, id in profile.SelectedAchievements do
+				if not completedIds[id] then table.insert(selected, id) end
+			end
 			profile.SelectedAchievements = selected
 		end
 	end)
-	return saved, if saved then nextProgress else (profile.AchievementProgress[achievementId] or 0), saved and completed
+	return saved, if saved then results else {}
+end
+
+function PlayerDataService.UpdateAchievementProgress(player: Player, achievementId: string, progress: number, target: number, titleId: string): (boolean, number, boolean)
+	local saved, results = PlayerDataService.UpdateAchievementProgressBatch(player, {
+		{Id=achievementId, Progress=progress, Target=target, TitleId=titleId},
+	})
+	local result = results[achievementId]
+	return saved, if result then result.Progress else 0, saved and result ~= nil and result.Completed == true
 end
 
 function PlayerDataService.UnlockTitle(player: Player, titleId: string): boolean
