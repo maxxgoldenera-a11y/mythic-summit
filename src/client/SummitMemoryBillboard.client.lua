@@ -186,7 +186,7 @@ save.Activated:Connect(function()
 		local result = request("Save", input.Text)
 		status.Text = tostring(result.message or "Save failed")
 		busy = false
-		if result.ok then refresh() end
+		if result.ok then task.delay(1.6, refresh) end
 	end)
 end)
 delete.Activated:Connect(function()
