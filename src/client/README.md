@@ -28,3 +28,5 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 - Install \`GlobalEvents.client.lua\` and \`ServerBrowser.client.lua\` in StarterPlayerScripts.
 - The announcement banner is non-blocking. Admin publishing is performed through the server-authorized \`MythicEventRemotes.AdminAction\` RemoteFunction; a creator-facing control panel is still needed if not using a trusted in-game admin console.
 - The public server browser lists only public instances. Private server discovery and invitation remain Roblox-native.
+
+- Audio preferences are loaded and saved through \`AudioSettingsService\`; settings are account-profile scoped and survive rejoin.
