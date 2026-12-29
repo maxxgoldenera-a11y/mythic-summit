@@ -61,4 +61,5 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added the stable `MythicSummit_TopSpeedruns_v1` OrderedDataStore name and Bootstrap initialization.
 - PlayerDataService reconciles saved personal bests on join and projects newly improved bests after the atomic expedition award. The profile record remains authoritative; leaderboard writes cannot regress a time.
 - Acceptance bounds match the existing timed-run validation: 30 seconds minimum, 24 hours maximum, integer milliseconds only. Lower time sorts first.
-- Source integration is committed; Roblox Studio and live/staging DataStore behavior remain unverified.
+- Source integration is committed. GitHub Actions Luau Syntax Validation run #332 completed successfully on the current branch head. Roblox Studio and live/staging DataStore behavior remain unverified.
+- Ranked projection writes and board display are disabled by default through Config.SpeedrunLeaderboardEnabled. This is deliberate: the current sequential checkpoint/travel-time checks are not a complete anti-cheat system.
