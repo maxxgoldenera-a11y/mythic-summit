@@ -1,0 +1,121 @@
+--!strict
+-- In-experience public server directory backed by MemoryStore. Private servers
+-- are deliberately never published or listed; Roblox's native private-server
+-- invite and privacy controls remain authoritative.
+
+local Players = game:GetService("Players")
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local TeleportService = game:GetService("TeleportService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Service = {}
+local MAX_PLAYERS = 20
+local HEARTBEAT_SECONDS = 30
+local ENTRY_TTL_SECONDS = 90
+local MAX_RESULTS = 30
+local serverMap = MemoryStoreService:GetSortedMap("MythicSummit_PublicServers_v1")
+
+local remotes = ReplicatedStorage:FindFirstChild("MythicServerBrowserRemotes") :: Folder?
+if not remotes then
+	remotes = Instance.new("Folder")
+	remotes.Name = "MythicServerBrowserRemotes"
+	remotes.Parent = ReplicatedStorage
+end
+local getServers = remotes:FindFirstChild("GetServers") :: RemoteFunction?
+if not getServers then
+	getServers = Instance.new("RemoteFunction")
+	getServers.Name = "GetServers"
+	getServers.Parent = remotes
+end
+local joinServer = remotes:FindFirstChild("JoinServer") :: RemoteFunction?
+if not joinServer then
+	joinServer = Instance.new("RemoteFunction")
+	joinServer.Name = "JoinServer"
+	joinServer.Parent = remotes
+end
+
+local function isPublicServer(): boolean
+	return game.JobId ~= "" and game.PrivateServerId == ""
+end
+
+local function publishPresence()
+	if not isPublicServer() then return end
+	local value = {
+		PlaceId=game.PlaceId,
+		JobId=game.JobId,
+		PlayerCount=#Players:GetPlayers(),
+		MaxPlayers=MAX_PLAYERS,
+		UpdatedAt=os.time(),
+	}
+	local ok, err = pcall(function()
+		serverMap:SetAsync(game.JobId, value, ENTRY_TTL_SECONDS, value.PlayerCount)
+	end)
+	if not ok then warn("MYTHIC SUMMIT: server directory heartbeat failed:", err) end
+end
+
+local function readServers()
+	local ok, entries = pcall(function()
+		return serverMap:GetRangeAsync(Enum.SortDirection.Ascending, MAX_RESULTS)
+	end)
+	if not ok or typeof(entries) ~= "table" then return {} end
+	local results = {}
+	for _, entry in entries do
+		local value = entry.value
+		if typeof(value) == "table" and value.PlaceId == game.PlaceId
+			and typeof(value.JobId) == "string" and value.JobId ~= game.JobId
+			and typeof(value.PlayerCount) == "number" and value.PlayerCount < MAX_PLAYERS
+			and os.time() - (tonumber(value.UpdatedAt) or 0) <= ENTRY_TTL_SECONDS then
+			table.insert(results, {
+				JobId=value.JobId,
+				PlayerCount=math.clamp(math.floor(value.PlayerCount), 0, MAX_PLAYERS),
+				MaxPlayers=MAX_PLAYERS,
+			})
+		end
+	end
+	return results
+end
+
+getServers.OnServerInvoke = function(_player: Player)
+	return readServers()
+end
+
+joinServer.OnServerInvoke = function(player: Player, jobId: any)
+	if typeof(jobId) ~= "string" or #jobId < 1 or #jobId > 128 or jobId == game.JobId then
+		return false, "Invalid server selection."
+	end
+	local ok, value = pcall(function() return serverMap:GetAsync(jobId) end)
+	if not ok or typeof(value) ~= "table" then return false, "That server is no longer available." end
+	if value.PlaceId ~= game.PlaceId or value.JobId ~= jobId
+		or typeof(value.PlayerCount) ~= "number" or value.PlayerCount >= MAX_PLAYERS
+		or game.PrivateServerId ~= "" then
+		return false, "That public server cannot be joined."
+	end
+	local teleported, err = pcall(function()
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, player)
+	end)
+	if not teleported then
+		warn("MYTHIC SUMMIT: public server teleport failed:", err)
+		return false, "Teleport failed. Please try another server."
+	end
+	return true, "Joining server."
+end
+
+function Service.Init()
+	if not isPublicServer() then return end
+	publishPresence()
+	Players.PlayerAdded:Connect(publishPresence)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(publishPresence)
+	end)
+	task.spawn(function()
+		while game.JobId ~= "" and game.PrivateServerId == "" do
+			task.wait(HEARTBEAT_SECONDS)
+			publishPresence()
+		end
+	end)
+	game:BindToClose(function()
+		pcall(function() serverMap:RemoveAsync(game.JobId) end)
+	end)
+end
+
+return Service
