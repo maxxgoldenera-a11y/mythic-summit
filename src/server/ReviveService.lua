@@ -42,6 +42,7 @@ end
 local function onCharacter(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if not humanoid or not humanoid:IsA("Humanoid") then return end
+	if not activeUse[player] then player:SetAttribute("ReviveWindowActive", false) end
 	humanoid.Died:Connect(function()
 		if player.Parent ~= Players or not Session.IsReady(player) then return end
 		local balance = tonumber(player:GetAttribute("Consumable_revive"))
