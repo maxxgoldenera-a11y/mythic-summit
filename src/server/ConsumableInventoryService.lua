@@ -21,7 +21,7 @@ type InventoryRecord = {
 	Receipts: {[string]: {ProductId: number, ItemId: string}},
 	UseReceipts: {[string]: string},
 	UseReceiptTimes: {[string]: number},
-	PendingEffects: {[string]: {ItemId: string, CreatedAt: number}},
+	PendingEffects: {[string]: {ItemId: string, CreatedAt: number, MysteryId: string?}},
 }
 
 local function validReceipt(receipt: any): boolean
@@ -96,7 +96,12 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 			if typeof(useId) ~= "string" or #useId < 1 or #useId > 64
 				or typeof(effect) ~= "table" or not ALLOWED_ITEMS[effect.ItemId]
 				or typeof(effect.CreatedAt) ~= "number" then return nil end
-			result.PendingEffects[useId] = {ItemId = effect.ItemId, CreatedAt = effect.CreatedAt}
+			local mysteryId: string? = nil
+			if effect.MysteryId ~= nil then
+				if typeof(effect.MysteryId) ~= "string" or #effect.MysteryId < 1 or #effect.MysteryId > 64 then return nil end
+				mysteryId = effect.MysteryId
+			end
+			result.PendingEffects[useId] = {ItemId = effect.ItemId, CreatedAt = effect.CreatedAt, MysteryId = mysteryId}
 		end
 	end
 	return result
@@ -199,10 +204,17 @@ end
 
 -- Consume one item atomically. Concurrent requests cannot drive a balance below zero.
 -- A failed/ambiguous DataStore operation returns false; callers must not grant the effect.
-function Inventory.Consume(player: Player, itemId: string, useId: string): (boolean, boolean)
+function Inventory.Consume(player: Player, itemId: string, useId: string, effectMetadata: any?): (boolean, boolean)
 	-- Returns (success, newlyConsumed). A replay is successful but must not reapply its effect.
 	if not ALLOWED_ITEMS[itemId] or typeof(useId) ~= "string" or #useId < 1 or #useId > 64
 		or not Session.IsReady(player) then return false, false end
+	local mysteryId: string? = nil
+	if effectMetadata ~= nil then
+		if itemId ~= "trail_hint" or typeof(effectMetadata) ~= "table"
+			or typeof(effectMetadata.MysteryId) ~= "string" or #effectMetadata.MysteryId < 1
+			or #effectMetadata.MysteryId > 64 then return false, false end
+		mysteryId = effectMetadata.MysteryId
+	end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false, false end
 	local didConsumeOrAlreadyConsume = false
@@ -250,7 +262,7 @@ function Inventory.Consume(player: Player, itemId: string, useId: string): (bool
 			record.Balances[itemId] = balance - 1
 			record.UseReceipts[useId] = itemId
 			record.UseReceiptTimes[useId] = 0
-			record.PendingEffects[useId] = {ItemId = itemId, CreatedAt = now}
+			record.PendingEffects[useId] = {ItemId = itemId, CreatedAt = now, MysteryId = mysteryId}
 			local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(record) end)
 			if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
 				rejection = "inventory safety size limit reached"
@@ -277,7 +289,7 @@ end
 
 -- Return durable effects that were consumed but not yet acknowledged as applied.
 -- Callers must apply each effect idempotently, then call CompleteEffect.
-function Inventory.GetPendingEffects(player: Player): {{UseId: string, ItemId: string, CreatedAt: number}}?
+function Inventory.GetPendingEffects(player: Player): {{UseId: string, ItemId: string, CreatedAt: number, MysteryId: string?}}?
 	if not Session.IsReady(player) then return nil end
 	local generation = Session.GetGeneration(player)
 	if not generation then return nil end
@@ -287,7 +299,7 @@ function Inventory.GetPendingEffects(player: Player): {{UseId: string, ItemId: s
 	if not record then return nil end
 	local pending = {}
 	for useId, effect in record.PendingEffects do
-		table.insert(pending, {UseId = useId, ItemId = effect.ItemId, CreatedAt = effect.CreatedAt})
+		table.insert(pending, {UseId = useId, ItemId = effect.ItemId, CreatedAt = effect.CreatedAt, MysteryId = effect.MysteryId})
 	end
 	table.sort(pending, function(a, b) return a.CreatedAt < b.CreatedAt end)
 	return pending
