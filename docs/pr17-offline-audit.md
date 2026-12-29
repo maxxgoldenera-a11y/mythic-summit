@@ -40,7 +40,7 @@ Status: source syntax passes the pinned Luau compiler. No Roblox Studio runtime 
 These are already approved design systems but still need offline implementation or Studio assets:
 - Mystery Journal UI and complete mystery registry (story Memory Fragment collection is separate).
 - 18-achievement system, Title Collection, and main HUD/achievement tracker.
-- Photo Mode and Photo Gallery. Direct local file writing is not assumed; gallery capture must use Roblox/platform-supported screenshot APIs.
+- Photo Mode and Roblox CaptureService screenshot saving/local gallery browser are now implemented in `PhotoMode.client.lua`; pose/expressions, full visual-polish review, and device compatibility remain Studio gates.
 - TextService-filtered Summit Memory Billboard.
 - Revive and Trail Hint gameplay handlers/effects; receipt/inventory ledger scaffolding exists.
 - Global Top 100 speedrun leaderboard is now implemented as a derived OrderedDataStore projection and tagged physical board.
@@ -63,3 +63,8 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Acceptance bounds match the existing timed-run validation: 30 seconds minimum, 24 hours maximum, integer milliseconds only. Lower time sorts first.
 - Source integration is committed. GitHub Actions Luau Syntax Validation run #332 completed successfully on the current branch head. Roblox Studio and live/staging DataStore behavior remain unverified.
 - Ranked projection writes and board display are disabled by default through Config.SpeedrunLeaderboardEnabled. This is deliberate: the current sequential checkpoint/travel-time checks are not a complete anti-cheat system.
+## Follow-up implementation — Photo Mode and Capture Gallery
+- Added `src/client/PhotoMode.client.lua` with character-focus/free-scenery camera modes, orbit/tilt/zoom controls, and Natural/Warm/Dreamy/Monochrome local filters.
+- Screenshot capture uses `CaptureService:TakeScreenshotCaptureAsync` and the Roblox-managed save prompt. The gallery requests read/upload permission and displays the current page of local Roblox Captures.
+- No arbitrary device filesystem access, server-side image storage, or automatic upload to the experience is used.
+- Pinned Luau syntax validation is running for this client change. Roblox CaptureService capability/permissions, touch layout, image preview, and camera restoration still require Studio/device testing.
