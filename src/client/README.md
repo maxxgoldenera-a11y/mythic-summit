@@ -47,3 +47,7 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 - Install `MythicHUD.client.lua` in StarterPlayerScripts.
 - Displays Summit count, checkpoint progress/name, current zone, and server-started run timer. It auto-hides after 12 seconds of inactivity and retains a small Show UI control; the user can explicitly hide it.
 - Journal, achievement, and inventory navigation are intentionally not shown until those underlying systems are implemented.
+## Memory Journal
+- Install `MysteryJournal.client.lua` in StarterPlayerScripts alongside `MythicHUD.client.lua`.
+- The HUD Journal button opens a six-region Memory Journal backed by server-published Memory Fragment attributes. It shows discovered/undiscovered status and The Lonely Soul epilogue unlock/completion.
+- This is the six-fragment journal foundation, not yet the complete mystery registry or achievement tracker.
