@@ -17,7 +17,7 @@ gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
 panel.Size = UDim2.fromOffset(300, 180)
-panel.Position = UDim2.new(0.5, -150, 0.68, 0)
+panel.Position = UDim2.new(0.5, -150, 0.5, -90)
 panel.BackgroundColor3 = Color3.fromRGB(28, 30, 32)
 panel.BackgroundTransparency = 0.08
 panel.Visible = false
