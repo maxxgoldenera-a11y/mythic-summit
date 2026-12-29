@@ -201,7 +201,7 @@ local function loadPlayer(player: Player)
 	playerReady[userId] = true
 	player:SetAttribute("CheckpointId", loadedId)
 	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
-	player:SetAttribute("CheckpointDataReady", true)
+	player:SetAttribute("RunStarted", false)\n\tplayer:SetAttribute("WindrunnerRunBaselineValid", loadedId == 0 and player:GetAttribute("WindrunnerBootsEquipped") == true)\n\tplayer:SetAttribute("CheckpointDataReady", true)
 	player:SetAttribute("CheckpointStatus", "Ready")
 	if player.Character then task.defer(armRunTimer, player, player.Character) end
 end
@@ -370,7 +370,7 @@ end
 function CheckpointService.GetRunTimeMs(player: Player): number?
 	local userId = player.UserId
 	if not isPlayerReady(player) or not runEligible[userId]
-		or (playerCheckpoint[userId] or 0) < TOTAL_CHECKPOINTS or not runStartedAt[userId] then
+		or (playerCheckpoint[userId] or 0) < TOTAL_CHECKPOINTS or not runStartedAt[userId]\n\t\tor player:GetAttribute("WindrunnerRunBaselineValid") ~= true\n\t\tor player:GetAttribute("WindrunnerBootsEquipped") ~= true then
 		return nil
 	end
 	local elapsed = os.clock() - runStartedAt[userId]
