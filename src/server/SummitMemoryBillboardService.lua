@@ -228,8 +228,8 @@ function Service.Init()
 				if now - (lastSave[player] or 0) < SAVE_COOLDOWN then
 					return {ok = false, message = "Please wait before editing your note again"}
 				end
-				lastSave[player] = now
 				local saved, message = saveNote(player, value)
+				if saved then lastSave[player] = now end
 				return {ok = saved, message = message}
 			elseif action == "Delete" then
 				local deleted, message = deleteNote(player)
