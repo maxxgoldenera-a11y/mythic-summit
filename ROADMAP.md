@@ -64,8 +64,11 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Verify all six AuraZone volumes and exact ZoneName attributes in Studio; Base Camp remains the default zone.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, multiplayer visibility, and low-end Android performance.
 - [ ] Implement and test the VIP nameplate/lounge.
-- [ ] Implement Windrunner Boots as an earnable Feet-slot item: no shoe mesh on the avatar, restrained wind VFX around the feet, and the proposed +10% movement modifier only after server-side balancing. Decide ranked speedrun treatment before enabling the modifier.
-- [ ] Design the separate Rewarded Ad Aura as a future optional cosmetic outside the 24-Aura main catalog; its identity is not approved. Keep its receipt handler dormant and its IDs empty; no ad presentation or access flow is part of this development pass.
+- [x] Implement free Windrunner Boots in every player inventory; +10% WalkSpeed while equipped, no cooldown, no shoe mesh, foot wind trails, and server-side toggle.
+- [x] Gate personal-best eligibility on the +10% Windrunner Boots baseline; disabling boots after timing begins invalidates that run.
+- [ ] Studio-test Tool activation, R6/R15 foot trails, speed fairness, and PB rejection after mid-run disable.
+- [x] Approve the separate Rewarded Ad Aura identity: **Thunderstorm**, blue-white electricity around the full avatar, permanent cosmetic-only, outside the 24-Aura catalog.
+- [x] Keep its receipt handler dormant and IDs empty. No ad presentation/access flow is enabled.
 
 ## Phase 6 — Donations and community
 - [x] Centralized Developer Product receipt router.
@@ -86,7 +89,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Durable consumable pending-effect journal with replay after rejoin and idempotent completion acknowledgment.
 - [ ] Implement idempotent server gameplay handlers for Revive and Trail Hint; never enable products until crash/rejoin tests pass.
 - [ ] Integrate and test Revive at a safe checkpoint respawn and Trail Hint at actual obstacle prompts.
-- [ ] Select and approve the separate Rewarded Ad Aura identity.
+- [x] Select and approve Thunderstorm as the separate Rewarded Ad Aura identity.
 - [ ] Deferred: do not implement or enable a Rewarded Video presentation/access flow in this development pass. Keep the receipt handler dormant and all related IDs empty.
 - [ ] Keep every product map empty until its complete flow passes staging tests.
 
@@ -127,3 +130,44 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 6. Optional Rewarded Video remains disabled unless separately approved and independently eligible; it is not a launch requirement.
 7. Touch controls and performance pass on a low-end Android device.
 8. The 45–60 minute first-clear target is measured, not assumed.
+
+
+## Phase 8 — Social interaction and living world (new offline implementation branch)
+- [x] Server-authoritative social emote catalog with 20 free emote slots across five approved categories; Roblox native emotes remain available.
+- [x] Group Emote session logic with a six-player cap, invitations, acceptance, proximity validation, and member cleanup.
+- [x] Nearby High Five, Handshake, Wave, Fist Bump, and Friendly Greeting request/accept flow.
+- [x] Mobile-friendly Emotes / Interact / Group UI and consent prompts.
+- [x] Base Camp informational NPC prompts for Mountain Keeper, Mountain Guide, Equipment Manager, and Camp Caretaker; no questlines or schedules.
+- [x] Social Hub activity prompts for campfire, guitar, seating, and photo spots.
+- [x] Ambient wildlife server behavior with zone/time/weather activation, wandering, and pause near players; no animal interaction or rewards.
+- [x] Server world clock, per-zone weather state, gradual client weather transitions, and wind attributes.
+- [x] Client foliage sway limited to tagged non-collidable parts; obstacle physics are not changed.
+- [x] Zone/weather/time/cue-aware audio routing, separate volume groups, Low/Medium/High optional audio layers, and saved player audio preferences inside the existing session-fenced profile.
+- [x] SummitApproach, LonelySoul, Discovery, and obstacle music cue plumbing.
+- [ ] Upload/configure 20 original emote animations and paired interaction animations; current IDs are zero placeholders.
+- [ ] Add and tune tagged NPC models, campfire/guitar props, seats, photo spots, wildlife models, weather emitters, foliage, and original audio assets in Studio.
+- [ ] Validate animation replication, prompt consent, wildlife pathfinding, audio crossfades, weather transitions, wind visuals, mobile UI, and low-end device performance in Studio.
+
+## Phase 9 — Multiplayer, announcements, and seasonal events
+- [x] Public Server Browser backend using MemoryStore presence records, stale-entry expiry, server revalidation, and TeleportService join.
+- [x] Creator-authorized cross-server announcements with TextService filtering and all/public/specific-server targets.
+- [x] Durable scheduled announcements with expiring claims and at-least-once delivery semantics.
+- [x] Durable global Live Event state and Starting Soon / Started / Ending Soon / Ended milestones.
+- [x] Creator-only announcement/event controls and non-blocking client notification banner.
+- [x] Public Server Browser mobile UI; private server codes are never listed.
+- [ ] Set actual server maximum to 20 in Creator Dashboard/Studio and test 20-player capacity.
+- [ ] Set Private Server price to zero in Creator Dashboard if the platform setting permits it; test Roblox-native Join Friend and private access controls.
+- [ ] Configure trusted AdminUserIds for group-owned experiences; user-owned experiences authorize the immutable Creator UserId automatically.
+- [ ] Test MessagingService, DataStore schedule claims, MemoryStore expiry, TeleportService, and announcements across multiple public/private servers.
+- [ ] Build seasonal Base Camp decorations and grant the approved free, permanent, equal-status cosmetics for Winter, Summer, Anniversary, Spring, and Autumn.
+- [x] Keep region selection out of the UI; Roblox matchmaking selects region.
+- [x] Keep custom Party System, custom Player Profile, custom Friend System, Event Journal, seasonal mini-games, and NPC questlines out of scope.
+
+## Updated offline implementation status
+- This branch is stacked on PR #16 and contains offline source foundations for the approved social, atmosphere, multiplayer, and live-event systems.
+- Zero animation/audio/particle IDs are fabricated. Features requiring original uploaded assets remain disabled or present only as prompt/state scaffolds until Studio assets are configured.
+- Audio preferences are stored inside the existing PlayerProfiles record; no additional player DataStore or join fence was introduced.
+- Public Server Browser only lists public instances. Roblox-native private servers remain outside the custom directory.
+- Roblox controls reconnection while disconnected. Saved checkpoint/profile recovery handles the player's state after a successful rejoin; Lua cannot execute on a disconnected client.
+- The new branch must remain a draft until CI and code audit pass, then remain unmerged until Studio runtime gates pass.
+
