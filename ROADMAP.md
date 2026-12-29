@@ -41,7 +41,8 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [x] Beyond the Summit Aura is granted only after the persisted six-fragment epilogue completion.
 - [ ] Build final camera staging, avatar blocking, scene props, music, and Eternal Echo crystal in Studio.
 - [ ] Test camera cleanup on respawn, disconnect, skip, and mobile.
-- [ ] Implement the TextService-filtered Summit Memory Billboard with one note per player, cross-server persistence, owner edit/delete, and platform-required text filtering.
+- [x] Implement the TextService-filtered Summit Memory Billboard with one note per player, cross-server persistence, owner edit/delete, and platform-required text filtering.
+- [ ] Test TextService filtering, cross-server note visibility, edit/delete races, and DataStore failures in staging.
 
 ## Phase 4 — Regional rankings
 - [x] Voluntary region IDs and server allowlist.
@@ -117,7 +118,7 @@ Some child branches were created before their parent branches received later com
 - [x] Add pinned Luau syntax-compilation CI and compile the current source set.
 - [ ] Add Roblox-aware type/static analysis with authoritative engine type definitions; syntax compilation alone does not provide type or runtime assurance.
 - [x] Complete code-only review of every client script and RemoteEvent/RemoteFunction; abuse, network, and UI behavior still require Studio tests.
-- [x] Reconcile default profile join fencing count: 6 player-store fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled.
+- [x] Reconcile default profile join fencing count: 7 player-store fences plus lease acquisition when donation products are disabled; 24 store fences plus lease acquisition when donation products are enabled.
 - [x] Document the complete server ModuleScript list, client LocalScripts, generator root, CollectionService tags, and required attributes.
 - [ ] Verify final module placement, generated tags/attributes, and asset permissions in Studio.
 
@@ -176,7 +177,7 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - [ ] Add pose/expression controls and further local visual adjustments after approved animation assets and Studio review.
 - [x] Integrate Roblox CaptureService screenshot capture/save and a local Roblox Captures gallery browser; do not assume arbitrary local filesystem access from game scripts.
 - [ ] Validate CaptureService permissions, screenshot preview, gallery browsing, and device compatibility in Studio.
-- [ ] Implement the TextService-filtered Summit Memory Billboard: one note per player, cross-server persistence, owner edit/delete, and platform-required filtering.
+- [x] Implement the TextService-filtered Summit Memory Billboard: one note per player, cross-server persistence, owner edit/delete, and platform-required filtering.
 - [ ] Connect the Revive and Trail Hint inventory receipt ledger to server-authoritative gameplay handlers, safe revive placement, 10-minute mystery-only guidance, and crash/rejoin idempotency.
 - [x] Implement the global Top 100 speedrun leaderboard source projection and physical board; preserve the +10% Windrunner Boots baseline and reject partial-checkpoint/rejoined runs.
 - [ ] Enable ranked writes/display only after server-side route-integrity validation passes in staging.
