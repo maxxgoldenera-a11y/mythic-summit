@@ -21,6 +21,7 @@ local checkpointConnections: {[Instance]: RBXScriptConnection} = {}
 local playerCheckpoint: {[number]: number} = {}
 local playerExpeditionId: {[number]: string} = {}
 local playerReady: {[number]: boolean} = {}
+local playerGeneration: {[number]: number} = {}
 local playerLoadFailed: {[number]: boolean} = {}
 local touchDebounce: {[number]: number} = {}
 local saving: {[number]: boolean} = {}
@@ -183,6 +184,7 @@ local function loadPlayer(player: Player)
 	end
 	playerCheckpoint[userId] = loadedId
 	playerExpeditionId[userId] = expeditionId
+	playerGeneration[userId] = generation
 	lastCheckpointAt[userId] = os.clock()
 	runEligible[userId] = loadedId == 0
 	runStartedAt[userId] = nil
@@ -476,11 +478,15 @@ function CheckpointService.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		local userId = player.UserId
+		local removingGeneration = playerGeneration[userId] or Session.GetGeneration(player)
 		task.spawn(function()
 			while Session.IsReady(player) do task.wait(0.05) end
+			-- Do not let a delayed PlayerRemoving task erase a rapid rejoin's state.
+			if not removingGeneration or playerGeneration[userId] ~= removingGeneration then return end
 			playerCheckpoint[userId] = nil
 			playerExpeditionId[userId] = nil
 			playerReady[userId] = nil
+			playerGeneration[userId] = nil
 			playerLoadFailed[userId] = nil
 			touchDebounce[userId] = nil
 			lastCheckpointAt[userId] = nil
