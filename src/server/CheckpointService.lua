@@ -22,7 +22,7 @@ local playerCheckpoint: {[number]: number} = {}
 local playerExpeditionId: {[number]: string} = {}
 local playerReady: {[number]: boolean} = {}
 local playerGeneration: {[number]: number} = {}
-local playerLoadFailed: {[number]: boolean} = {}
+local playerLoadFailed: {[number]: Player} = {}
 local touchDebounce: {[number]: number} = {}
 local saving: {[number]: boolean} = {}
 local lastCheckpointAt: {[number]: number} = {}
@@ -112,7 +112,7 @@ end
 
 local function loadPlayer(player: Player)
 	if not Session.WaitForReady(player) then
-		playerLoadFailed[player.UserId] = true
+		playerLoadFailed[player.UserId] = player
 		player:SetAttribute("CheckpointDataReady", false)
 		player:SetAttribute("CheckpointStatus", "Profile session unavailable. Please rejoin and try again.")
 		return
@@ -150,7 +150,7 @@ local function loadPlayer(player: Player)
 
 	if player.Parent ~= Players then return end
 	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
-		playerLoadFailed[userId] = true
+		playerLoadFailed[userId] = player
 		player:SetAttribute("CheckpointDataReady", false)
 		player:SetAttribute("CheckpointStatus", "Profile session lost. Please rejoin and try again.")
 		return
@@ -242,7 +242,7 @@ end
 
 local function respawnAtCheckpoint(player: Player, character: Model)
 	local userId = player.UserId
-	while player.Parent == Players and not isPlayerReady(player) and not playerLoadFailed[userId] do
+	while player.Parent == Players and not isPlayerReady(player) and playerLoadFailed[userId] ~= player do
 		task.wait(0.1)
 	end
 	if player.Parent ~= Players or not isPlayerReady(player) then return end
@@ -495,7 +495,7 @@ function CheckpointService.Init()
 			playerExpeditionId[userId] = nil
 			playerReady[userId] = nil
 			playerGeneration[userId] = nil
-			playerLoadFailed[userId] = nil
+			if playerLoadFailed[userId] == player then playerLoadFailed[userId] = nil end
 			touchDebounce[userId] = nil
 			lastCheckpointAt[userId] = nil
 			runEligible[userId] = nil
