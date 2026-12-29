@@ -93,3 +93,6 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `ParticleRateMultiplier` to the replicated Aura effect folder so client rendering can follow the same adaptive movement/zone state.
 - Added `AuraVisualQuality.client.lua`: touch-first clients locally scale all replicated Aura particle rates to 55%; desktop/controller clients retain full authored rates.
 - This is a visual-only client optimization. Device-specific particle budget and thermal/performance behavior still require Studio/device profiling.
+## Final source validation snapshot
+- Latest PR head Luau Syntax Validation run #428 passed: all repository Luau files compiled with the pinned compiler.
+- This is syntax-only validation. No Roblox Studio engine, physics, animation, CaptureService, Marketplace, MessagingService, DataStore staging, multiplayer, or device-performance tests are represented by this result.
