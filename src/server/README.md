@@ -44,7 +44,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 
 ## Data safety architecture
 - `ProfileSessionCoordinator` acquires a per-player cross-server lease before any player-scoped data service loads.
-- The coordinator fences PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, ConsumableInventory, and all 17 DonationReceipts v2 keys with `SessionGeneration`.
+- The coordinator fences PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, and ConsumableInventory on every join. It additionally fences all 17 DonationReceipts v2 keys whenever at least one donation product is enabled; with the current empty donation allowlist, those 17 writes are skipped.
 - Player-scoped writes must retain the exact active generation in their `UpdateAsync` callback. Do not add direct writes that bypass this contract.
 - Checkpoints migrate legacy numeric values to versioned records and persist an `ExpeditionId`.
 - Summit awards use `LastAwardedExpeditionId` to prevent duplicate awards when the same expedition retries after an interrupted checkpoint reset.
