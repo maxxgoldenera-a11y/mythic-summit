@@ -85,6 +85,14 @@ local function registerEntrance(instance: Instance)
 			or (root.Position - instance.Position).Magnitude > math.max(0, prompt.MaxActivationDistance) + 4 then
 			return
 		end
+		local ownershipDeadline = os.clock() + 10
+		while player.Parent == Players and player:GetAttribute("HasVIP") == nil and os.clock() < ownershipDeadline do
+			task.wait(0.1)
+		end
+		if player:GetAttribute("HasVIP") == nil then
+			player:SetAttribute("VIPAccessNotice", "VIP ownership check is still unavailable. Please retry shortly.")
+			return
+		end
 		if not MonetizationService.HasPass(player, "VIP") then
 			local passId = Config.GamePasses.VIP
 			if passId > 0 then
