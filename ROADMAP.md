@@ -178,7 +178,8 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - [x] Implement persistent earned-title collection with locked/unlocked requirements, one equipped title, hide-title option, and server-side ownership validation. Master of Mysteries is a separate permanent title-only reward for 100% Mystery Journal completion.
 - [x] Implement core responsive HUD with checkpoint, Summit progress, current zone, speedrun timer, Memory Journal entry point, inactivity auto-hide, and explicit Hide UI mode.
 - [x] Add Achievement/Tracker navigation to the main HUD and connect it to the Title Collection panel.
-- [ ] Add Inventory navigation after a dedicated inventory panel is implemented.
+- [x] Add a read-only Inventory panel for server-published Revive and Trail Hint balances, with a main HUD entry point.
+- [ ] Validate inventory display, attribute replication timing, and mobile layout in Studio.
 - [x] Implement base Photo Mode with Character Focus/Free Scenery, orbit/tilt/zoom, and local Natural/Warm/Dreamy/Monochrome filters.
 - [ ] Add pose/expression controls and further local visual adjustments after approved animation assets and Studio review.
 - [x] Integrate Roblox CaptureService screenshot capture/save and a local Roblox Captures gallery browser; do not assume arbitrary local filesystem access from game scripts.
@@ -227,3 +228,11 @@ No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publ
 - Added proximity and prompt-based discovery modes, persistent per-player records in the existing PlayerProfiles store, zone/overall percentages, and a separate Mystery Journal UI.
 - Added the permanent `Master of Mysteries` title grant at 100% across all registered mysteries. No category badges or gameplay rewards are granted.
 - World entries and original illustration assets remain to be authored/configured in Studio.
+
+
+## Inventory panel implementation update
+- Added `Inventory.client.lua` to display Revive and Trail Hint counts from server-published attributes.
+- Added the Inventory button to the main HUD and connected it through a local BindableEvent.
+- The panel is intentionally read-only. Existing contextual Revive and Trail Hint handlers remain the only item-use paths; no purchase or inventory mutation UI was introduced.
+- Missing attributes show a loading/unavailable marker, not a zero balance.
+- Install the new LocalScript in StarterPlayerScripts and validate on touch/mobile in Studio.
