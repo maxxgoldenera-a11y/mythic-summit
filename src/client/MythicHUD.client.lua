@@ -28,7 +28,7 @@ local function makePanel(name: string, position: UDim2, size: UDim2): Frame
 	return panel
 end
 
-local stats = makePanel("Progress", UDim2.fromOffset(12, 12), UDim2.fromOffset(220, 156))
+local stats = makePanel("Progress", UDim2.fromOffset(12, 12), UDim2.fromOffset(220, 186))
 local statsText = Instance.new("TextLabel")
 statsText.BackgroundTransparency = 1
 statsText.Position = UDim2.fromOffset(10, 7)
@@ -44,18 +44,17 @@ statsText.Parent = stats
 local signals = playerGui:FindFirstChild("MythicHUDSignals") or Instance.new("Folder")
 signals.Name = "MythicHUDSignals"
 signals.Parent = playerGui
-local openJournalSignal = signals:FindFirstChild("OpenJournal") or Instance.new("BindableEvent")
-openJournalSignal.Name = "OpenJournal"
-openJournalSignal.Parent = signals
-local openMysteriesSignal = signals:FindFirstChild("OpenMysteries") or Instance.new("BindableEvent")
-openMysteriesSignal.Name = "OpenMysteries"
-openMysteriesSignal.Parent = signals
-local openAchievementsSignal = signals:FindFirstChild("OpenAchievements") or Instance.new("BindableEvent")
-openAchievementsSignal.Name = "OpenAchievements"
-openAchievementsSignal.Parent = signals
-local visibilitySignal = signals:FindFirstChild("VisibilityChanged") or Instance.new("BindableEvent")
-visibilitySignal.Name = "VisibilityChanged"
-visibilitySignal.Parent = signals
+local function getSignal(name: string): BindableEvent
+	local signal = signals:FindFirstChild(name) or Instance.new("BindableEvent")
+	signal.Name = name
+	signal.Parent = signals
+	return signal :: BindableEvent
+end
+local openJournalSignal = getSignal("OpenJournal")
+local openMysteriesSignal = getSignal("OpenMysteries")
+local openAchievementsSignal = getSignal("OpenAchievements")
+local openInventorySignal = getSignal("OpenInventory")
+local visibilitySignal = getSignal("VisibilityChanged")
 
 local function makeNavButton(name: string, text: string, position: UDim2, size: UDim2): TextButton
 	local button = Instance.new("TextButton")
@@ -75,6 +74,7 @@ end
 local journalButton = makeNavButton("OpenJournal", "MEMORIES", UDim2.fromOffset(10, 92), UDim2.fromOffset(92, 26))
 local mysteriesButton = makeNavButton("OpenMysteries", "MYSTERIES", UDim2.fromOffset(108, 92), UDim2.fromOffset(100, 26))
 local achievementsButton = makeNavButton("OpenAchievements", "ACHIEVEMENTS", UDim2.fromOffset(10, 122), UDim2.fromOffset(198, 26))
+local inventoryButton = makeNavButton("OpenInventory", "INVENTORY", UDim2.fromOffset(10, 152), UDim2.fromOffset(198, 26))
 
 local timerPanel = makePanel("SpeedrunTimer", UDim2.new(1, -172, 0, 12), UDim2.fromOffset(160, 54))
 local timerText = Instance.new("TextLabel")
@@ -140,6 +140,11 @@ achievementsButton.Activated:Connect(function()
 	lastActivity = os.clock()
 	if autoHidden then setHidden(false) end
 	openAchievementsSignal:Fire()
+end)
+inventoryButton.Activated:Connect(function()
+	lastActivity = os.clock()
+	if autoHidden then setHidden(false) end
+	openInventorySignal:Fire()
 end)
 
 local function formatTime(seconds: number): string
