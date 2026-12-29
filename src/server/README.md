@@ -117,51 +117,51 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 
 ## Social interaction and living world
-- Install \`SocialInteraction.client.lua\` and \`WorldAtmosphere.client.lua\` as LocalScripts in StarterPlayerScripts.
-- \`SocialInteractionService\` creates \`ReplicatedStorage.MythicSocialRemotes\` and validates emote requests, group membership, proximity, and interaction consent on the server.
+- Install `SocialInteraction.client.lua` and `WorldAtmosphere.client.lua` as LocalScripts in StarterPlayerScripts.
+- `SocialInteractionService` creates `ReplicatedStorage.MythicSocialRemotes` and validates emote requests, group membership, proximity, and interaction consent on the server.
 - Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
-- The 20 emote and paired interaction animation IDs are intentionally zero placeholders in \`SocialInteractionService.lua\`. Upload approved animations in Studio and replace IDs before expecting animation playback.
-- \`WorldAtmosphereService\` owns a server clock and per-zone weather attributes. Its cycle/transition durations are provisional tuning defaults, not tested final pacing.
-- Studio-authored non-collidable foliage can use the \`WindAnimated\` tag with optional numeric \`WindAmplitude\` and \`WindFrequency\` attributes. Weather ParticleEmitters use the \`WeatherEmitter\` tag, \`WeatherKind\` string attribute, and optional \`BaseRate\` number.
-- Optional audio layers can use \`AudioQualityMedium\` or \`AudioQualityHigh\` tags. The client volume groups and quality presets are local presentation only; they do not change gameplay or server audio.
+- The 20 emote and paired interaction animation IDs are intentionally zero placeholders in `SocialInteractionService.lua`. Upload approved animations in Studio and replace IDs before expecting animation playback.
+- `WorldAtmosphereService` owns a server clock and per-zone weather attributes. Its cycle/transition durations are provisional tuning defaults, not tested final pacing.
+- Studio-authored non-collidable foliage can use the `WindAnimated` tag with optional numeric `WindAmplitude` and `WindFrequency` attributes. Weather ParticleEmitters use the `WeatherEmitter` tag, `WeatherKind` string attribute, and optional `BaseRate` number.
+- Optional audio layers can use `AudioQualityMedium` or `AudioQualityHigh` tags. The client volume groups and quality presets are local presentation only; they do not change gameplay or server audio.
 - Add original, approved audio and animation assets before release. No placeholder IDs are playable assets.
 
 
 ## Base Camp Social Hub and wildlife
-- Tag informational NPC Models with \`BaseCampNPC\`; set \`NPCName\` and \`NPCRole\` to one of \`MountainKeeper\`, \`MountainGuide\`, \`EquipmentManager\`, or \`CampCaretaker\`.
-- Tag activity Parts/Models with \`SocialHubInteractable\` and set \`ActivityType\` to \`Campfire\`, \`Guitar\`, \`Seat\`, or \`PhotoSpot\`.
-- Seat activities require a real Seat descendant or a Seat-tagged instance. Guitar animation remains disabled until \`GUITAR_ANIMATION_ID\` is configured with an approved asset.
+- Tag informational NPC Models with `BaseCampNPC`; set `NPCName` and `NPCRole` to one of `MountainKeeper`, `MountainGuide`, `EquipmentManager`, or `CampCaretaker`.
+- Tag activity Parts/Models with `SocialHubInteractable` and set `ActivityType` to `Campfire`, `Guitar`, `Seat`, or `PhotoSpot`.
+- Seat activities require a real Seat descendant or a Seat-tagged instance. Guitar animation remains disabled until `GUITAR_ANIMATION_ID` is configured with an approved asset.
 - NPCs are static informational guides only: no questline, personal story, schedule, player profile, or friend system.
-- Tag ambient animal Models with \`AmbientWildlife\`. Each needs a Humanoid and HumanoidRootPart (or PrimaryPart). Optional attributes: \`WanderRadius\` (8–60), \`WanderSpeed\` (3–12), \`ActiveAtNight\`, \`ActiveInDay\`, \`ZoneName\`, and \`RequiredWeather\`.
+- Tag ambient animal Models with `AmbientWildlife`. Each needs a Humanoid and HumanoidRootPart (or PrimaryPart). Optional attributes: `WanderRadius` (8–60), `WanderSpeed` (3–12), `ActiveAtNight`, `ActiveInDay`, `ZoneName`, and `RequiredWeather`.
 - Wildlife behavior is ambient only. Do not add feeding, capture, inventory, or quest prompts to these models.
 
 
 ## Global announcements, live events, and server browser
-- \`GlobalEventService\` uses MessagingService for cross-server delivery and DataStore for scheduled announcements/current event state. It filters announcement text with TextService before broadcast.
-- Only the user CreatorId is authorized automatically for user-owned experiences. For group-owned experiences, populate \`Config.AdminUserIds\` with trusted moderator UserIds; leave it empty until approved.
+- `GlobalEventService` uses MessagingService for cross-server delivery and DataStore for scheduled announcements/current event state. It filters announcement text with TextService before broadcast.
+- Only the user CreatorId is authorized automatically for user-owned experiences. For group-owned experiences, populate `Config.AdminUserIds` with trusted moderator UserIds; leave it empty until approved.
 - Announcement targets: all servers (including private), public servers only, or one exact server JobId. Client remotes cannot publish; every action is checked server-side.
 - Scheduled announcements are claimed with an expiring lease. Delivery is at-least-once across failure boundaries; clients deduplicate message IDs per server session.
 - Live event milestones are generated from durable StartAt/EndAt state. Event themes and reward cosmetics still require Studio assets and configured event content.
-- \`ServerBrowserService\` publishes only public servers to a MemoryStore sorted map, expires stale entries, and validates a selected JobId again before teleporting. Private server IDs/codes are never listed or exposed.
+- `ServerBrowserService` publishes only public servers to a MemoryStore sorted map, expires stale entries, and validates a selected JobId again before teleporting. Private server IDs/codes are never listed or exposed.
 - Target capacity is 20. Set the actual maximum player count in Creator Dashboard/Studio; the server browser's 20-player check is a matching guard, not a place-capacity setting.
 - Free Private Server pricing and Join Friend permissions are Creator Dashboard/Roblox platform settings, not Lua code. Roblox handles connection recovery while disconnected; saved checkpoints and profile recovery restore progress after a successful rejoin.
 
 
 ## Music cue triggers and audio assets
-- Tag selected important obstacle trigger Parts with \`MusicCueTrigger\`, set \`CueName=Obstacle\`, and optionally set \`CueDuration\` (5–90 seconds).
+- Tag selected important obstacle trigger Parts with `MusicCueTrigger`, set `CueName=Obstacle`, and optionally set `CueDuration` (5–90 seconds).
 - Checkpoints 17–18 activate the SummitApproach cue. Summit story sets LonelySoul; Memory Fragment discovery sets Discovery. Story completion and cue timeout restore the appropriate zone/summit music.
-- Tag Sound instances with \`MythicAudio\`. Set \`ZoneName\` to one exact zone name or \`*\`; set \`AudioKind\` to \`BackgroundMusic\`, \`AmbientSound\`, \`SoundEffects\`, or \`CharacterVoice\`. Optional attributes: \`WeatherKind\`, \`TimeOfDay\` (Day/Night), \`CueName\`, and \`MythicBaseVolume\`.
-- Optional low/medium/high layers use \`AudioQualityMedium\` and \`AudioQualityHigh\` tags. Upload original tracks and sound effects; no audio asset IDs are supplied by this code.
+- Tag Sound instances with `MythicAudio`. Set `ZoneName` to one exact zone name or `*`; set `AudioKind` to `BackgroundMusic`, `AmbientSound`, `SoundEffects`, or `CharacterVoice`. Optional attributes: `WeatherKind`, `TimeOfDay` (Day/Night), `CueName`, and `MythicBaseVolume`.
+- Optional low/medium/high layers use `AudioQualityMedium` and `AudioQualityHigh` tags. Upload original tracks and sound effects; no audio asset IDs are supplied by this code.
 
 
 ## Persistent audio preferences
-- \`AudioSettingsService\` stores Background Music, Ambient Sound, Sound Effects, Character Voice volumes, and Low/Medium/High quality choice inside the existing session-fenced PlayerProfiles record.
+- `AudioSettingsService` stores Background Music, Ambient Sound, Sound Effects, Character Voice volumes, and Low/Medium/High quality choice inside the existing session-fenced PlayerProfiles record.
 - The client uses the service's Get/Save remotes; it never writes directly to DataStore.
 - Existing profiles migrate through defaults (100% volume, High quality) without a new DataStore or extra join fence.
 
 
 ## Windrunner Boots
-- \`WindrunnerBootsService\` grants every player a free Tool named \`Windrunner Boots\` in Backpack/StarterGear. The Tool has no Handle or avatar shoe mesh.
+- `WindrunnerBootsService` grants every player a free Tool named `Windrunner Boots` in Backpack/StarterGear. The Tool has no Handle or avatar shoe mesh.
 - Select/hold the Tool and activate it to toggle the permanent +10% WalkSpeed modifier. It is equipped by default and has no cooldown.
 - Foot wind trails are generated locally on R6/R15 leg parts while moving. No shoe model is attached.
 - Personal-best eligibility is tied to the +10% baseline: if boots are disabled after a timed run starts, that run cannot submit a PB even if boots are re-equipped later. A fresh expedition can qualify again.
