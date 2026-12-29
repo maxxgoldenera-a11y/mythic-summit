@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local AchievementService = require(script.Parent.AchievementService)
 
 local Service = {}
 local VALID_ZONES = {
@@ -176,6 +177,7 @@ function Service.Discover(player: Player, mysteryId: string, interaction: boolea
 		end
 	end
 	local globalComplete = total > 0 and found >= total
+	AchievementService.RecordMysteryProgress(player, found, total)
 	if globalComplete then
 		PlayerDataService.UnlockTitle(player, "MasterOfMysteries")
 	end
@@ -214,6 +216,7 @@ getJournal.OnServerInvoke = function(player: Player)
 		return a.ZoneName < b.ZoneName
 	end)
 	local totalPercent = if total > 0 then math.floor((found / total) * 100 + 0.5) else 0
+	AchievementService.RecordMysteryProgress(player, found, total)
 	if total > 0 and found >= total then PlayerDataService.UnlockTitle(player, "MasterOfMysteries") end
 	return {Entries=result, Zones=zones, Found=found, Total=total, TotalPercent=totalPercent, Categories={
 		"Hidden Location", "Ancient Artifact", "Secret Passage",
