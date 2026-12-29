@@ -75,7 +75,10 @@ local function readServers()
 	return results
 end
 
-getServers.OnServerInvoke = function(_player: Player)
+getServers.OnServerInvoke = function(player: Player)
+	local now = os.clock()
+	if now - (lastRequest[player.UserId] or 0) < 3 then return {} end
+	lastRequest[player.UserId] = now
 	return readServers()
 end
 
@@ -100,7 +103,9 @@ joinServer.OnServerInvoke = function(player: Player, jobId: any)
 	return true, "Joining server."
 end
 
-Players.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)\n\nfunction Service.Init()
+Players.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)\n\nPlayers.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)
+
+function Service.Init()
 	if not isPublicServer() then return end
 	publishPresence()
 	Players.PlayerAdded:Connect(publishPresence)
@@ -112,9 +117,6 @@ Players.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil
 			task.wait(HEARTBEAT_SECONDS)
 			publishPresence()
 		end
-	end)
-	game:BindToClose(function()
-		pcall(function() serverMap:RemoveAsync(game.JobId) end)
 	end)
 end
 
