@@ -44,6 +44,7 @@ type Mystery = {
 local mysteries: {[string]: Mystery} = {}
 local connections: {[Instance]: RBXScriptConnection} = {}
 local touchDebounce: {[number]: {[string]: number}} = {}
+local catalogRequestAt: {[number]: number} = {}
 local contentFolder: Folder
 local remotes: Folder
 local getCatalog: RemoteFunction
@@ -212,6 +213,11 @@ function Service.Init()
 	titleEvent.Parent = remotes
 
 	getCatalog.OnServerInvoke = function(player: Player)
+		-- Catalog reads are served from the in-memory profile/registry, but still
+		-- rate-limit RemoteFunction calls to prevent cheap request flooding.
+		local now = os.clock()
+		if now - (catalogRequestAt[player.UserId] or 0) < 1 then return nil end
+		catalogRequestAt[player.UserId] = now
 		local profile = PlayerDataService.GetProfile(player)
 		if not profile then return nil end
 		local zones, total, discovered = getCounts(profile)
@@ -245,7 +251,10 @@ function Service.Init()
 	end
 	Players.PlayerAdded:Connect(setup)
 	for _, player in Players:GetPlayers() do setup(player) end
-	Players.PlayerRemoving:Connect(function(player) touchDebounce[player.UserId] = nil end)
+	Players.PlayerRemoving:Connect(function(player)
+		touchDebounce[player.UserId] = nil
+		catalogRequestAt[player.UserId] = nil
+	end)
 end
 
 return Service
