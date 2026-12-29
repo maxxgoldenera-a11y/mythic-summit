@@ -84,6 +84,8 @@ end
 local function unlock(player: Player, id: string)
 	local definition = definitions[id]
 	if not definition then return end
+	local profile = PlayerDataService.GetProfile(player)
+	if not profile or profile.Achievements[id] == true then return end
 	local newlyUnlocked = PlayerDataService.UnlockAchievement(player, id, definition.Title)
 	if newlyUnlocked then
 		publish(player)
