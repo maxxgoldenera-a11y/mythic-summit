@@ -9,6 +9,7 @@ local MessagingService = game:GetService("MessagingService")
 local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
 local Config = require(script.Parent.Config)
 
 local Service = {}
@@ -39,6 +40,12 @@ if not adminAction then
 	adminAction.Name = "AdminAction"
 	adminAction.Parent = remotes
 end
+local adminStatus = remotes:FindFirstChild("AdminStatus") :: RemoteFunction?
+if not adminStatus then
+	adminStatus = Instance.new("RemoteFunction")
+	adminStatus.Name = "AdminStatus"
+	adminStatus.Parent = remotes
+end
 
 local function isAdmin(player: Player): boolean
 	if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then return true end
@@ -54,6 +61,17 @@ local function cleanText(value: any, maxLength: number): string?
 	cleaned = string.sub(cleaned, 1, maxLength)
 	if string.match(cleaned, "%S") == nil then return nil end
 	return cleaned
+end
+
+local function filterBroadcastText(player: Player, value: any, maxLength: number): string?
+	local cleaned = cleanText(value, maxLength)
+	if not cleaned then return nil end
+	local ok, filtered = pcall(function()
+		local result = TextService:FilterStringAsync(cleaned, player.UserId)
+		return result:GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok or typeof(filtered) ~= "string" or string.match(filtered, "%S") == nil then return nil end
+	return filtered
 end
 
 local function validTarget(target: any, jobId: any): boolean
@@ -178,14 +196,14 @@ local function checkScheduledAnnouncements()
 	end
 end
 
-local function setLiveEvent(event: {[string]: any}?)
+local function setLiveEvent(event: {[string]: any})
 	local ok, result = pcall(function()
 		return store:UpdateAsync("CurrentEvent", function()
 			return event
 		end)
 	end)
 	if not ok then return false end
-	local payload = if typeof(result) == "table" then result else {Id=HttpService:GenerateGUID(false), Target="all", Ended=true}
+	local payload = if typeof(result) == "table" then result else event
 	payload.Target = payload.Target or "all"
 	deliverEvent(payload)
 	publish(EVENT_TOPIC, payload)
@@ -228,7 +246,7 @@ local function checkEventMilestones()
 				publish(ANNOUNCE_TOPIC, message)
 			end
 			if milestone.Key == "Ended" and updatedOk then
-				setLiveEvent(nil)
+				setLiveEvent({Id=HttpService:GenerateGUID(false), Name="Event Ended", Theme="", Target="all", Ended=true, EndAt=os.time()})
 				return
 			end
 		end
@@ -253,7 +271,7 @@ local function handleAdminAction(player: Player, action: any, payload: any)
 			return ok, if ok then "Announcement sent." else "MessagingService unavailable; retry later."
 		end
 		local at = tonumber(payload.At)
-		if not at or at < now + os.time() + 60 or at > os.time() + 90 * 24 * 60 * 60 then
+		if not at or at < os.time() + 60 or at > os.time() + 90 * 24 * 60 * 60 then
 			return false, "Schedule must be at least one minute and no more than 90 days ahead."
 		end
 		local schedule = {Id=HttpService:GenerateGUID(false), Title=title, Body=body, Target=target, JobId=jobId, At=math.floor(at), Status="Pending"}
@@ -272,13 +290,13 @@ local function handleAdminAction(player: Player, action: any, payload: any)
 		local ok = setLiveEvent(event)
 		return ok, if ok then "Live event state published." else "Event storage failed."
 	elseif action == "EndEvent" then
-		local ok = setLiveEvent(nil)
+		local ok = setLiveEvent({Id=HttpService:GenerateGUID(false), Name="Event Ended", Theme="", Target="all", Ended=true, EndAt=os.time()})
 		return ok, if ok then "Live event ended." else "Event storage failed."
 	end
 	return false, "Unknown action."
 end
 
-adminAction.OnServerInvoke = handleAdminAction
+adminAction.OnServerInvoke = handleAdminAction\nadminStatus.OnServerInvoke = function(player: Player) return isAdmin(player) end
 
 function Service.Init()
 	pcall(function()
