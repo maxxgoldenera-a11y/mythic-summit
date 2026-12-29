@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local weatherColor = Lighting:FindFirstChild("MythicWeatherColor") :: ColorCorrectionEffect?
@@ -32,6 +33,22 @@ for _, name in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoi
 	end
 	soundGroups[name] = group
 end
+
+local audioQuality = "High"
+local audioSettingsRemotes = ReplicatedStorage:WaitForChild("MythicAudioSettingsRemotes")
+local getAudioSettings = audioSettingsRemotes:WaitForChild("Get") :: RemoteFunction
+local saveAudioSettings = audioSettingsRemotes:WaitForChild("Save") :: RemoteFunction
+local settingsOk, savedSettings = pcall(function() return getAudioSettings:InvokeServer() end)
+if settingsOk and typeof(savedSettings) == "table" then
+	for _, key in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
+		local value = savedSettings[key]
+		if typeof(value) == "number" then soundGroups[key].Volume = math.clamp(value, 0, 1) end
+	end
+	if savedSettings.Quality == "Low" or savedSettings.Quality == "Medium" or savedSettings.Quality == "High" then
+		audioQuality = savedSettings.Quality
+	end
+end
+player:SetAttribute("MythicAudioQuality", audioQuality)
 
 local function weatherAttribute(zone: string): string
 	return "MythicWeather_" .. string.gsub(zone, "%W", "")
@@ -141,6 +158,28 @@ local function updateZoneAudio()
 	end
 end
 
+
+
+local saveToken = 0
+local function queueSettingsSave()
+	saveToken += 1
+	local token = saveToken
+	task.delay(6, function()
+		if token ~= saveToken then return end
+		local payload = {
+			BackgroundMusic=soundGroups.BackgroundMusic.Volume,
+			AmbientSound=soundGroups.AmbientSound.Volume,
+			SoundEffects=soundGroups.SoundEffects.Volume,
+			CharacterVoice=soundGroups.CharacterVoice.Volume,
+			Quality=audioQuality,
+		}
+		local ok, saved, message = pcall(function() return saveAudioSettings:InvokeServer(payload) end)
+		if not ok or saved ~= true then
+			warn("MYTHIC SUMMIT: audio preference save failed:", message)
+		end
+	end)
+end
+
 local function createAudioPanel()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "MythicAudioSettings"
@@ -209,7 +248,7 @@ local function createAudioPanel()
 		value.Size = UDim2.fromOffset(50, 22)
 		value.Position = UDim2.fromOffset(40, y + 17)
 		value.BackgroundTransparency = 1
-		value.Text = "100%"
+		value.Text = tostring(math.floor(group.Volume * 100 + 0.5)) .. "%"
 		value.TextColor3 = Color3.fromRGB(240, 240, 230)
 		value.Parent = panel
 		local plus = Instance.new("TextButton")
@@ -257,7 +296,7 @@ local function createAudioPanel()
 		button.Activated:Connect(function() applyQuality(value) end)
 		table.insert(qualityButtons, button)
 	end
-	applyQuality("High")
+	quality.Text = "Audio quality: " .. audioQuality
 
 	toggle.Activated:Connect(function() panel.Visible = not panel.Visible end)
 end
