@@ -26,6 +26,14 @@ local definitions = {
 	all_mysteries = {Name="Master of Mysteries", Description="Discover every mystery across all six zones.", Title=""},
 	first_summit = {Name="First Summit", Description="Complete the mountain once.", Title="Summiteer"},
 }
+local categoryByAchievement = {
+	explore_whispering_forest="Exploration", explore_azure_falls="Exploration", explore_forgotten_ridge="Exploration",
+	explore_frozen_reverie="Exploration", explore_heavens_edge="Exploration", explore_celestial_summit="Exploration",
+	climb_whispering_forest="Climbing Progress", climb_azure_falls="Climbing Progress", climb_forgotten_ridge="Climbing Progress",
+	climb_frozen_reverie="Climbing Progress", climb_heavens_edge="Climbing Progress", climb_celestial_summit="Climbing Progress",
+	first_memory="Lonely Soul & Lore", six_memories="Lonely Soul & Lore", lonely_soul_epilogue="Lonely Soul & Lore",
+	first_mystery="Mystery Journal", all_mysteries="Mystery Journal", first_summit="Summit Completion",
+}
 local order = {
 	"explore_whispering_forest","explore_azure_falls","explore_forgotten_ridge","explore_frozen_reverie","explore_heavens_edge","explore_celestial_summit",
 	"climb_whispering_forest","climb_azure_falls","climb_forgotten_ridge","climb_frozen_reverie","climb_heavens_edge","climb_celestial_summit",
@@ -140,7 +148,7 @@ getCatalog.OnServerInvoke = function(player: Player)
 	for _, id in order do
 		local item = definitions[id]
 		table.insert(result, {
-			Id=id, Name=item.Name, Description=item.Description, Title=item.Title, Kind="Achievement",
+			Id=id, Name=item.Name, Description=item.Description, Title=item.Title, Category=categoryByAchievement[id], Kind="Achievement",
 			Unlocked=profile.Achievements[id] == true,
 			Equipped=profile.EquippedTitle == item.Title,
 		})
