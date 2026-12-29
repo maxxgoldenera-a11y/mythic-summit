@@ -36,3 +36,7 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 - Photo Mode provides character focus/free-scene framing, orbit/tilt/zoom controls, four local color filters, and Roblox CaptureService screenshot saving.
 - The gallery requests the player's Roblox Captures permission and displays the current page of locally saved screenshots. Capture files remain in Roblox-managed local storage; the experience does not write arbitrary device files or upload images to its own servers.
 - CaptureService availability, gallery permissions, touch layout, and camera restoration must be verified on supported mobile/PC clients in Studio.
+## Summit Memory Billboard
+- Install `SummitMemoryBillboard.client.lua` in StarterPlayerScripts.
+- Interacting with a tagged Summit Memory Billboard opens the editor and latest public notes. Players can edit or delete their own single note.
+- All submitted text is filtered by TextService on the server. The board is public; users should not submit personal or sensitive information.
