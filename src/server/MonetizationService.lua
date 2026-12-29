@@ -8,14 +8,14 @@ local MonetizationService = {}
 local cache: {[number]: {[string]: boolean}} = {}
 local refreshRevision: {[Player]: number} = {}
 
-local function owns(player: Player, passId: number): boolean
+local function owns(player: Player, passId: number): boolean?
 	if passId <= 0 then return false end
 	local ok, result = pcall(function()
 		return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
 	end)
 	if not ok then
 		warn("MYTHIC SUMMIT: pass ownership check failed", player.UserId, result)
-		return false
+		return nil
 	end
 	return result == true
 end
@@ -24,9 +24,12 @@ function MonetizationService.Refresh(player: Player)
 	local userId = player.UserId
 	local revision = (refreshRevision[player] or 0) + 1
 	refreshRevision[player] = revision
-	local userCache = {}
+	local userCache: {[string]: boolean} = table.clone(cache[userId] or {})
 	for name, passId in Config.GamePasses do
-		userCache[name] = owns(player, passId)
+		local owned = owns(player, passId)
+		-- A failed Marketplace query is unknown, not proof of non-ownership.
+		-- Preserve the last successful result and leave a first-time result unset.
+		if owned ~= nil then userCache[name] = owned end
 	end
 	-- Marketplace ownership checks yield. Do not republish stale results after a
 	-- newer refresh or after the PlayerRemoving cleanup has run.
