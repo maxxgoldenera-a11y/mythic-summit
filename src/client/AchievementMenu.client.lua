@@ -346,7 +346,7 @@ achievementEvent.OnClientEvent:Connect(function(action: string, data: any)
 	if action == "Unlocked" and typeof(data) == "table" then
 		showNotice("Achievement Unlocked: " .. tostring(data.Name))
 		refresh()
-	elseif action == "Progress" or action == "Tracked" then
+	elseif action == "ProgressBatch" or action == "Tracked" then
 		refresh()
 	end
 end)
