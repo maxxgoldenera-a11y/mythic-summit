@@ -34,6 +34,8 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - WorldAtmosphereService
 - SocialHubService
 - AmbientWildlifeService
+- GlobalEventService
+- ServerBrowserService
 
 Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
@@ -129,3 +131,14 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - NPCs are static informational guides only: no questline, personal story, schedule, player profile, or friend system.
 - Tag ambient animal Models with \`AmbientWildlife\`. Each needs a Humanoid and HumanoidRootPart (or PrimaryPart). Optional attributes: \`WanderRadius\` (8–60), \`WanderSpeed\` (3–12), \`ActiveAtNight\`, \`ActiveInDay\`, \`ZoneName\`, and \`RequiredWeather\`.
 - Wildlife behavior is ambient only. Do not add feeding, capture, inventory, or quest prompts to these models.
+
+
+## Global announcements, live events, and server browser
+- \`GlobalEventService\` uses MessagingService for cross-server delivery and DataStore for scheduled announcements/current event state. It filters announcement text with TextService before broadcast.
+- Only the user CreatorId is authorized automatically for user-owned experiences. For group-owned experiences, populate \`Config.AdminUserIds\` with trusted moderator UserIds; leave it empty until approved.
+- Announcement targets: all servers (including private), public servers only, or one exact server JobId. Client remotes cannot publish; every action is checked server-side.
+- Scheduled announcements are claimed with an expiring lease. Delivery is at-least-once across failure boundaries; clients deduplicate message IDs per server session.
+- Live event milestones are generated from durable StartAt/EndAt state. Event themes and reward cosmetics still require Studio assets and configured event content.
+- \`ServerBrowserService\` publishes only public servers to a MemoryStore sorted map, expires stale entries, and validates a selected JobId again before teleporting. Private server IDs/codes are never listed or exposed.
+- Target capacity is 20. Set the actual maximum player count in Creator Dashboard/Studio; the server browser's 20-player check is a matching guard, not a place-capacity setting.
+- Free Private Server pricing and Join Friend permissions are Creator Dashboard/Roblox platform settings, not Lua code. Roblox handles connection recovery while disconnected; saved checkpoints and profile recovery restore progress after a successful rejoin.
