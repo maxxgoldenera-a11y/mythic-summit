@@ -44,7 +44,9 @@ local function onCharacter(player: Player, character: Model)
 	if not humanoid or not humanoid:IsA("Humanoid") then return end
 	humanoid.Died:Connect(function()
 		if player.Parent ~= Players or not Session.IsReady(player) then return end
-		local balance = tonumber(player:GetAttribute("Consumable_revive")) or 0
+		local balance = tonumber(player:GetAttribute("Consumable_revive"))
+		if balance == nil then balance = Inventory.GetBalance(player, "revive") end
+		balance = balance or 0
 		player:SetAttribute("ReviveWindowActive", balance > 0)
 		player:SetAttribute("ReviveWindowExpiresAt", os.time() + math.ceil(WINDOW_SECONDS))
 		player:SetAttribute("ReviveNotice", nil)
@@ -59,6 +61,16 @@ local function onCharacter(player: Player, character: Model)
 	end)
 	local useId = activeUse[player]
 	if useId then task.spawn(finishEffect, player, useId) end
+	local pending = pendingOnJoin[player]
+	if pending and #pending > 0 then
+		task.spawn(function()
+			for _, effect in pending do
+				if player.Parent ~= Players or not Session.IsReady(player) then return end
+				finishEffect(player, effect.UseId)
+			end
+			pendingOnJoin[player] = nil
+		end)
+	end
 end
 
 local function restorePending(player: Player)
@@ -80,10 +92,7 @@ local function restorePending(player: Player)
 	task.spawn(function()
 		for _, effect in pending do
 			if player.Parent ~= Players or not Session.IsReady(player) then return end
-			if finishEffect(player, effect.UseId) then
-				-- Only one revive is allowed to be active at a time.
-				break
-			end
+			finishEffect(player, effect.UseId)
 		end
 		pendingOnJoin[player] = nil
 	end)
