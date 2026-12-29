@@ -122,6 +122,14 @@ local function updateSchedule(schedule: {[string]: any})
 	local ok, result = pcall(function()
 		return store:UpdateAsync("Schedules", function(raw)
 			local list = if typeof(raw) == "table" then raw else {}
+			local now = os.time()
+			for index = #list, 1, -1 do
+				local item = list[index]
+				if typeof(item) == "table" and item.Status == "Delivered"
+					and typeof(item.DeliveredAt) == "number" and now - item.DeliveredAt > 30 * 24 * 60 * 60 then
+					table.remove(list, index)
+				end
+			end
 			local count = 0
 			for _, item in list do if typeof(item) == "table" and item.Status ~= "Delivered" then count += 1 end end
 			if count >= MAX_SCHEDULES then return nil end
@@ -212,7 +220,9 @@ end
 
 local function checkEventMilestones()
 	local ok, event = pcall(function() return store:GetAsync("CurrentEvent") end)
-	if not ok or typeof(event) ~= "table" or event.Ended == true then return end
+	if not ok or typeof(event) ~= "table" then return end
+	deliverEvent(event)
+	if event.Ended == true then return end
 	local now = os.time()
 	local milestones = {
 		{Key="StartingSoon", At=event.StartAt and event.StartAt - 300, Text="Event Starting Soon"},
