@@ -25,7 +25,12 @@ end
 
 function RegionLeaderboardService.SetSummits(userId: number, regionId: string, total: number): boolean
 	local store = getStore(regionId)
-	if not store or total < 0 or total % 1 ~= 0 then return false end
+	if not store or typeof(userId) ~= "number" or userId <= 0 or userId >= math.huge or userId % 1 ~= 0
+		or typeof(total) ~= "number" or total ~= total or total < 0 or total >= math.huge or total % 1 ~= 0 then
+		return false
+	end
+	-- Do not create empty rows for players who have not earned a Summit.
+	if total == 0 then return true end
 	local ok, err = pcall(function()
 		store:UpdateAsync(tostring(userId), function(old)
 			return math.max(0, math.floor(tonumber(old) or 0), total)
@@ -47,7 +52,7 @@ function RegionLeaderboardService.GetTop(regionId: string, limit: number?): ({{U
 	local entries = {}
 	for _, item in page do
 		local userId, score = tonumber(item.key), tonumber(item.value)
-		if userId and score then
+		if userId and score and score > 0 then
 			-- Never trust a regional projection as proof of current membership.
 			-- A delayed old-server write may remain in OrderedDataStore; filter it
 			-- against the authoritative region preference before displaying it.
