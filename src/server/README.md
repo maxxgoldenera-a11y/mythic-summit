@@ -23,6 +23,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - DeveloperProductReceiptLedger
 - ConsumableInventoryService
 - TrailHintService
+- ReviveService
 - ConsumableReceiptService
 - RewardedAuraReceiptService
 - SummitStoryService
@@ -117,7 +118,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Configure product IDs only in `Config.ConsumableProducts` after creating test Developer Products in a separate staging experience.
 - The inventory API's `Consume(player, itemId, useId)` is server-only and returns `(success, newlyConsumed)`. It atomically decrements one balance, records the use ID, and creates a durable pending-effect intent. Reuse the same unique use ID for retries.
 - `GetPendingEffects(player)` returns unacknowledged effects after reconnect. The server must apply each action idempotently, then call `CompleteEffect(player, itemId, useId)`. A replay returns `(true, false)` and must not decrement again; recover the effect only if its pending intent still exists.
-- Revive and Trail Hint gameplay triggers are not yet connected. Their idempotent action handlers and crash/rejoin tests must pass before product IDs are configured.
+- Trail Hint is a server-validated mystery-only clue with a durable 10-minute effect. Revive is available only during a 3.5-second death window, consumes one inventory item, and reloads the character through the existing checkpoint restoration pipeline. Both remain disabled for purchases until product IDs are configured and staging recovery tests pass.
 
 
 ## Checkpoint integrity
@@ -128,7 +129,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 
 ## Social interaction and living world
-- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, `PhotoMode.client.lua`, and `TitleCollection.client.lua` as LocalScripts in StarterPlayerScripts.
+- Install `SocialInteraction.client.lua`, `WorldAtmosphere.client.lua`, `PhotoMode.client.lua`, `TitleCollection.client.lua`, and `RevivePrompt.client.lua` as LocalScripts in StarterPlayerScripts.
 - `SocialInteractionService` creates `ReplicatedStorage.MythicSocialRemotes` and validates emote requests, group membership, proximity, and interaction consent on the server.
 - Group Emote is limited to six players. Direct interactions require a nearby target to accept. No party system or custom friend/profile system is added.
 - The 20 emote and paired interaction animation IDs are intentionally zero placeholders in `SocialInteractionService.lua`. Upload approved animations in Studio and replace IDs before expecting animation playback.
@@ -218,3 +219,11 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Achievement unlocks and title ownership are stored in the existing session-fenced PlayerProfiles record; no additional DataStore or lease fence is introduced.
 - Players may equip one earned title or choose the empty title to hide it. The server verifies ownership before saving selection.
 - Achievement names and rewards are free progression cosmetics. They do not modify movement, checkpoint access, Summit rewards, or ranked eligibility.
+
+
+## Revive setup
+- Install `ReviveService` as a server ModuleScript and `RevivePrompt.client.lua` as a LocalScript in StarterPlayerScripts.
+- Revive can only be requested while the server has opened the short post-death window and the player has an inventory balance. The server consumes the item atomically and calls the normal character respawn pipeline.
+- CheckpointService restores the last durable checkpoint; Revive never grants a checkpoint skip, extra Summit, or ranked advantage.
+- The consumed-effect journal is acknowledged only after a live character and checkpoint data are ready. A pending revive is reconciled after a successful rejoin.
+- Keep `Config.ConsumableProducts.revive` empty until Studio validates death-window timing, manual respawn behavior, simultaneous auto-respawn timing, checkpoint restoration, and crash/rejoin recovery.
