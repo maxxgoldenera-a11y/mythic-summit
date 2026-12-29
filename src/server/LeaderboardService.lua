@@ -51,7 +51,12 @@ local function flush(userId: number)
 end
 
 function LeaderboardService.SetSummits(userId: number, summits: number): boolean
-	if summits < 0 or summits % 1 ~= 0 then return false end
+	if typeof(userId) ~= "number" or userId <= 0 or userId >= math.huge or userId % 1 ~= 0
+		or typeof(summits) ~= "number" or summits ~= summits or summits < 0 or summits >= math.huge or summits % 1 ~= 0 then
+		return false
+	end
+	-- A zero-summit profile should not create a visible empty leaderboard row.
+	if summits == 0 then return true end
 	-- Never let a delayed stale caller replace a higher value already queued.
 	pending[userId] = math.max(pending[userId] or 0, summits)
 
@@ -78,7 +83,7 @@ function LeaderboardService.GetTopSummits(limit: number?): ({{UserId: number, Su
 	for _, entry in result do
 		local userId = tonumber(entry.key)
 		local score = tonumber(entry.value)
-		if userId and score then
+		if userId and score and score > 0 then
 			table.insert(entries, {
 				UserId = userId,
 				Summits = score,
