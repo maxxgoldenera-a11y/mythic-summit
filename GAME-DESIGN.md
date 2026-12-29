@@ -51,14 +51,15 @@ After server-confirmed route completion, present a story choice. Reveal the pano
 ## Progression and monetization boundaries
 - Main Aura catalog: 12 Free, 8 Premium, and 4 Mythic; cosmetics never alter movement, checkpoint access, or obstacle difficulty.
 - Beyond the Summit is earned through the six-fragment story epilogue.
-- A separate Rewarded Ad Aura is planned outside the 24-Aura main catalog. It must be permanent, cosmetic-only, and granted only after a verified rewarded-video receipt. Its identity is not yet approved.
+- A separate Rewarded Ad Aura named **Thunderstorm** is approved outside the 24-Aura main catalog: permanent, cosmetic-only, blue-white electricity surrounding the avatar. Its receipt handler remains dormant; no ad presentation or access flow is enabled.
 - Revive and Trail Hint are optional consumables. Their gameplay effects must be clear, server-authoritative, and never required to complete the mountain.
 
 ## Movement equipment
-- **Windrunner Boots** are an earnable Feet-slot equipment item. The boots remain an inventory icon only and are not attached to or rendered on the avatar.
-- While equipped, the avatar receives a restrained wind effect around the feet; it is subtle while idle and becomes visible during movement. No shoe mesh is shown, preserving the player's outfit.
-- Initial movement modifier proposal: +10% WalkSpeed, with no jump-height bonus. This must be balanced and server-controlled before implementation.
-- Windrunner Boots are not a paid requirement and do not bypass obstacles. Speedrun timing/leaderboard categories must be decided before this modifier is allowed to affect ranked records.
+- **Windrunner Boots** are free and automatically available to every player in their inventory.
+- They provide a permanent +10% WalkSpeed modifier while equipped, with no cooldown and no jump-height bonus.
+- The Tool is an inventory icon only. No shoe mesh is attached to the avatar; restrained wind trails appear around the feet while moving.
+- Every speedrun baseline assumes Windrunner Boots are equipped. A run that disables the boots after timing begins is ineligible for a personal best.
+- Boots are optional for progression and never bypass obstacles.
 
 ## Personal-best timing
 - A timed run starts only on a fresh Base Camp expedition, after the server observes the player deliberately moving away from spawn.
@@ -66,3 +67,28 @@ After server-confirmed route completion, present a story choice. Reveal the pano
 - Rejoining at a saved checkpoint can still complete the expedition, but that partial run cannot submit a personal best.
 - The personal-best duration is stored atomically with the expedition's idempotent Summit receipt. A global ranked board is not enabled until movement-modifier categories and route validation are finalized.
 - Donations support the experience and must not grant gameplay advantages.
+
+
+## Social interaction and Base Camp
+- Built-in Roblox emotes remain available alongside 20 free MYTHIC SUMMIT emotes across Greeting & Social, Celebration, Adventure, Relaxation, and Group Interaction.
+- Group Emote supports up to six players. There is no Party System.
+- Nearby player interactions: High Five, Handshake, Wave, Fist Bump, and Friendly Greeting. Every interaction requires the other player to accept.
+- No custom Player Profile or custom Friend System; use Roblox's built-in friend and privacy controls.
+- Base Camp Social Hub includes an optional campfire gathering, guitar activity, interactive seating, and a photo gathering area.
+- Base Camp NPCs are informational only: Mountain Keeper, Mountain Guide, Equipment Manager, and Camp Caretaker. No NPC questlines, personal story arcs, or schedules.
+
+## Living world and audio
+- Day/night, dynamic weather, and wind apply to Base Camp and all six zones. Weather changes gradually and each zone retains its own weather identity.
+- Wind moves only non-collidable foliage and atmospheric effects; it never changes obstacle physics or route safety.
+- Ambient wildlife is scenery only. Players can observe and photograph animals but cannot feed, capture, or quest with them.
+- Each zone has distinct ambient sound and original background music. Soundtrack cues react to important obstacles, summit approach, Lonely Soul story scenes, and Memory Fragment discovery.
+- Audio settings are separate for Background Music, Ambient Sound, Sound Effects, and Character Voice, with Low/Medium/High optional audio-layer quality. Preferences persist in the player profile.
+
+## Multiplayer and live events
+- Target capacity is 20 players per server. Use Roblox-native Join Friend and privacy settings.
+- Private Servers should be free where the Creator Dashboard permits a zero-Robux price. Private server codes are never exposed through the custom public Server Browser.
+- No region selector; Roblox matchmaking chooses server region.
+- Public Server Browser lists available public instances. Roblox-native Private Server discovery remains separate.
+- Reconnection is platform-managed. Persisted profile/checkpoint recovery restores progress after the player successfully rejoins.
+- Creator-authorized announcements can target all servers (including private), public servers, or one exact server. Scheduled announcements and global Live Event milestones use server messaging and durable state.
+- Seasonal themes: Winter, Summer, Anniversary, Spring, and Autumn. Each can decorate Base Camp and grant free permanent cosmetics of equal status. No rarity tiers, Event Journal, or seasonal mini-games.
