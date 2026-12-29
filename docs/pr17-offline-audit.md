@@ -89,3 +89,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - The selected MysteryId is persisted in the consumable pending-effect record. Reconnect recovery therefore restores the same mystery clue rather than selecting a different nearby clue.
 - Pending inventory recovery fails closed: the use control remains unavailable until the pending-effect list is read successfully.
 - Luau Syntax Validation run #413 caught an extra `end` in the TrailHintService mystery-point loop. The parser block was corrected in commit `a33d0ca0eab334ec768fc4e6b18b5124116008fc`; run #416 compiled all repository Luau files successfully.
+## Follow-up implementation — Mobile Aura performance
+- Added `ParticleRateMultiplier` to the replicated Aura effect folder so client rendering can follow the same adaptive movement/zone state.
+- Added `AuraVisualQuality.client.lua`: touch-first clients locally scale all replicated Aura particle rates to 55%; desktop/controller clients retain full authored rates.
+- This is a visual-only client optimization. Device-specific particle budget and thermal/performance behavior still require Studio/device profiling.
