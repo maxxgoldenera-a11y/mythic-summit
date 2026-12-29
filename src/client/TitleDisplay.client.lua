@@ -2,6 +2,7 @@
 -- Local overhead title display. Titles are server-authorized Player attributes.
 
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 
 local localPlayer = Players.LocalPlayer
 local playerGuis: {[Player]: BillboardGui} = {}
@@ -57,7 +58,11 @@ local function updateTitle(player: Player)
 		label.TextColor3 = Color3.fromRGB(238, 198, 104)
 		label.TextStrokeColor3 = Color3.fromRGB(74, 55, 24)
 		local gradient = label:FindFirstChildOfClass("UIGradient")
-		if not gradient then gradient = Instance.new("UIGradient"); gradient.Parent = label end
+		if not gradient then
+			gradient = Instance.new("UIGradient")
+			gradient.Parent = label
+			TweenService:Create(gradient, TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, false), {Rotation=360}):Play()
+		end
 		gradient.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 231, 158)),
 			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(198, 151, 63)),
