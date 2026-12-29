@@ -95,7 +95,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added `AuraVisualQuality.client.lua`: touch-first clients locally scale all replicated Aura particle rates to 55%; desktop/controller clients retain full authored rates.
 - This is a visual-only client optimization. Device-specific particle budget and thermal/performance behavior still require Studio/device profiling.
 ## Final source validation snapshot
-- Latest PR head Luau Syntax Validation run #428 passed: all repository Luau files compiled with the pinned compiler.
+- Latest PR head Luau Syntax Validation run #480 passed: all repository Luau files compiled with the pinned compiler, including the achievement/title, Revive, and Mystery Journal source.
 - This is syntax-only validation. No Roblox Studio engine, physics, animation, CaptureService, Marketplace, MessagingService, DataStore staging, multiplayer, or device-performance tests are represented by this result.
 
 ## Follow-up implementation — Achievements and Title Collection
@@ -119,3 +119,9 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Mystery names, descriptions, and illustration asset IDs live under ServerStorage. Locked entries return no identifying content and render as black silhouettes with question marks.
 - 100% of all registered mysteries grants only the permanent cosmetic title `Master of Mysteries`. No category badges or gameplay rewards are granted.
 - No arbitrary mystery count or mystery story content was invented. World entries, final descriptions, illustration assets, and Studio placement remain pending.
+
+
+## Current approved achievement structure
+- The registry contains exactly 18 achievements: six Exploration, six Climbing Progress, three Lonely Soul & Lore, two Mystery Journal, and one Summit Completion.
+- Six Exploration milestones trigger on first reaching each zone's opening checkpoint; six Climbing Progress milestones trigger on each zone's final checkpoint. The three Lore milestones track first Memory Fragment, all six Memory Fragments, and epilogue completion. Mystery Journal milestones track first discovery and 100% completion; they grant no separate badge/title. First Summit is the single Summit Completion achievement.
+- Achievement title rewards remain permanent and cosmetic. `Master of Mysteries` is a separate special title granted only for 100% of all registered mysteries.
