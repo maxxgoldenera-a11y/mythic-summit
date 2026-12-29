@@ -64,7 +64,7 @@ local function runAnimal(instance: Instance)
 				task.wait(2)
 			else
 				local angle = math.random() * math.pi * 2
-				local distance = math.random(6, radius)
+				local distance = math.random(6, math.floor(radius))
 				local destination = origin + Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance)
 				local path = PathfindingService:CreatePath({AgentRadius=2, AgentHeight=5, AgentCanJump=true})
 				local ok = pcall(function() path:ComputeAsync(root.Position, destination) end)
