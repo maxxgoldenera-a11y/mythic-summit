@@ -44,7 +44,12 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 ## Main progress HUD
 - Install `MythicHUD.client.lua` in StarterPlayerScripts.
 - Displays Summit count, checkpoint progress/name, current zone, and server-started run timer. It auto-hides after 12 seconds of inactivity and retains a Show UI control; the user can explicitly hide it.
-- The HUD opens the six-fragment Memory Journal, the full six-zone Mystery Journal, and the Achievements & Titles collection through local BindableEvent signals.
+- The HUD opens the six-fragment Memory Journal, the full six-zone Mystery Journal, the Achievements & Titles collection, and the Inventory panel through local BindableEvent signals.
+
+## Inventory
+- Install `Inventory.client.lua` in StarterPlayerScripts alongside `MythicHUD.client.lua`.
+- The panel displays server-published Revive and Trail Hint balances. It is intentionally read-only: Trail Hint and Revive continue to use their dedicated contextual controls and server-validated handlers.
+- A dash indicates the balance has not loaded; it is not treated as zero. The panel does not grant items, spend items, or expose purchase controls.
 
 ## Memory Journal
 - Install `MysteryJournal.client.lua` in StarterPlayerScripts alongside `MythicHUD.client.lua`.
