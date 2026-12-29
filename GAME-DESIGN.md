@@ -53,4 +53,10 @@ After server-confirmed route completion, present a story choice. Reveal the pano
 - Beyond the Summit is earned through the six-fragment story epilogue.
 - A separate Rewarded Ad Aura is planned outside the 24-Aura main catalog. It must be permanent, cosmetic-only, and granted only after a verified rewarded-video receipt. Its identity is not yet approved.
 - Revive and Trail Hint are optional consumables. Their gameplay effects must be clear, server-authoritative, and never required to complete the mountain.
+
+## Movement equipment
+- **Windrunner Boots** are an earnable Feet-slot equipment item. The boots remain an inventory icon only and are not attached to or rendered on the avatar.
+- While equipped, the avatar receives a restrained wind effect around the feet; it is subtle while idle and becomes visible during movement. No shoe mesh is shown, preserving the player's outfit.
+- Initial movement modifier proposal: +10% WalkSpeed, with no jump-height bonus. This must be balanced and server-controlled before implementation.
+- Windrunner Boots are not a paid requirement and do not bypass obstacles. Speedrun timing/leaderboard categories must be decided before this modifier is allowed to affect ranked records.
 - Donations support the experience and must not grant gameplay advantages.
