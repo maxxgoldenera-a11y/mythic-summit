@@ -139,7 +139,7 @@ end
 local function setupPlayer(player: Player)
 	player:SetAttribute("WindrunnerBootsOwned", true)
 	if player:GetAttribute("WindrunnerBootsEquipped") == nil then
-		player:SetAttribute("WindrunnerBootsEquipped", true)
+		player:SetAttribute("WindrunnerBootsEquipped", false)
 	end
 	local backpack = player:WaitForChild("Backpack", 10)
 	local starterGear = player:WaitForChild("StarterGear", 10)
