@@ -78,6 +78,59 @@ local function updateWeather()
 	end
 end
 
+
+
+local function currentZone(): string
+	local zone = player:GetAttribute("CurrentMountainZone")
+	return if typeof(zone) == "string" and zone ~= "" then zone else "Base Camp"
+end
+
+local function currentWeather(zone: string): string
+	local weather = Workspace:GetAttribute(weatherAttribute(zone))
+	return if typeof(weather) == "string" then weather else "Clear"
+end
+
+local soundTweenTokens: {[Sound]: number} = {}
+local function updateZoneAudio()
+	local zone = currentZone()
+	local weather = currentWeather(zone)
+	local hour = Lighting.ClockTime
+	local cue = player:GetAttribute("MythicAudioCue")
+	for _, instance in CollectionService:GetTagged("MythicAudio") do
+		if not instance:IsA("Sound") then continue end
+		local sound = instance
+		local soundZone = sound:GetAttribute("ZoneName")
+		local soundWeather = sound:GetAttribute("WeatherKind")
+		local timeOfDay = sound:GetAttribute("TimeOfDay")
+		local cueName = sound:GetAttribute("CueName")
+		local kind = sound:GetAttribute("AudioKind")
+		local matches = (soundZone == nil or soundZone == zone or soundZone == "*")
+			and (soundWeather == nil or soundWeather == weather)
+			and (timeOfDay == nil or (timeOfDay == "Night" and (hour >= 18 or hour <= 6)) or (timeOfDay == "Day" and hour > 6 and hour < 18))
+			and (cueName == nil or cueName == cue)
+		local group = soundGroups[if typeof(kind) == "string" then kind else "SoundEffects"]
+		if group then sound.SoundGroup = group end
+		local baseVolume = tonumber(sound:GetAttribute("MythicBaseVolume"))
+		if not baseVolume then
+			baseVolume = sound.Volume
+			sound:SetAttribute("MythicBaseVolume", baseVolume)
+		end
+		local targetVolume = if matches then baseVolume else 0
+		local token = (soundTweenTokens[sound] or 0) + 1
+		soundTweenTokens[sound] = token
+		if matches then
+			if not sound.IsPlaying then sound:Play() end
+			TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=targetVolume}):Play()
+		elseif sound.IsPlaying then
+			local tween = TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=0})
+			tween:Play()
+			task.delay(2.1, function()
+				if soundTweenTokens[sound] == token and sound.Parent and sound.Volume <= 0.01 then sound:Stop() end
+			end)
+		end
+	end
+end
+
 local function createAudioPanel()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "MythicAudioSettings"
@@ -224,10 +277,10 @@ CollectionService:GetInstanceRemovedSignal("WindAnimated"):Connect(function(inst
 
 local weatherConnections = {}
 for _, attribute in {"CurrentMountainZone"} do
-	table.insert(weatherConnections, player:GetAttributeChangedSignal(attribute):Connect(updateWeather))
+	table.insert(weatherConnections, player:GetAttributeChangedSignal(attribute):Connect(function() updateWeather(); updateZoneAudio() end))
 end
 for _, zone in {"Base Camp", "Whispering Forest", "Azure Falls", "Forgotten Ridge", "Frozen Reverie", "Heaven's Edge", "Celestial Summit"} do
-	table.insert(weatherConnections, Workspace:GetAttributeChangedSignal(weatherAttribute(zone)):Connect(updateWeather))
+	table.insert(weatherConnections, Workspace:GetAttributeChangedSignal(weatherAttribute(zone)):Connect(function() updateWeather(); updateZoneAudio() end))
 end
 
 RunService.RenderStepped:Connect(function()
@@ -240,10 +293,15 @@ RunService.RenderStepped:Connect(function()
 			local amplitude = tonumber(instance:GetAttribute("WindAmplitude")) or 0.025
 			local frequency = tonumber(instance:GetAttribute("WindFrequency")) or 1.2
 			local angle = math.sin(now * frequency + info.Phase) * amplitude * strength
-			instance.CFrame = info.Base * CFrame.Angles(0, 0, angle)
+			local direction = Workspace:GetAttribute("MythicWindDirection")
+			local wind = if typeof(direction) == "Vector3" then direction else Vector3.new(1, 0, 0)
+			instance.CFrame = info.Base * CFrame.Angles(wind.Z * angle, 0, -wind.X * angle)
 		end
 	end
 end)
 
 updateWeather()
+updateZoneAudio()
+Lighting:GetPropertyChangedSignal("ClockTime"):Connect(updateZoneAudio)
+CollectionService:GetInstanceAddedSignal("MythicAudio"):Connect(updateZoneAudio)
 createAudioPanel()
