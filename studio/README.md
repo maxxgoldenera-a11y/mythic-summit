@@ -30,7 +30,7 @@ This is a one-time Roblox Studio Command Bar script that generates the first pla
 ### Scope and limitations
 - This is a greybox generator, not final terrain/art, polished obstacle scripting, animation, lighting, or audio.
 - Cameo avatars are not generated because approved Roblox UserIds are still required.
-- Moving obstacles, Speed Coil, NPC dialogue, cutscenes, and the final social wheel are not implemented by this script.
+- Moving obstacles are included as greybox prototypes. Windrunner Boots (inventory item plus foot-wind effect), NPC dialogue, final cinematic art, and the social wheel are not implemented by this script.
 - Existing server services must be installed separately in their documented Roblox service locations.
 - Do not publish based on the generated blockout alone. Verify every checkpoint, finish trigger, prompt, Aura zone, mobile collision, performance, and multiplayer behavior in Studio.
 - Rerunning the script replaces the generated folder. Keep custom work outside that folder or it will be deleted on regeneration.
