@@ -162,7 +162,7 @@ The server controller clamps timing and angle values to safe ranges. The generat
 
 ## Windrunner Boots
 - `WindrunnerBootsService` grants every player a free Tool named `Windrunner Boots` in Backpack/StarterGear. The Tool has no Handle or avatar shoe mesh.
-- Select/hold the Tool and activate it to toggle the permanent +10% WalkSpeed modifier. It is equipped by default and has no cooldown.
+- Select/hold the Tool and activate it to toggle the permanent +10% WalkSpeed modifier. It starts unequipped; the player selects the Tool and taps to equip, then taps again while holding it to unequip. There is no cooldown.
 - Foot wind trails are generated locally on R6/R15 leg parts while moving. No shoe model is attached.
 - Personal-best eligibility is tied to the +10% baseline: if boots are disabled after a timed run starts, that run cannot submit a PB even if boots are re-equipped later. A fresh expedition can qualify again.
 - Test Tool activation on touch, keyboard, and gamepad; confirm the inventory icon does not block other mobile UI.
