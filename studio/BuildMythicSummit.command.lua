@@ -138,6 +138,10 @@ local fragmentIds = {
 -- Keep these ranges aligned with CheckpointService's 18 checkpoint definitions.
 local zoneFirstCheckpoint = {1, 4, 7, 10, 13, 17}
 local zoneLastCheckpoint = {3, 6, 9, 12, 16, 18}
+local zoneFolders: {[number]: Folder} = {}
+for zoneIndex, zoneName in zoneNames do
+ zoneFolders[zoneIndex] = folder(string.format("%02d_%s", zoneIndex, zoneName), world)
+end
 
 local function getZoneIndex(checkpointId: number): number
  for zoneIndex = 1, #zoneLastCheckpoint do
@@ -206,7 +210,7 @@ for checkpointId = 1, 18 do
  local point = routePoint(checkpointId)
  points[checkpointId] = point
  local zoneIndex = getZoneIndex(checkpointId)
- local zoneFolder = folder(string.format("%02d_%s", zoneIndex, zoneNames[zoneIndex]), world)
+ local zoneFolder = zoneFolders[zoneIndex]
  local platformColor = if zoneIndex == 1 then palette.Moss
   elseif zoneIndex == 2 then palette.Azure
   elseif zoneIndex == 3 then palette.Ruin
@@ -437,7 +441,7 @@ epilogue.Transparency = 0.2
 epilogue.CanCollide = false
 CollectionService:AddTag(epilogue, "LonelySoulEpilogue")
 makePrompt(epilogue, "Reflect", "The Waiting Place")
-makeSign("WaitingPlaceInscription", "I KEPT YOUR PLACE.", CFrame.new(benchBase + Vector3.new(0, 11, -13)), signs)
+makeSign("WaitingPlaceInscription", "I KEPT YOUR PLACE.", CFrame.new(benchBase + Vector3.new(0, 11, -13)) * CFrame.Angles(0, math.rad(180), 0), signs)
 
 -- Final creator echo silhouette is intentionally symbolic, not a horror NPC.
 local echo = folder("CreatorsEchoSilhouette", world)
