@@ -117,6 +117,9 @@ local function refreshAttributes(player: Player)
 	end
 	player:SetAttribute("AchievementCompletedCount", completed)
 	player:SetAttribute("EquippedTitle", progression.EquippedTitle or "")
+	local equippedName = ""
+	for _, title in TITLES do if title.Id == progression.EquippedTitle then equippedName = title.Name break end end
+	player:SetAttribute("EquippedTitleName", equippedName)
 	player:SetAttribute("TitlesHidden", progression.TitlesHidden == true)
 end
 
