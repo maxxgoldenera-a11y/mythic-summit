@@ -356,7 +356,10 @@ function PlayerDataService.EquipTitle(player: Player, title: string): boolean
 	while saving[userId] do task.wait(0.05) end
 	saving[userId] = true
 	local profile = profiles[userId]
-	if title ~= "" and (not profile or profile.OwnedTitles[title] ~= true) then return false end
+	if title ~= "" and (not profile or profile.OwnedTitles[title] ~= true) then
+		saving[userId] = nil
+		return false
+	end
 	local ok, result = pcall(function()
 		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
 			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
