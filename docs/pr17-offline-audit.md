@@ -39,8 +39,8 @@ Status: source syntax passes the pinned Luau compiler. No Roblox Studio runtime 
 
 These are already approved design systems but still need offline implementation or Studio assets:
 - Mystery Journal UI and complete mystery registry (story Memory Fragment collection is separate).
-- Full data-driven Mystery Journal registry and Mystery Journal-specific achievements; the six Memory Fragment story journal is implemented separately.
-- Achievement/Title system is now implemented with 18 server-derived achievements, persistent earned titles, equip/hide controls, and replicated overhead title display. The main HUD exists; an expanded achievement tracker is part of the Title Collection panel.
+- Final Mystery Journal world content still needs authoring: MysteryId entries, names/descriptions, original illustrations, and tagged trigger placement. The six-category, six-zone discovery framework, secure server-side content reveal, progress UI, and persistence are implemented.
+- Achievement/Title system is implemented with the approved 18-category structure (6 Exploration, 6 Climbing Progress, 3 Lonely Soul & Lore, 2 Mystery Journal, 1 Summit Completion), persistent earned titles, equip/hide controls, and replicated overhead title display. The main HUD exists; the Title Collection panel displays unlock requirements.
 - Photo Mode and Roblox CaptureService screenshot saving/local gallery browser are now implemented in `PhotoMode.client.lua`; pose/expressions, full visual-polish review, and device compatibility remain Studio gates.
 - TextService-filtered Summit Memory Billboard is implemented with one session-fenced note per player, cross-server latest-note index, and owner edit/delete; multi-server and filter behavior remain staging gates.
 - Revive and Trail Hint gameplay handlers are implemented with atomic inventory spending and durable pending-effect recovery. Revive uses a short post-death window and the existing checkpoint respawn pipeline; product IDs remain disabled pending staging tests.
@@ -110,3 +110,12 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Use is server-validated and atomically consumes one inventory item. Character reload follows the normal Roblox respawn path; CheckpointService restores the last durable checkpoint.
 - The pending-effect record is acknowledged only after a living character and checkpoint data are available. A successful rejoin reconciles an interrupted revive.
 - `Config.ConsumableProducts` remains empty; automatic respawn race, checkpoint restoration, and crash/rejoin behavior still require staging/Studio validation.
+
+
+## Follow-up implementation — Full Mystery Journal
+- Added `MysteryDiscoveryService.lua` and `MysteryDiscoveryJournal.client.lua`; the existing six-fragment Lonely Soul Memory Journal remains separate.
+- Implemented the six approved categories: Hidden Location, Ancient Artifact, Secret Passage, Environmental Secret, Lonely Soul Memory, and Easter Egg.
+- Implemented six exact zones, per-zone/overall completion derived from registered entries, proximity or prompt discovery, and durable discovery state in the existing session-fenced PlayerProfiles record.
+- Mystery names, descriptions, and illustration asset IDs live under ServerStorage. Locked entries return no identifying content and render as black silhouettes with question marks.
+- 100% of all registered mysteries grants only the permanent cosmetic title `Master of Mysteries`. No category badges or gameplay rewards are granted.
+- No arbitrary mystery count or mystery story content was invented. World entries, final descriptions, illustration assets, and Studio placement remain pending.
