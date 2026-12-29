@@ -121,13 +121,52 @@ local galleryClose = makeButton(galleryPanel, "CloseGallery", "CLOSE", UDim2.new
 local galleryScroll = Instance.new("ScrollingFrame")
 galleryScroll.Name = "Captures"
 galleryScroll.Position = UDim2.fromOffset(10, 44)
-galleryScroll.Size = UDim2.new(1, -20, 1, -54)
+galleryScroll.Size = UDim2.new(1, -20, 1, -92)
 galleryScroll.BackgroundTransparency = 1
 galleryScroll.BorderSizePixel = 0
 galleryScroll.ScrollBarThickness = 6
 galleryScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 galleryScroll.CanvasSize = UDim2.fromOffset(0, 0)
 galleryScroll.Parent = galleryPanel
+local galleryMore = makeButton(galleryPanel, "LoadMoreCaptures", "LOAD MORE", UDim2.new(0.5, -54, 1, -40), UDim2.fromOffset(108, 30))
+galleryMore.Visible = false
+local galleryPages: any = nil
+local galleryCount = 0
+
+local function appendGalleryPage(page: {any})
+	for _, capture in page do
+		galleryCount += 1
+		local index = galleryCount
+		local tile = Instance.new("Frame")
+		tile.Name = "Capture" .. tostring(index)
+		tile.BackgroundColor3 = Color3.fromRGB(38, 46, 54)
+		tile.BorderSizePixel = 0
+		tile.LayoutOrder = index
+		tile.Parent = galleryScroll
+		local preview = Instance.new("ImageLabel")
+		preview.Name = "Preview"
+		preview.Position = UDim2.fromOffset(5, 5)
+		preview.Size = UDim2.new(1, -10, 1, -36)
+		preview.BackgroundColor3 = Color3.fromRGB(12, 16, 20)
+		preview.ScaleType = Enum.ScaleType.Fit
+		preview.Parent = tile
+		local previewOk = pcall(function()
+			preview.Image = Content.fromObject(capture)
+		end)
+		if not previewOk then preview:Destroy() end
+		local dateLabel = Instance.new("TextLabel")
+		dateLabel.BackgroundTransparency = 1
+		dateLabel.Position = UDim2.new(0, 6, 1, -28)
+		dateLabel.Size = UDim2.new(1, -12, 0, 22)
+		dateLabel.Font = Enum.Font.Gotham
+		dateLabel.TextSize = 11
+		dateLabel.TextColor3 = Color3.fromRGB(220, 230, 235)
+		dateLabel.Text = capture.CaptureTime:FormatLocalTime("LL", "en-us")
+		dateLabel.Parent = tile
+	end
+	galleryMore.Visible = galleryPages ~= nil and not galleryPages.IsFinished
+end
+
 local galleryGrid = Instance.new("UIGridLayout")
 galleryGrid.CellSize = UDim2.new(0.5, -8, 0, 132)
 galleryGrid.CellPadding = UDim2.fromOffset(8, 8)
@@ -168,6 +207,21 @@ local function updateCamera()
 end
 
 galleryClose.Activated:Connect(function() galleryPanel.Visible = false; galleryOpen = false end)
+galleryMore.Activated:Connect(function()
+	if busy or not galleryPages or galleryPages.IsFinished then return end
+	busy = true
+	status.Text = "Loading more captures…"
+	task.spawn(function()
+		local ok = pcall(function() galleryPages:AdvanceToNextPageAsync() end)
+		if ok then
+			appendGalleryPage(galleryPages:GetCurrentPage())
+			status.Text = tostring(galleryCount) .. " screenshot(s) loaded"
+		else
+			status.Text = "Could not load the next gallery page"
+		end
+		busy = false
+	end)
+end)
 
 local function enterPhotoMode()
 	if active then return end
@@ -284,41 +338,15 @@ addControl("Gallery", "Gallery", function()
 			busy = false
 			return
 		end
-		local page = pages:GetCurrentPage()
+		galleryPages = pages
+		galleryCount = 0
 		for _, child in galleryScroll:GetChildren() do
 			if child:IsA("Frame") then child:Destroy() end
 		end
-		for index, capture in page do
-			local tile = Instance.new("Frame")
-			tile.Name = "Capture" .. tostring(index)
-			tile.BackgroundColor3 = Color3.fromRGB(38, 46, 54)
-			tile.BorderSizePixel = 0
-			tile.LayoutOrder = index
-			tile.Parent = galleryScroll
-			local preview = Instance.new("ImageLabel")
-			preview.Name = "Preview"
-			preview.Position = UDim2.fromOffset(5, 5)
-			preview.Size = UDim2.new(1, -10, 1, -36)
-			preview.BackgroundColor3 = Color3.fromRGB(12, 16, 20)
-			preview.ScaleType = Enum.ScaleType.Fit
-			preview.Parent = tile
-			local previewOk = pcall(function()
-				preview.Image = Content.fromObject(capture)
-			end)
-			if not previewOk then preview:Destroy() end
-			local dateLabel = Instance.new("TextLabel")
-			dateLabel.BackgroundTransparency = 1
-			dateLabel.Position = UDim2.new(0, 6, 1, -28)
-			dateLabel.Size = UDim2.new(1, -12, 0, 22)
-			dateLabel.Font = Enum.Font.Gotham
-			dateLabel.TextSize = 11
-			dateLabel.TextColor3 = Color3.fromRGB(220, 230, 235)
-			dateLabel.Text = capture.CaptureTime:FormatLocalTime("LL", "en-us")
-			dateLabel.Parent = tile
-		end
+		appendGalleryPage(pages:GetCurrentPage())
 		galleryPanel.Visible = true
 		galleryOpen = true
-		status.Text = tostring(#page) .. " screenshot(s) loaded"
+		status.Text = tostring(galleryCount) .. " screenshot(s) loaded"
 		busy = false
 		-- Gallery entries are local Roblox Capture objects; no image bytes are
 		-- uploaded to this experience or copied to an arbitrary filesystem.
