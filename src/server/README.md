@@ -180,5 +180,6 @@ The server controller clamps timing and angle values to safe ranges. The generat
 - Tag a physical Workspace BasePart with `TopSpeedrunBoard` to render the global Top 100.
 - PlayerProfiles remains the source of truth for personal bests. The OrderedDataStore is a derived projection, reconciled on join and updated after a valid PB.
 - Lower time is better. Only validated runs from 30 seconds through 24 hours are accepted; zero and invalid values never appear. A player's projection only improves and cannot be overwritten by a slower run.
+- `Config.SpeedrunLeaderboardEnabled` defaults to `false`. Do not enable it until server-side route-integrity validation and exploit-resistance tests pass in staging; current checkpoint travel gates deter simple teleports but are not a complete anti-cheat proof.
 - The Top 100 board refreshes every 60 seconds. Username lookup is cached per server. If DataStore reads fail, the board shows an unavailable state rather than stale fabricated results.
 - Studio/staging must validate OrderedDataStore ascending order, tie behavior, API budget, 100-row scrolling, and leaderboard projection recovery after a failed write.
