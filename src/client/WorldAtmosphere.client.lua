@@ -91,6 +91,8 @@ local function currentWeather(zone: string): string
 end
 
 local soundTweenTokens: {[Sound]: number} = {}
+local audioTargets: {[Sound]: number} = {}
+local audioQuality = "High"
 local function updateZoneAudio()
 	local zone = currentZone()
 	local weather = currentWeather(zone)
@@ -116,17 +118,22 @@ local function updateZoneAudio()
 			sound:SetAttribute("MythicBaseVolume", baseVolume)
 		end
 		local targetVolume = if matches then baseVolume else 0
-		local token = (soundTweenTokens[sound] or 0) + 1
-		soundTweenTokens[sound] = token
-		if matches then
-			if not sound.IsPlaying then sound:Play() end
-			TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=targetVolume}):Play()
-		elseif sound.IsPlaying then
-			local tween = TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=0})
-			tween:Play()
-			task.delay(2.1, function()
-				if soundTweenTokens[sound] == token and sound.Parent and sound.Volume <= 0.01 then sound:Stop() end
-			end)
+		if audioTargets[sound] ~= targetVolume then
+			local token = (soundTweenTokens[sound] or 0) + 1
+			soundTweenTokens[sound] = token
+			audioTargets[sound] = targetVolume
+			if targetVolume > 0 then
+				if not sound.IsPlaying then sound:Play() end
+				TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=targetVolume}):Play()
+			elseif sound.IsPlaying then
+				local tween = TweenService:Create(sound, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Volume=0})
+				tween:Play()
+				task.delay(2.1, function()
+					if soundTweenTokens[sound] == token and sound.Parent and sound.Volume <= 0.01 then sound:Stop() end
+				end)
+			end
+		elseif targetVolume > 0 and not sound.IsPlaying then
+			sound:Play()
 		end
 	end
 end
@@ -227,26 +234,12 @@ local function createAudioPanel()
 	quality.TextSize = 10
 	quality.Parent = panel
 
-	local selectedQuality = "High"
 	local qualityButtons = {}
 	local function applyQuality(value: string)
-		selectedQuality = value
+		audioQuality = value
 		player:SetAttribute("MythicAudioQuality", value)
-		for _, sound in CollectionService:GetTagged("AudioQualityMedium") do
-			if sound:IsA("Sound") then
-				local original = tonumber(sound:GetAttribute("MythicOriginalVolume")) or sound.Volume
-				sound:SetAttribute("MythicOriginalVolume", original)
-				sound.Volume = if value == "Low" then 0 else original
-			end
-		end
-		for _, sound in CollectionService:GetTagged("AudioQualityHigh") do
-			if sound:IsA("Sound") then
-				local original = tonumber(sound:GetAttribute("MythicOriginalVolume")) or sound.Volume
-				sound:SetAttribute("MythicOriginalVolume", original)
-				sound.Volume = if value == "High" then original else 0
-			end
-		end
 		quality.Text = "Audio quality: " .. value
+		updateZoneAudio()
 	end
 	for index, value in {"Low", "Medium", "High"} do
 		local button = Instance.new("TextButton")
@@ -304,4 +297,5 @@ updateWeather()
 updateZoneAudio()
 Lighting:GetPropertyChangedSignal("ClockTime"):Connect(updateZoneAudio)
 CollectionService:GetInstanceAddedSignal("MythicAudio"):Connect(updateZoneAudio)
+CollectionService:GetInstanceRemovedSignal("MythicAudio"):Connect(updateZoneAudio)
 createAudioPanel()
