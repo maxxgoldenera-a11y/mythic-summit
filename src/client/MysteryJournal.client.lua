@@ -72,7 +72,7 @@ close.Parent = panel
 
 local zoneProgressLabel = Instance.new("TextLabel")
 zoneProgressLabel.Size = UDim2.new(1, -16, 0, 16)
-zoneProgressLabel.Position = UDim2.fromOffset(8, 84)
+zoneProgressLabel.Position = UDim2.fromOffset(8, 94)
 zoneProgressLabel.BackgroundTransparency = 1
 zoneProgressLabel.Text = "0 / 0 • 0%"
 zoneProgressLabel.TextColor3 = Color3.fromRGB(255, 224, 164)
@@ -99,8 +99,8 @@ zoneBar.BackgroundTransparency = 1
 zoneBar.Parent = panel
 
 local list = Instance.new("ScrollingFrame")
-list.Size = UDim2.fromOffset(132, 278)
-list.Position = UDim2.fromOffset(8, 101)
+list.Size = UDim2.fromOffset(132, 250)
+list.Position = UDim2.fromOffset(8, 112)
 list.BackgroundColor3 = Color3.fromRGB(65, 49, 36)
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 4
@@ -115,8 +115,8 @@ listLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 end)
 
 local detail = Instance.new("Frame")
-detail.Size = UDim2.fromOffset(184, 278)
-detail.Position = UDim2.fromOffset(148, 101)
+detail.Size = UDim2.fromOffset(184, 250)
+detail.Position = UDim2.fromOffset(148, 112)
 detail.BackgroundColor3 = Color3.fromRGB(72, 55, 40)
 detail.Parent = panel
 Instance.new("UICorner", detail).CornerRadius = UDim.new(0, 7)
