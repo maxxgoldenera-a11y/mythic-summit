@@ -60,6 +60,17 @@ header.TextSize = 15
 header.TextXAlignment = Enum.TextXAlignment.Left
 header.Parent = panel
 
+local archiveButton = Instance.new("TextButton")
+archiveButton.Size = UDim2.fromOffset(68, 24)
+archiveButton.Position = UDim2.new(1, -112, 0, 8)
+archiveButton.Text = "ARCHIVE"
+archiveButton.BackgroundColor3 = Color3.fromRGB(82, 61, 44)
+archiveButton.TextColor3 = Color3.fromRGB(255, 230, 185)
+archiveButton.Font = Enum.Font.GothamBold
+archiveButton.TextSize = 9
+archiveButton.Parent = panel
+Instance.new("UICorner", archiveButton).CornerRadius = UDim.new(0, 5)
+
 local close = Instance.new("TextButton")
 close.Size = UDim2.fromOffset(30, 28)
 close.Position = UDim2.new(1, -36, 0, 6)
@@ -175,6 +186,60 @@ description.TextYAlignment = Enum.TextYAlignment.Top
 description.TextXAlignment = Enum.TextXAlignment.Left
 description.Parent = detail
 
+local archiveFrame = Instance.new("Frame")
+archiveFrame.Size = UDim2.new(1, -16, 0, 298)
+archiveFrame.Position = UDim2.fromOffset(8, 64)
+archiveFrame.BackgroundTransparency = 1
+archiveFrame.Visible = false
+archiveFrame.Parent = panel
+
+local archiveList = Instance.new("ScrollingFrame")
+archiveList.Size = UDim2.fromOffset(132, 294)
+archiveList.BackgroundColor3 = Color3.fromRGB(65, 49, 36)
+archiveList.BorderSizePixel = 0
+archiveList.ScrollBarThickness = 4
+archiveList.CanvasSize = UDim2.new()
+archiveList.Parent = archiveFrame
+Instance.new("UICorner", archiveList).CornerRadius = UDim.new(0, 7)
+local archiveLayout = Instance.new("UIListLayout")
+archiveLayout.Padding = UDim.new(0, 4)
+archiveLayout.Parent = archiveList
+archiveLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	archiveList.CanvasSize = UDim2.fromOffset(0, archiveLayout.AbsoluteContentSize.Y + 8)
+end)
+
+local archiveDetail = Instance.new("Frame")
+archiveDetail.Size = UDim2.fromOffset(184, 294)
+archiveDetail.Position = UDim2.fromOffset(140, 0)
+archiveDetail.BackgroundColor3 = Color3.fromRGB(72, 55, 40)
+archiveDetail.Parent = archiveFrame
+Instance.new("UICorner", archiveDetail).CornerRadius = UDim.new(0, 7)
+
+local archiveName = Instance.new("TextLabel")
+archiveName.Size = UDim2.new(1, -16, 0, 38)
+archiveName.Position = UDim2.fromOffset(8, 8)
+archiveName.BackgroundTransparency = 1
+archiveName.Text = "Story Archive"
+archiveName.TextColor3 = Color3.fromRGB(255, 226, 170)
+archiveName.Font = Enum.Font.GothamBold
+archiveName.TextSize = 13
+archiveName.TextWrapped = true
+archiveName.TextXAlignment = Enum.TextXAlignment.Left
+archiveName.Parent = archiveDetail
+
+local archiveText = Instance.new("TextLabel")
+archiveText.Size = UDim2.new(1, -16, 1, -56)
+archiveText.Position = UDim2.fromOffset(8, 48)
+archiveText.BackgroundTransparency = 1
+archiveText.Text = "Completed story dialogue will be kept here."
+archiveText.TextColor3 = Color3.fromRGB(230, 220, 202)
+archiveText.Font = Enum.Font.Gotham
+archiveText.TextSize = 11
+archiveText.TextWrapped = true
+archiveText.TextYAlignment = Enum.TextYAlignment.Top
+archiveText.TextXAlignment = Enum.TextXAlignment.Left
+archiveText.Parent = archiveDetail
+
 local footer = Instance.new("TextLabel")
 footer.Size = UDim2.new(1, -16, 0, 18)
 footer.Position = UDim2.new(0, 8, 1, -22)
@@ -200,6 +265,8 @@ Instance.new("UICorner", notice).CornerRadius = UDim.new(0, 8)
 local journalData: any = nil
 local selectedZone = ZONES[1].Full
 local selectedId: string? = nil
+local archiveSelectedId: string? = nil
+local archiveMode = false
 local noticeToken = 0
 
 local function showNotice(message: string)
@@ -260,6 +327,20 @@ end
 
 local function render()
 	if not journalData then return end
+	if archiveMode then renderArchive(); return end
+	archiveFrame.Visible = false
+	archiveButton.Text = "ARCHIVE"
+	zoneBar.Visible = true
+	zoneProgressLabel.Visible = true
+	list.Visible = true
+	detail.Visible = true
+	if archiveMode then renderArchive(); return end
+	archiveFrame.Visible = false
+	archiveButton.Text = "ARCHIVE"
+	zoneBar.Visible = true
+	zoneProgressLabel.Visible = true
+	list.Visible = true
+	detail.Visible = true
 	local found, total = journalData.Found or 0, journalData.Total or 0
 	local percent = if total > 0 then math.floor((found / total) * 100 + 0.5) else 0
 	totalProgress.Text = string.format("Discoveries: %d / %d (%d%%)", found, total, journalData.TotalPercent or percent)
@@ -345,11 +426,17 @@ local function refresh()
 end
 
 local function openJournal()
+	archiveMode = false
 	panel.Visible = true
 	panel.Size = UDim2.fromOffset(320, 370)
 	TweenService:Create(panel, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size=UDim2.fromOffset(340, 390)}):Play()
 	refresh()
 end
+
+archiveButton.Activated:Connect(function()
+	archiveMode = not archiveMode
+	if journalData then render() else refresh() end
+end)
 
 toggle.Activated:Connect(function()
 	if panel.Visible then panel.Visible = false else openJournal() end
