@@ -64,6 +64,7 @@ function PlayerDataService.IsLoaded(player: Player): boolean
 end
 
 function PlayerDataService.GetProfile(player: Player): Profile?
+	if not PlayerDataService.IsLoaded(player) then return nil end
 	return profiles[player.UserId]
 end
 
@@ -199,7 +200,13 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 			local stored = sanitize(raw)
 			-- Do not overwrite an increment that may have happened in another server.
 			stored.Summits = math.max(stored.Summits, snapshot.Summits)
-			stored.BestTimeMs = math.max(stored.BestTimeMs, snapshot.BestTimeMs)
+			-- BestTimeMs is a duration, so a smaller positive value is better.
+			-- Zero means "no recorded run" and must never erase a valid time.
+			if snapshot.BestTimeMs > 0 then
+				stored.BestTimeMs = if stored.BestTimeMs > 0
+					then math.min(stored.BestTimeMs, snapshot.BestTimeMs)
+					else snapshot.BestTimeMs
+			end
 			-- Never regress the durable expedition receipt from a newer UpdateAsync award.
 			if not stored.LastAwardedExpeditionId and snapshot.LastAwardedExpeditionId then
 				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
