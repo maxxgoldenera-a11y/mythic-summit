@@ -44,6 +44,7 @@ local function build(part: BasePart): SurfaceGui
 	gui.LightInfluence = 0
 	gui.Parent = part
 	local root = Instance.new("Frame")
+	root.Name = "Root"
 	root.Size = UDim2.fromScale(1, 1)
 	root.BackgroundColor3 = Color3.fromRGB(18, 23, 29)
 	root.BorderSizePixel = 0
