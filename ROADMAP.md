@@ -28,7 +28,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Test session contention, stale writes, shutdown flush, DataStore outages, and join bursts in a separate staging universe.
 - [ ] Test full route completion, respawn, reconnect, and summit interruption recovery in Studio.
 - [ ] Add/verify comprehensive anti-teleport and movement validation before competitive ranking.
-- [ ] Add Summit badge and measured best-time pipeline. Best-time category rules must account for movement modifiers before a competitive global board is enabled.
+- [ ] Add Summit badge and measured best-time pipeline. The profile now merges a lower positive BestTimeMs correctly, but no trusted route timer or public leaderboard is implemented. Best-time category rules must account for movement modifiers before a competitive global board is enabled.
 
 ## Phase 3 — Summit story and Memory Fragments
 - [x] Server-controlled Solo/Duo story selection scaffold.
@@ -61,6 +61,7 @@ Status: **development kit; not Studio-verified**. A checked item means source/co
 - [ ] Verify all six AuraZone volumes and exact ZoneName attributes in Studio; Base Camp remains the default zone.
 - [ ] Studio-test purchases, DataStore recovery, respawn/rejoin, multiplayer visibility, and low-end Android performance.
 - [ ] Implement and test the VIP nameplate/lounge.
+- [ ] Implement Windrunner Boots as an earnable Feet-slot item: no shoe mesh on the avatar, restrained wind VFX around the feet, and the proposed +10% movement modifier only after server-side balancing. Decide ranked speedrun treatment before enabling the modifier.
 - [ ] Design the separate Rewarded Ad Aura as a future optional cosmetic outside the 24-Aura main catalog; its identity is not approved. Keep its receipt handler dormant and its IDs empty; no ad presentation or access flow is part of this development pass.
 
 ## Phase 6 — Donations and community
