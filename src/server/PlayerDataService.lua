@@ -321,6 +321,9 @@ function PlayerDataService.UnlockAchievement(player: Player, achievementId: stri
 		or not PlayerDataService.IsLoaded(player) then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	saving[userId] = true
 	local newlyUnlocked = false
 	local ok, result = pcall(function()
 		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
@@ -335,6 +338,7 @@ function PlayerDataService.UnlockAchievement(player: Player, achievementId: stri
 			return data
 		end)
 	end)
+	saving[userId] = nil
 	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
 		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		warn("MYTHIC SUMMIT: achievement save failed", player.UserId, achievementId, result)
@@ -348,7 +352,10 @@ function PlayerDataService.EquipTitle(player: Player, title: string): boolean
 	if typeof(title) ~= "string" or #title > 32 or not PlayerDataService.IsLoaded(player) then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
-	local profile = profiles[player.UserId]
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	saving[userId] = true
+	local profile = profiles[userId]
 	if title ~= "" and (not profile or profile.OwnedTitles[title] ~= true) then return false end
 	local ok, result = pcall(function()
 		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
@@ -362,6 +369,7 @@ function PlayerDataService.EquipTitle(player: Player, title: string): boolean
 			return data
 		end)
 	end)
+	saving[userId] = nil
 	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
 		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
 		warn("MYTHIC SUMMIT: title equip save failed", player.UserId, result)
