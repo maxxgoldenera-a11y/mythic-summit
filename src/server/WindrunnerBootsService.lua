@@ -123,7 +123,8 @@ local function ensureTool(player: Player)
 	end
 
 	local backpackTool = backpack:FindFirstChild(TOOL_NAME)
-	if not backpackTool then
+	local characterTool = player.Character and player.Character:FindFirstChild(TOOL_NAME)
+	if not backpackTool and not characterTool then
 		local template = starterGear:FindFirstChild(TOOL_NAME)
 		if template and template:IsA("Tool") then
 			backpackTool = template:Clone()
@@ -131,7 +132,8 @@ local function ensureTool(player: Player)
 			backpackTool.Parent = backpack
 		end
 	end
-	if backpackTool and backpackTool:IsA("Tool") then attachTool(player, backpackTool) end
+	local activeTool = backpackTool or characterTool
+	if activeTool and activeTool:IsA("Tool") then attachTool(player, activeTool) end
 end
 
 local function setupPlayer(player: Player)
@@ -142,7 +144,6 @@ local function setupPlayer(player: Player)
 	local backpack = player:WaitForChild("Backpack", 10)
 	local starterGear = player:WaitForChild("StarterGear", 10)
 	if backpack and starterGear then
-		ensureTool(player)
 		backpack.ChildAdded:Connect(function(child)
 			if not child:IsA("Tool") or child.Name ~= TOOL_NAME then return end
 			for _, existing in backpack:GetChildren() do
@@ -153,6 +154,7 @@ local function setupPlayer(player: Player)
 			end
 			attachTool(player, child)
 		end)
+		ensureTool(player)
 	end
 	player.CharacterAdded:Connect(function(character)
 		task.defer(ensureTool, player)
