@@ -72,6 +72,9 @@ local function publish(player: Player)
 	local count = countCollected(profile)
 	player:SetAttribute("MemoryFragmentsCollected", count)
 	player:SetAttribute("MemoryFragmentsTotal", FRAGMENT_COUNT)
+	for fragmentId in FRAGMENTS do
+		player:SetAttribute("MemoryFragment_" .. fragmentId, profile.Collected[fragmentId] == true)
+	end
 	player:SetAttribute("LonelySoulEpilogueUnlocked", count == FRAGMENT_COUNT)
 	player:SetAttribute("LonelySoulEpilogueCompleted", profile.EpilogueCompleted)
 end
