@@ -48,11 +48,14 @@ local function sanitize(raw: any): AuraProfile
 	return profile
 end
 
-local function save(userId: number, playerOverride: Player?): boolean
+local function save(player: Player): boolean
+	local userId = player.UserId
 	while saveLocks[userId] do task.wait(0.05) end
+	-- Keep the exact Player instance that requested the write. Looking up by
+	-- UserId after a yield could accidentally let a departing session write into
+	-- a rapid rejoin's newer generation.
 	local profile = profiles[userId]
-	local player = playerOverride or Players:GetPlayerByUserId(userId)
-	if not profile or not player or not Session.IsReady(player) then return false end
+	if not profile or not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
 	if not generation then return false end
 	saveLocks[userId] = true
@@ -138,7 +141,7 @@ local function refreshFreeUnlocks(player: Player)
 			changedProfile = true
 		end
 	end
-	if changedProfile then save(player.UserId) end
+	if changedProfile then save(player) end
 end
 
 local function loadPlayer(player: Player)
@@ -259,7 +262,7 @@ end
 
 function AuraService.Flush(player: Player): boolean
 	if not profiles[player.UserId] then return true end
-	return save(player.UserId, player)
+	return save(player)
 end
 
 function AuraService.Init()
@@ -332,7 +335,9 @@ function AuraService.Init()
 	task.spawn(function()
 		while true do
 			task.wait(Config.AutosaveIntervalSeconds)
-			for userId in profiles do task.spawn(save, userId) end
+			for _, player in Players:GetPlayers() do
+				if profiles[player.UserId] then task.spawn(save, player) end
+			end
 		end
 	end)
 	-- ProfileSessionCoordinator is the sole shutdown owner. AuraService.Flush
