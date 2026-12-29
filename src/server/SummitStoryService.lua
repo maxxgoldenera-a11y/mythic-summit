@@ -9,7 +9,7 @@ local CollectionService = game:GetService("CollectionService")
 local Service = {}
 local remote: RemoteEvent
 local pending: {[number]: {fromUserId: number, expiresAt: number}} = {}
-local activeStory: {[number]: {id: string, startedAt: number, expiresAt: number}} = {}
+local activeStory: {[number]: {id: string, startedAt: number, expiresAt: number, mode: string}} = {}
 local MIN_STORY_COMPLETION_SECONDS = 8
 local STORY_SESSION_TTL = 5 * 60
 local lastInvite: {[number]: number} = {}
@@ -57,7 +57,7 @@ function Service.Init()
 				local current = activeStory[player.UserId]
 				if player.Parent ~= Players or not current or current.id ~= storyId then return end
 				activeStory[player.UserId] = nil
-				AchievementService.RecordStoryComplete(player)
+				AchievementService.RecordStoryComplete(player, current.mode)
 				player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
 			end
 			local remaining = MIN_STORY_COMPLETION_SECONDS - (now - active.startedAt)
@@ -66,7 +66,7 @@ function Service.Init()
 			if not atSummit(player) or not hasRecentSummit(player) then return end
 			lastSummit[player.UserId] = nil
 			local storyId = "solo-" .. tostring(player.UserId) .. "-" .. tostring(os.time())
-			activeStory[player.UserId] = {id=storyId, startedAt=now, expiresAt=now + STORY_SESSION_TTL}
+			activeStory[player.UserId] = {id=storyId, startedAt=now, expiresAt=now + STORY_SESSION_TTL, mode="Solo"}
 			player:SetAttribute("MythicAudioCue", "LonelySoul")
 			send(player, "PlayStory", {mode = "Solo", storyId=storyId})
 		elseif action == "Invite" then
@@ -101,7 +101,7 @@ function Service.Init()
 			lastSummit[player.UserId] = nil
 			lastSummit[inviter.UserId] = nil
 			local id = tostring(os.time()) .. "-" .. tostring(math.min(player.UserId, inviter.UserId))
-			activeStory[player.UserId] = {id=id, startedAt=now, expiresAt=now + STORY_SESSION_TTL}
+			activeStory[player.UserId] = {id=id, startedAt=now, expiresAt=now + STORY_SESSION_TTL, mode="Duo"}
 			activeStory[inviter.UserId] = {id=id, startedAt=now, expiresAt=now + STORY_SESSION_TTL}
 			player:SetAttribute("MythicAudioCue", "LonelySoul")
 			send(player, "PlayStory", {mode="Duo", partnerName=inviter.DisplayName, storyId=id})
