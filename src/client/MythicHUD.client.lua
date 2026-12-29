@@ -87,7 +87,7 @@ local function setHidden(hidden: boolean)
 	stats.Visible = not hidden and not userHidden
 	timerPanel.Visible = not hidden and not userHidden
 	hideButton.Visible = not hidden and not userHidden
-	showButton.Visible = hidden and not userHidden
+	showButton.Visible = hidden or userHidden
 end
 
 local function formatTime(seconds: number): string
@@ -122,7 +122,7 @@ hideButton.Activated:Connect(function()
 	stats.Visible = false
 	timerPanel.Visible = false
 	hideButton.Visible = false
-	showButton.Visible = false
+	showButton.Visible = true
 end)
 showButton.Activated:Connect(function()
 	userHidden = false
