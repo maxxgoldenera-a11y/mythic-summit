@@ -1,0 +1,64 @@
+name: Luau Syntax Validation
+
+on:
+  pull_request:
+    paths:
+      - "src/**/*.lua"
+      - "studio/**/*.lua"
+      - ".github/workflows/luau-syntax.yml"
+  push:
+    branches:
+      - main
+      - "feat/**"
+    paths:
+      - "src/**/*.lua"
+      - "studio/**/*.lua"
+      - ".github/workflows/luau-syntax.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Compile Luau source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pinned Luau compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/luau-ubuntu.zip"
+          install_dir="$RUNNER_TEMP/luau"
+          curl --fail --location --silent --show-error \
+            https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip \
+            --output "$archive"
+          echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  $archive" | sha256sum --check
+          mkdir -p "$install_dir"
+          unzip -q "$archive" -d "$install_dir"
+          compiler="$(find "$install_dir" -type f -name luau-compile -print -quit)"
+          if [ -z "$compiler" ]; then
+            echo "luau-compile was not found in the pinned release archive."
+            exit 1
+          fi
+          chmod +x "$compiler"
+          echo "LUAU_COMPILER=$compiler" >> "$GITHUB_ENV"
+
+      - name: Compile all repository Luau files
+        shell: bash
+        run: |
+          set -euo pipefail
+          compiler="$LUAU_COMPILER"
+          mapfile -d '' files < <(find src studio -type f -name '*.lua' -print0)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No Luau files found."
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            echo "Checking $file"
+            "$compiler" "$file" >/dev/null
+          done
+          echo "Successfully compiled ${#files[@]} Luau files."

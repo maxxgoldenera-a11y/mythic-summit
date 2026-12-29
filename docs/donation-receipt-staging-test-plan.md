@@ -14,7 +14,7 @@ Applies to: `feat/donation-receipt-hardening` / PR #15.
 ## Preconditions
 
 - Each staging Developer Product ID maps to exactly `true` in `Config.DonationProducts`.
-- `ProcessReceipt` is assigned once by `DonationReceiptService.Init()`.
+- `ProcessReceipt` is assigned exactly once by `DeveloperProductReceiptRouter.Init()` after all configured product-family handlers register.
 - DataStore access is enabled only in the staging universe.
 - A clean test donor account has no prior staging receipt ledger or donor ranking entry.
 - Record the initial `LifetimeDonatedRobux`, the selected receipt shard `Total` and the aggregate index's summed subtotals, and OrderedDataStore donor total.

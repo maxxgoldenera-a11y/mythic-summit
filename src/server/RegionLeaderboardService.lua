@@ -1,12 +1,20 @@
 --!strict
--- Regional summit ranking indexes. Region IDs are allowlisted by RegionService.
+-- Regional OrderedDataStores are derived indexes only.
+-- The Regions DataStore is authoritative for a player's current region.
 local DataStoreService = game:GetService("DataStoreService")
+local Config = require(script.Parent.Config)
+
 local RegionLeaderboardService = {}
 local stores: {[string]: OrderedDataStore} = {}
+local regionStore = DataStoreService:GetDataStore(Config.DataStores.Regions)
+local regionReadOptions = Instance.new("DataStoreGetOptions")
+regionReadOptions.UseCache = false
+
 local allowed = {
 	["ID"]="Indonesia", ["ID-JB"]="Jawa Barat", ["ID-JB-BDG"]="Bandung",
 	["ID-JK"]="DKI Jakarta", ["ID-JT"]="Jawa Timur", ["ID-JT-SBY"]="Surabaya",
 }
+
 local function getStore(regionId: string): OrderedDataStore?
 	if not allowed[regionId] then return nil end
 	if not stores[regionId] then
@@ -14,27 +22,53 @@ local function getStore(regionId: string): OrderedDataStore?
 	end
 	return stores[regionId]
 end
+
 function RegionLeaderboardService.SetSummits(userId: number, regionId: string, total: number): boolean
 	local store = getStore(regionId)
-	if not store or total < 0 or total % 1 ~= 0 then return false end
-	local ok, err = pcall(function() store:UpdateAsync(tostring(userId), function(old)
-		return math.max(0, math.floor(tonumber(old) or 0), total)
-	end) end)
+	if not store or typeof(userId) ~= "number" or userId <= 0 or userId >= math.huge or userId % 1 ~= 0
+		or typeof(total) ~= "number" or total ~= total or total < 0 or total >= math.huge or total % 1 ~= 0 then
+		return false
+	end
+	-- Do not create empty rows for players who have not earned a Summit.
+	if total == 0 then return true end
+	local ok, err = pcall(function()
+		store:UpdateAsync(tostring(userId), function(old)
+			return math.max(0, math.floor(tonumber(old) or 0), total)
+		end)
+	end)
 	if not ok then warn("MYTHIC SUMMIT: regional ranking write failed", regionId, err) end
 	return ok
 end
+
 function RegionLeaderboardService.GetTop(regionId: string, limit: number?): ({{UserId: number, Summits: number}}?, string?)
-	local store = getStore(regionId)
-	if not store then return nil, "Unknown region" end
-	local ok, result = pcall(function()
-		return store:GetSortedAsync(false, math.clamp(math.floor(limit or 10), 1, 50)):GetCurrentPage()
+	local orderedStore = getStore(regionId)
+	if not orderedStore then return nil, "Unknown region" end
+
+	local ok, page = pcall(function()
+		return orderedStore:GetSortedAsync(false, math.clamp(math.floor(limit or 10), 1, 50)):GetCurrentPage()
 	end)
 	if not ok then return nil, "Regional ranking temporarily unavailable" end
+
 	local entries = {}
-	for _, item in result do
+	for _, item in page do
 		local userId, score = tonumber(item.key), tonumber(item.value)
-		if userId and score then table.insert(entries, {UserId=userId, Summits=score}) end
+		if userId and score and score > 0 then
+			-- Never trust a regional projection as proof of current membership.
+			-- A delayed old-server write may remain in OrderedDataStore; filter it
+			-- against the authoritative region preference before displaying it.
+			local regionOk, regionData = pcall(function()
+				return regionStore:GetAsync(tostring(userId), regionReadOptions)
+			end)
+			if not regionOk then
+				warn("MYTHIC SUMMIT: regional membership verification failed", userId, regionData)
+				return nil, "Regional ranking temporarily unavailable"
+			end
+			if typeof(regionData) == "table" and regionData.RegionId == regionId then
+				table.insert(entries, {UserId = userId, Summits = score})
+			end
+		end
 	end
 	return entries, nil
 end
+
 return RegionLeaderboardService

@@ -18,13 +18,27 @@ local profiles: {[number]: AuraProfile} = {}
 local loaded: {[number]: boolean} = {}
 local saveLocks: {[number]: boolean} = {}
 local lastRequest: {[number]: number} = {}
+local lastEntitlementRefresh: {[number]: number} = {}
 local zoneConnections: {[number]: RBXScriptConnection} = {}
+local profileGenerations: {[number]: number} = {}
+local characterConnectionOwners: {[number]: Player} = {}
+local attributeConnectionOwners: {[number]: Player} = {}
+local characterAddedConnections: {[number]: RBXScriptConnection} = {}
+local playerAttributeConnections: {[number]: {RBXScriptConnection}} = {}
+local boundCharacters = setmetatable({}, {__mode = "k"})
 local remote: RemoteFunction
 local changed: RemoteEvent
 local REQUEST_COOLDOWN = 0.35
+local ENTITLEMENT_REFRESH_COOLDOWN = 15
 
 local function newProfile(): AuraProfile
 	return {Owned = {}, Equipped = nil}
+end
+
+local function hasCurrentProfile(player: Player): boolean
+	local generation = Session.GetGeneration(player)
+	return loaded[player.UserId] == true and generation ~= nil
+		and profileGenerations[player.UserId] == generation and profiles[player.UserId] ~= nil
 end
 
 local function sanitize(raw: any): AuraProfile
@@ -43,19 +57,23 @@ local function sanitize(raw: any): AuraProfile
 	return profile
 end
 
-local function save(userId: number): boolean
+local function save(player: Player): boolean
+	local userId = player.UserId
 	while saveLocks[userId] do task.wait(0.05) end
+	-- Keep the exact Player instance that requested the write. Looking up by
+	-- UserId after a yield could accidentally let a departing session write into
+	-- a rapid rejoin's newer generation.
 	local profile = profiles[userId]
-	local player = Players:GetPlayerByUserId(userId)
-	if not profile or not player or not Session.IsReady(player) then return false end
+	if not profile or not Session.IsReady(player) then return false end
 	local generation = Session.GetGeneration(player)
-	if not generation then return false end
+	if not generation or profileGenerations[userId] ~= generation then return false end
 	saveLocks[userId] = true
 	local snapshot = sanitize(profile)
 	local ok, result
 	for attempt = 1, 3 do
 		ok, result = pcall(function()
 			return store:UpdateAsync(tostring(userId), function(raw)
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local stored = sanitize(raw)
 				for auraId, owned in snapshot.Owned do
@@ -68,9 +86,12 @@ local function save(userId: number): boolean
 		end)
 		if ok and typeof(result) == "table" and result.SessionGeneration == generation then
 			saveLocks[userId] = nil
-			return true
+			-- A committed write is durable, but a lease lost during the yield must
+			-- not let this server continue publishing stale Aura state.
+			return Session.IsReady(player) and Session.GetGeneration(player) == generation
 		end
 		warn("MYTHIC SUMMIT: Aura save attempt failed or session fence rejected write", userId, attempt, result)
+		if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then break end
 		if attempt < 3 then task.wait(2 ^ attempt) end
 	end
 	saveLocks[userId] = nil
@@ -79,7 +100,7 @@ end
 
 local function hasAccess(player: Player, definition): boolean
 	local profile = profiles[player.UserId]
-	if not profile then return false end
+	if not profile or profileGenerations[player.UserId] ~= Session.GetGeneration(player) then return false end
 	if definition.Tier == "Free" then
 		return profile.Owned[definition.Id] == true
 	end
@@ -109,7 +130,7 @@ end
 local function applyEquipped(player: Player)
 	local profile = profiles[player.UserId]
 	local character = player.Character
-	if not profile or not character then return end
+	if not profile or not hasCurrentProfile(player) or not character then return end
 	local definition = profile.Equipped and AuraConfig.Get(profile.Equipped)
 	if not definition or not hasAccess(player, definition) then
 		AuraEffects.Clear(character)
@@ -121,7 +142,7 @@ end
 
 local function refreshFreeUnlocks(player: Player)
 	local profile = profiles[player.UserId]
-	if not profile or not Session.IsReady(player) then return end
+	if not profile or not hasCurrentProfile(player) then return end
 	local summits = math.max(0, math.floor(player:GetAttribute("Summits") or 0))
 	local changedProfile = false
 	for _, definition in AuraConfig.Auras do
@@ -130,7 +151,7 @@ local function refreshFreeUnlocks(player: Player)
 			changedProfile = true
 		end
 	end
-	if changedProfile then save(player.UserId) end
+	if changedProfile then save(player) end
 end
 
 local function loadPlayer(player: Player)
@@ -159,6 +180,10 @@ local function loadPlayer(player: Player)
 		return
 	end
 	if player.Parent ~= Players then return end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		player:SetAttribute("AuraDataUnavailable", true)
+		return
+	end
 	if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then
 		player:SetAttribute("AuraDataUnavailable", true)
 		warn("MYTHIC SUMMIT: Aura session generation mismatch after fenced load", player.UserId)
@@ -166,12 +191,16 @@ local function loadPlayer(player: Player)
 	end
 	player:SetAttribute("AuraDataUnavailable", false)
 	profiles[player.UserId] = sanitize(raw)
+	profileGenerations[player.UserId] = generation
 	loaded[player.UserId] = true
 	AuraPurchaseService.Refresh(player)
-	refreshFreeUnlocks(player)
-	if profiles[player.UserId].Equipped and not hasAccess(player, AuraConfig.Get(profiles[player.UserId].Equipped)) then
-		profiles[player.UserId].Equipped = nil
+	-- Marketplace ownership checks yield; do not continue publishing Aura state
+	-- if the profile lease changed while those checks were in flight.
+	if player.Parent ~= Players or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		player:SetAttribute("AuraDataUnavailable", true)
+		return
 	end
+	refreshFreeUnlocks(player)
 	player.CharacterAdded:Connect(function()
 		task.wait(0.5)
 		applyEquipped(player)
@@ -180,7 +209,7 @@ local function loadPlayer(player: Player)
 end
 
 local function invoke(player: Player, action: string, value: any?)
-	if not loaded[player.UserId] or not Session.IsReady(player) then return {ok = false, message = "Aura data belum siap atau sesi tidak tersedia."} end
+	if not hasCurrentProfile(player) or not Session.IsReady(player) then return {ok = false, message = "Aura data belum siap atau sesi tidak tersedia."} end
 	local now = os.clock()
 	if now - (lastRequest[player.UserId] or 0) < REQUEST_COOLDOWN then
 		return {ok = false, message = "Tunggu sebentar sebelum mencoba lagi."}
@@ -199,7 +228,7 @@ local function invoke(player: Player, action: string, value: any?)
 		end
 		local previousEquipped = profile.Equipped
 		profile.Equipped = value
-		if not save(player.UserId) then
+		if not save(player) then
 			profile.Equipped = previousEquipped
 			return {ok = false, message = "Aura gagal disimpan. Coba lagi."}
 		end
@@ -209,7 +238,7 @@ local function invoke(player: Player, action: string, value: any?)
 	elseif action == "Unequip" then
 		local previousEquipped = profile.Equipped
 		profile.Equipped = nil
-		if not save(player.UserId) then
+		if not save(player) then
 			profile.Equipped = previousEquipped
 			return {ok = false, message = "Perubahan gagal disimpan. Coba lagi."}
 		end
@@ -217,7 +246,13 @@ local function invoke(player: Player, action: string, value: any?)
 		changed:FireClient(player, "Updated")
 		return {ok = true, equipped = nil}
 	elseif action == "RefreshEntitlements" then
+		local refreshNow = os.clock()
+		if refreshNow - (lastEntitlementRefresh[player.UserId] or 0) < ENTITLEMENT_REFRESH_COOLDOWN then
+			return {ok = true, catalog = catalogFor(player), equipped = profile.Equipped, refreshThrottled = true}
+		end
+		lastEntitlementRefresh[player.UserId] = refreshNow
 		AuraPurchaseService.Refresh(player)
+		if not Session.IsReady(player) then return {ok = false, message = "Sesi profil berubah. Coba lagi."} end
 		return {ok = true, catalog = catalogFor(player), equipped = profile.Equipped}
 	end
 	return {ok = false, message = "Permintaan tidak dikenal."}
@@ -227,18 +262,18 @@ function AuraService.GrantAura(player: Player, auraId: string): boolean
 	-- Server-only reward hook. Never expose this function through a client RemoteEvent.
 	local definition = AuraConfig.Get(auraId)
 	local profile = profiles[player.UserId]
-	if not definition or not profile or not loaded[player.UserId] or not Session.IsReady(player) then return false end
+	if not definition or not profile or not hasCurrentProfile(player) or not Session.IsReady(player) then return false end
 	local wasOwned = profile.Owned[auraId] == true
 	profile.Owned[auraId] = true
-	local saved = save(player.UserId)
+	local saved = save(player)
 	if not saved and not wasOwned then profile.Owned[auraId] = nil end
 	if saved then changed:FireClient(player, "Updated") end
 	return saved
 end
 
 function AuraService.Flush(player: Player): boolean
-	if not profiles[player.UserId] then return true end
-	return save(player.UserId)
+	if not hasCurrentProfile(player) then return true end
+	return save(player)
 end
 
 function AuraService.Init()
@@ -257,43 +292,84 @@ function AuraService.Init()
 	remote.OnServerInvoke = invoke
 
 	AuraPurchaseService.Init()
-	Players.PlayerAdded:Connect(function(player)
-		player:GetAttributeChangedSignal("Summits"):Connect(function()
-			if loaded[player.UserId] then refreshFreeUnlocks(player) end
-		end)
-		task.spawn(loadPlayer, player)
-	end)
-	for _, player in Players:GetPlayers() do
-		player:GetAttributeChangedSignal("Summits"):Connect(function()
-			if loaded[player.UserId] then refreshFreeUnlocks(player) end
-		end)
+	local function bindPlayer(player: Player)
+		-- Immediately clear replicated cosmetic effects when the coordinator
+		-- marks this Player instance unavailable or its lease is lost.
+		local previousConnections = playerAttributeConnections[player.UserId]
+		if previousConnections then
+			for _, connection in previousConnections do connection:Disconnect() end
+		end
+		playerAttributeConnections[player.UserId] = {
+			player:GetAttributeChangedSignal("Summits"):Connect(function()
+				if loaded[player.UserId] then refreshFreeUnlocks(player) end
+			end),
+			player:GetAttributeChangedSignal("ProfileSessionReady"):Connect(function()
+				if not Session.IsReady(player) and player.Character then
+					AuraEffects.Clear(player.Character)
+				end
+			end),
+			player:GetAttributeChangedSignal("ProfileSessionUnavailable"):Connect(function()
+				if player:GetAttribute("ProfileSessionUnavailable") == true and player.Character then
+					AuraEffects.Clear(player.Character)
+				end
+			end),
+		}
+		attributeConnectionOwners[player.UserId] = player
 		task.spawn(loadPlayer, player)
 	end
+	Players.PlayerAdded:Connect(bindPlayer)
+	for _, player in Players:GetPlayers() do bindPlayer(player) end
 	Players.PlayerRemoving:Connect(function(player)
-		save(player.UserId)
+		local userId = player.UserId
 		if player.Character then AuraEffects.Clear(player.Character) end
-		profiles[player.UserId] = nil
-		loaded[player.UserId] = nil
-		lastRequest[player.UserId] = nil
-		local zoneConnection = zoneConnections[player.UserId]
-		if zoneConnection then zoneConnection:Disconnect() end
-		zoneConnections[player.UserId] = nil
+		local removingGeneration = profileGenerations[userId] or Session.GetGeneration(player)
+		if characterConnectionOwners[userId] == player then
+			local characterConnection = characterAddedConnections[userId]
+			if characterConnection then characterConnection:Disconnect() end
+			characterAddedConnections[userId] = nil
+			characterConnectionOwners[userId] = nil
+		end
+		if attributeConnectionOwners[userId] == player then
+			local attributeConnections = playerAttributeConnections[userId]
+			if attributeConnections then
+				for _, connection in attributeConnections do connection:Disconnect() end
+			end
+			playerAttributeConnections[userId] = nil
+			attributeConnectionOwners[userId] = nil
+		end
+		-- Keep the cached profile available to the coordinator's flush barrier.
+		task.spawn(function()
+			while Session.IsReady(player) do task.wait(0.05) end
+			-- A delayed cleanup from an old Player must not erase a rapid rejoin.
+			if not removingGeneration or profileGenerations[userId] ~= removingGeneration then return end
+			profiles[userId] = nil
+			loaded[userId] = nil
+			profileGenerations[userId] = nil
+			lastRequest[userId] = nil
+			lastEntitlementRefresh[userId] = nil
+			local zoneConnection = zoneConnections[userId]
+			if zoneConnection then zoneConnection:Disconnect() end
+			zoneConnections[userId] = nil
+		end)
 	end)
 
 	task.spawn(function()
 		while true do
 			task.wait(Config.AutosaveIntervalSeconds)
-			for userId in profiles do task.spawn(save, userId) end
+			for _, player in Players:GetPlayers() do
+				if profiles[player.UserId] then task.spawn(save, player) end
+			end
 		end
 	end)
-	game:BindToClose(function()
-		for userId in profiles do save(userId) end
-	end)
+	-- ProfileSessionCoordinator is the sole shutdown owner. AuraService.Flush
+	-- participates in its per-player barrier before the session lease is released.
 
 	-- Adaptive state is observed on the server so effects replicate to every client.
 	local function bindCharacter(player: Player, character: Model)
+		if boundCharacters[character] then return end
 		local humanoid = character:WaitForChild("Humanoid", 10)
-		if not humanoid or not humanoid:IsA("Humanoid") then return end
+		if not humanoid or not humanoid:IsA("Humanoid") or player.Character ~= character or not Session.IsReady(player) then return end
+		boundCharacters[character] = true
 		local lastState = ""
 		local function updateEnvironment()
 			local profile = profiles[player.UserId]
@@ -330,14 +406,17 @@ function AuraService.Init()
 		end)
 	end
 
-	Players.PlayerAdded:Connect(function(player)
-		player.CharacterAdded:Connect(function(character) bindCharacter(player, character) end)
-		if player.Character then task.defer(bindCharacter, player, player.Character) end
-	end)
-	for _, player in Players:GetPlayers() do
-		player.CharacterAdded:Connect(function(character) bindCharacter(player, character) end)
+	local function bindCharacterAdded(player: Player)
+		local previous = characterAddedConnections[player.UserId]
+		if previous then previous:Disconnect() end
+		characterAddedConnections[player.UserId] = player.CharacterAdded:Connect(function(character)
+			bindCharacter(player, character)
+		end)
+		characterConnectionOwners[player.UserId] = player
 		if player.Character then task.defer(bindCharacter, player, player.Character) end
 	end
+	Players.PlayerAdded:Connect(bindCharacterAdded)
+	for _, player in Players:GetPlayers() do bindCharacterAdded(player) end
 end
 
 return AuraService

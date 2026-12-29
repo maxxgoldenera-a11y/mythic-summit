@@ -20,6 +20,7 @@ local store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)
 local profiles: {[number]: StoryProfile} = {}
 local loaded: {[number]: boolean} = {}
 local busy: {[number]: boolean} = {}
+local busyGeneration: {[number]: number} = {}
 local connections: {[Instance]: RBXScriptConnection} = {}
 type StoryMutator = (StoryProfile) -> ()
 
@@ -35,6 +36,13 @@ local FRAGMENT_COUNT = 6
 
 local function newProfile(): StoryProfile
 	return {Collected = {}, EpilogueCompleted = false, SessionGeneration = 0}
+end
+
+local function hasCurrentProfile(player: Player): boolean
+	local profile = profiles[player.UserId]
+	local generation = Session.GetGeneration(player)
+	return loaded[player.UserId] == true and generation ~= nil
+		and profile ~= nil and profile.SessionGeneration == generation
 end
 
 local function sanitize(raw: any): StoryProfile
@@ -60,7 +68,7 @@ end
 
 local function publish(player: Player)
 	local profile = profiles[player.UserId]
-	if not profile then return end
+	if not profile or not hasCurrentProfile(player) then return end
 	local count = countCollected(profile)
 	player:SetAttribute("MemoryFragmentsCollected", count)
 	player:SetAttribute("MemoryFragmentsTotal", FRAGMENT_COUNT)
@@ -68,15 +76,17 @@ local function publish(player: Player)
 	player:SetAttribute("LonelySoulEpilogueCompleted", profile.EpilogueCompleted)
 end
 
-local function updateStored(userId: number, transform: StoryMutator): (boolean, StoryProfile?)
-	local player = Players:GetPlayerByUserId(userId)
-	local generation = player and Session.GetGeneration(player)
+local function updateStored(player: Player, transform: StoryMutator): (boolean, StoryProfile?)
+	local userId = player.UserId
+	local generation = Session.GetGeneration(player)
 	if not generation then return false, nil end
 	local ok, result
 	local lastError
 	for attempt = 1, 3 do
 		ok, result = pcall(function()
 			return store:UpdateAsync(tostring(userId), function(raw)
+				-- Recheck local lease ownership inside every retry of the atomic mutation.
+				if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
 				if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
 				local profile = sanitize(raw)
 				transform(profile)
@@ -84,7 +94,14 @@ local function updateStored(userId: number, transform: StoryMutator): (boolean, 
 				return profile
 			end)
 		end)
-		if ok and typeof(result) == "table" and result.SessionGeneration == generation then return true, sanitize(result) end
+		if ok and typeof(result) == "table" and result.SessionGeneration == generation then
+			-- The durable write may finish just as the lease is lost; do not let
+			-- the stale server publish that result into its local player state.
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+				return false, nil
+			end
+			return true, sanitize(result)
+		end
 		lastError = result
 		warn("MYTHIC SUMMIT: Memory Fragment save attempt failed", userId, attempt, result)
 		if attempt < 3 then task.wait(2 ^ attempt) end
@@ -117,6 +134,10 @@ local function loadPlayer(player: Player)
 		return
 	end
 	if player.Parent ~= Players then return end
+	if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		player:SetAttribute("MemoryFragmentDataUnavailable", true)
+		return
+	end
 	if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then
 		player:SetAttribute("MemoryFragmentDataUnavailable", true)
 		warn("MYTHIC SUMMIT: Memory Fragment session generation mismatch after fenced load", player.UserId)
@@ -132,7 +153,7 @@ local function loadPlayer(player: Player)
 	if profiles[player.UserId].EpilogueCompleted then
 		task.spawn(function()
 			for _ = 1, 30 do
-				if player.Parent ~= Players then return end
+				if player.Parent ~= Players or not Session.IsReady(player) then return end
 				local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
 				if auraDataUnavailable == false then
 					if AuraService.GrantAura(player, "beyond_the_summit") then
@@ -158,68 +179,95 @@ end
 
 local function collectFragment(player: Player, fragmentId: string, part: BasePart, prompt: ProximityPrompt)
 	local userId = player.UserId
-	if not loaded[userId] or busy[userId] or not Session.IsReady(player) or not FRAGMENTS[fragmentId] then return end
+	local generation = Session.GetGeneration(player)
+	if not generation or not hasCurrentProfile(player) or (busy[userId] and busyGeneration[userId] == generation)
+		or not Session.IsReady(player) or not FRAGMENTS[fragmentId] then return end
 	if not isNearPrompt(player, part, prompt) then return end
 	local profile = profiles[userId]
 	if not profile or profile.Collected[fragmentId] then return end
 
 	busy[userId] = true
-	local ok, updated = updateStored(userId, function(stored)
-		stored.Collected[fragmentId] = true
+	busyGeneration[userId] = generation
+	local operationOk, operationError = pcall(function()
+		local saved, updated = updateStored(player, function(stored)
+			stored.Collected[fragmentId] = true
+		end)
+		if saved and updated and player.Parent == Players then
+			profiles[userId] = updated
+			publish(player)
+		end
 	end)
-	if ok and updated and player.Parent == Players then
-		profiles[userId] = updated
-		publish(player)
+	-- Always release the per-player operation lock, even if an unexpected error occurs.
+	if busyGeneration[userId] == generation then
+		busy[userId] = nil
+		busyGeneration[userId] = nil
 	end
-	busy[userId] = nil
+	if not operationOk then
+		warn("MYTHIC SUMMIT: unexpected Memory Fragment collection error", userId, operationError)
+	end
 end
 
 local function completeEpilogue(player: Player, part: BasePart, prompt: ProximityPrompt)
 	local userId = player.UserId
-	if not loaded[userId] or busy[userId] or not Session.IsReady(player) or not isNearPrompt(player, part, prompt) then return end
+	local generation = Session.GetGeneration(player)
+	if not generation or not hasCurrentProfile(player) or (busy[userId] and busyGeneration[userId] == generation)
+		or not Session.IsReady(player) or not isNearPrompt(player, part, prompt) then return end
 	local profile = profiles[userId]
 	if not profile or countCollected(profile) ~= FRAGMENT_COUNT then return end
 
 	busy[userId] = true
-	if not profile.EpilogueCompleted then
-		local ok, updated = updateStored(userId, function(stored)
-			if countCollected(stored) == FRAGMENT_COUNT then
-				stored.EpilogueCompleted = true
-			end
-		end)
-		if not ok or not updated or not updated.EpilogueCompleted then
-			busy[userId] = nil
-			return
-		end
-		profiles[userId] = updated
-	end
-
-	-- This is the server-side epilogue completion point. The client cannot invoke it.
-	local granted = AuraService.GrantAura(player, "beyond_the_summit")
-	if granted then
-		profiles[userId].EpilogueCompleted = true
-		publish(player)
-		player:SetAttribute("BeyondTheSummitUnlocked", true)
-	else
-		player:SetAttribute("BeyondTheSummitUnlockPending", true)
-		task.spawn(function()
-			for _ = 1, 30 do
-				if player.Parent ~= Players then return end
-				local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
-				if auraDataUnavailable == false then
-					if AuraService.GrantAura(player, "beyond_the_summit") then
-						player:SetAttribute("BeyondTheSummitUnlockPending", false)
-						player:SetAttribute("BeyondTheSummitUnlocked", true)
-					end
-					return
-				elseif auraDataUnavailable == true then
-					return
+	busyGeneration[userId] = generation
+	local operationOk, operationError = pcall(function()
+		if not profile.EpilogueCompleted then
+			local saved, updated = updateStored(player, function(stored)
+				if countCollected(stored) == FRAGMENT_COUNT then
+					stored.EpilogueCompleted = true
 				end
-				task.wait(1)
-			end
-		end)
+			end)
+			if not saved or not updated or not updated.EpilogueCompleted then return end
+			profiles[userId] = updated
+		end
+
+		-- Persist story completion before granting its Aura reward. If the reward
+		-- save is interrupted, loadPlayer retries the grant on the next session.
+		local granted = AuraService.GrantAura(player, "beyond_the_summit")
+		if granted then
+			profiles[userId].EpilogueCompleted = true
+			publish(player)
+			player:SetAttribute("BeyondTheSummitUnlocked", true)
+		else
+			player:SetAttribute("BeyondTheSummitUnlockPending", true)
+			task.spawn(function()
+				for _ = 1, 30 do
+					if player.Parent ~= Players or not Session.IsReady(player) then return end
+					local auraDataUnavailable = player:GetAttribute("AuraDataUnavailable")
+					if auraDataUnavailable == false then
+						local retryOk, retryGranted = pcall(function()
+							return AuraService.GrantAura(player, "beyond_the_summit")
+						end)
+						if retryOk and retryGranted then
+							player:SetAttribute("BeyondTheSummitUnlockPending", false)
+							player:SetAttribute("BeyondTheSummitUnlocked", true)
+						end
+						return
+					elseif auraDataUnavailable == true then
+						return
+					end
+					task.wait(1)
+				end
+			end)
+		end
+	end)
+
+	-- Never leave Flush waiting forever because an unexpected reward error left
+	-- this player's Memory Fragment operation marked busy.
+	if busyGeneration[userId] == generation then
+		busy[userId] = nil
+		busyGeneration[userId] = nil
 	end
-	busy[userId] = nil
+	if not operationOk then
+		warn("MYTHIC SUMMIT: unexpected epilogue completion error", userId, operationError)
+	end
 end
 
 local function register(instance: Instance, tag: string)
@@ -251,7 +299,11 @@ local function register(instance: Instance, tag: string)
 end
 
 function Service.Flush(player: Player)
-	while busy[player.UserId] do task.wait(0.05) end
+	local generation = Session.GetGeneration(player)
+	if not generation or not hasCurrentProfile(player) then return true end
+	while generation and busy[player.UserId] and busyGeneration[player.UserId] == generation do
+		task.wait(0.05)
+	end
 	return true
 end
 
@@ -273,8 +325,21 @@ function Service.Init()
 	end)
 	for _, player in Players:GetPlayers() do task.spawn(loadPlayer, player) end
 	Players.PlayerRemoving:Connect(function(player)
-		profiles[player.UserId] = nil
-		loaded[player.UserId] = nil
+		local userId = player.UserId
+		local removingGeneration = (profiles[userId] and profiles[userId].SessionGeneration) or Session.GetGeneration(player)
+		task.spawn(function()
+			while Session.IsReady(player) do task.wait(0.05) end
+			-- A delayed cleanup from an old Player must not erase a rapid rejoin.
+			local current = profiles[userId]
+			if removingGeneration and current and current.SessionGeneration == removingGeneration then
+				profiles[userId] = nil
+				loaded[userId] = nil
+			end
+			if removingGeneration and busyGeneration[userId] == removingGeneration then
+				busy[userId] = nil
+				busyGeneration[userId] = nil
+			end
+		end)
 	end)
 end
 

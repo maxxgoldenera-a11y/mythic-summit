@@ -12,6 +12,16 @@ local remotes = ReplicatedStorage:WaitForChild("AuraRemotes")
 local request = remotes:WaitForChild("AuraRequest") :: RemoteFunction
 local changed = remotes:WaitForChild("AuraChanged") :: RemoteEvent
 
+local function requestAura(action: string, value: any?)
+	local ok, result = pcall(function()
+		return request:InvokeServer(action, value)
+	end)
+	if not ok or typeof(result) ~= "table" then
+		return {ok = false, message = "Server Aura sedang tidak tersedia. Coba lagi."}
+	end
+	return result
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "MythicWardrobe"
 gui.ResetOnSpawn = false
@@ -259,10 +269,10 @@ local function buildItem(item, order: number)
 
 	action.Activated:Connect(function()
 		if item.Equipped then
-			local result = request:InvokeServer("Unequip")
+			local result = requestAura("Unequip")
 			status.Text = result.message or "Aura dilepas."
 		elseif item.Owned then
-			local result = request:InvokeServer("Equip", item.Id)
+			local result = requestAura("Equip", item.Id)
 			status.Text = result.message or "Aura berhasil dipasang."
 		elseif item.Tier ~= "Free" and item.Acquisition ~= "StoryReward" then
 			promptPurchase(item)
@@ -272,7 +282,7 @@ local function buildItem(item, order: number)
 			return
 		end
 		task.defer(function()
-			local latest = request:InvokeServer("GetState")
+			local latest = requestAura("GetState")
 			if latest.ok then
 				for _, child in list:GetChildren() do if child:IsA("Frame") then child:Destroy() end end
 				for index, entry in latest.catalog do buildItem(entry, index) end
@@ -339,7 +349,7 @@ end
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(_player, _passId, purchased)
 	if purchased then
 		task.wait(1)
-		pcall(function() request:InvokeServer("RefreshEntitlements") end)
+		requestAura("RefreshEntitlements")
 		refresh()
 	end
 end)

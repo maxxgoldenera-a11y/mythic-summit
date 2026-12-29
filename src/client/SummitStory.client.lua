@@ -170,63 +170,98 @@ local function playStory(mode: string, partnerName: string?)
 	if playing then return end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then return end
+	local activeCamera = workspace.CurrentCamera
+	if not root or not root:IsA("BasePart") or not activeCamera then return end
+
 	playing = true
 	skipRequested = false
-	local oldType, oldSubject, oldCFrame = camera.CameraType, camera.CameraSubject, camera.CFrame
-	local oldFov = camera.FieldOfView
-	local color = Instance.new("ColorCorrectionEffect")
-	color.Name = "SummitStoryColor"
-	color.Parent = Lighting
-	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "SummitStoryBloom"
-	bloom.Intensity = 0.25
-	bloom.Size = 18
-	bloom.Threshold = 1.1
-	bloom.Parent = Lighting
+	camera = activeCamera
+	local oldType, oldSubject, oldCFrame = activeCamera.CameraType, activeCamera.CameraSubject, activeCamera.CFrame
+	local oldFov = activeCamera.FieldOfView
+	local color: ColorCorrectionEffect? = nil
+	local bloom: BloomEffect? = nil
 
-	camera.CameraType = Enum.CameraType.Scriptable
-	camera.FieldOfView = 55
-	panel.Visible = true
+	local function cleanup()
+		panel.Visible = false
+		choicePanel.Visible = false
+		if color then color:Destroy(); color = nil end
+		if bloom then bloom:Destroy(); bloom = nil end
 
-	if mode == "Duo" then
-		color.TintColor = Color3.fromRGB(255, 220, 226)
-		color.Saturation = 0.12
-		setCaption("TWO DESTINATIONS\nTwo paths, one mountain...")
-		cameraShot(root, Vector3.new(8, 4, 10), Vector3.new(0, 2, 0), 4)
-		waitOrSkip(1)
-		setCaption("THE FORGOTTEN PROMISE\nSome promises are carried beyond the clouds.")
-		cameraShot(root, Vector3.new(-7, 3, 8), Vector3.new(0, 2, 0), 4)
-		waitOrSkip(1)
-		setCaption("ONE HORIZON\n" .. (partnerName or "Together") .. " — some journeys are better shared.")
-		cameraShot(root, Vector3.new(0, 7, 15), Vector3.new(0, 1, 0), 5)
-		waitOrSkip(2)
-		setCaption("TWO SOULS, ONE HORIZON\nSome memories are better shared.")
-	else
-		color.TintColor = Color3.fromRGB(205, 224, 255)
-		color.Saturation = -0.08
-		setCaption("THE FORGOTTEN PATH\nEvery step carries an echo.")
-		cameraShot(root, Vector3.new(8, 5, 12), Vector3.new(0, 1, 0), 4)
-		waitOrSkip(1)
-		setCaption("THE FINAL CLIMB\nThrough the storm, keep going.")
-		cameraShot(root, Vector3.new(-9, 4, 9), Vector3.new(0, 2, 0), 4)
-		waitOrSkip(1)
-		setCaption("THE LAST LIGHT\nPerhaps the journey was what you were meant to find.")
-		cameraShot(root, Vector3.new(0, 8, 17), Vector3.new(0, 1, 0), 5)
-		waitOrSkip(2)
-		setCaption("THE LAST LIGHT\nThe summit is yours.")
+		-- A respawn can destroy the old Humanoid while the cinematic is running.
+		-- Restore the current camera to a valid subject instead of leaving it Scriptable.
+		local currentCamera = workspace.CurrentCamera
+		if currentCamera then
+			local restoreSubject = oldSubject
+			if not restoreSubject or not restoreSubject.Parent then
+				local currentCharacter = player.Character
+				restoreSubject = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+			end
+			currentCamera.CameraType = oldType
+			if restoreSubject then currentCamera.CameraSubject = restoreSubject end
+			currentCamera.CFrame = oldCFrame
+			currentCamera.FieldOfView = oldFov
+		end
+		playing = false
 	end
 
-	if not skipRequested then task.wait(3) end
-	panel.Visible = false
-	color:Destroy()
-	bloom:Destroy()
-	camera.CameraType = oldType
-	camera.CameraSubject = oldSubject
-	camera.CFrame = oldCFrame
-	camera.FieldOfView = oldFov
-	playing = false
+	local ok, err = pcall(function()
+		local colorEffect = Instance.new("ColorCorrectionEffect")
+		color = colorEffect
+		colorEffect.Name = "SummitStoryColor"
+		colorEffect.Parent = Lighting
+		local bloomEffect = Instance.new("BloomEffect")
+		bloom = bloomEffect
+		bloomEffect.Name = "SummitStoryBloom"
+		bloomEffect.Intensity = 0.25
+		bloomEffect.Size = 18
+		bloomEffect.Threshold = 1.1
+		bloomEffect.Parent = Lighting
+
+		activeCamera.CameraType = Enum.CameraType.Scriptable
+		activeCamera.FieldOfView = 55
+		panel.Visible = true
+
+		if mode == "Duo" then
+			colorEffect.TintColor = Color3.fromRGB(255, 220, 226)
+			colorEffect.Saturation = 0.12
+			setCaption("TWO DESTINATIONS\\nTwo paths, one mountain...")
+			cameraShot(root, Vector3.new(8, 4, 10), Vector3.new(0, 2, 0), 4)
+			waitOrSkip(1)
+			setCaption("THE FORGOTTEN PROMISE\\nSome promises are carried beyond the clouds.")
+			cameraShot(root, Vector3.new(-7, 3, 8), Vector3.new(0, 2, 0), 4)
+			waitOrSkip(1)
+			setCaption("ONE HORIZON\\n" .. (partnerName or "Together") .. " — some journeys are better shared.")
+			cameraShot(root, Vector3.new(0, 7, 15), Vector3.new(0, 1, 0), 5)
+			waitOrSkip(2)
+			setCaption("TWO SOULS, ONE HORIZON\\nSome memories are better shared.")
+		else
+			colorEffect.TintColor = Color3.fromRGB(205, 224, 255)
+			colorEffect.Saturation = -0.08
+			setCaption("THE FORGOTTEN PATH\\nEvery step carries an echo.")
+			cameraShot(root, Vector3.new(8, 5, 12), Vector3.new(0, 1, 0), 4)
+			waitOrSkip(1)
+			setCaption("THE FINAL CLIMB\\nThrough the storm, keep going.")
+			cameraShot(root, Vector3.new(-9, 4, 9), Vector3.new(0, 2, 0), 4)
+			waitOrSkip(1)
+			setCaption("THE LAST LIGHT\\nPerhaps the journey was what you were meant to find.")
+			cameraShot(root, Vector3.new(0, 8, 17), Vector3.new(0, 1, 0), 5)
+			waitOrSkip(2)
+			setCaption("THE LAST LIGHT\\nThe summit is yours.")
+		end
+
+		if not skipRequested then task.wait(3) end
+	end)
+
+	cleanup()
+	if not ok then warn("MYTHIC SUMMIT: summit cinematic stopped safely", err) end
 end
+
+player.CharacterRemoving:Connect(function()
+	if playing then skipRequested = true end
+end)
+player.CharacterAdded:Connect(function()
+	if playing then skipRequested = true end
+end)
 
 remote.OnClientEvent:Connect(function(action: string, data)
 	if action == "ShowChoice" then
@@ -277,6 +312,12 @@ local function nearestPlayer(): Player?
 	return nearest
 end
 inviteButton.Activated:Connect(function()
+	local target = nearestPlayer()
+	if target then remote:FireServer("Invite", target.UserId) end
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or input.KeyCode ~= Enum.KeyCode.E or not inviteButton.Visible or playing then return end
 	local target = nearestPlayer()
 	if target then remote:FireServer("Invite", target.UserId) end
 end)

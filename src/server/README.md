@@ -7,6 +7,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - ProfileSessionLease
 - ProfileSessionCoordinator
 - PlayerDataService
+- SummitBadgeService
 - CheckpointService
 - SummitService
 - LeaderboardService
@@ -15,6 +16,11 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - RegionLeaderboardService
 - MonetizationService
 - DonationReceiptService
+- DeveloperProductReceiptRouter
+- DeveloperProductReceiptLedger
+- ConsumableInventoryService
+- ConsumableReceiptService
+- RewardedAuraReceiptService
 - SummitStoryService
 - AuraConfig
 - AuraPurchaseService
@@ -25,7 +31,7 @@ Place the ModuleScripts and bootstrap Script directly in `ServerScriptService`. 
 - DonorHallOfFameService
 - ObstacleMotionService
 
-Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services.
+Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptService. It initializes the session coordinator first, registers all service flush barriers, then initializes player services. The product router and all configured product-family handlers are registered before the router is activated.
 
 ## Required tags and attributes
 - Checkpoint BaseParts: CollectionService tag `Checkpoint`, integer attribute `CheckpointId` from 1 to 18.
@@ -39,7 +45,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 
 ## Data safety architecture
 - `ProfileSessionCoordinator` acquires a per-player cross-server lease before any player-scoped data service loads.
-- The coordinator fences PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, and DonationReceipts with `SessionGeneration`.
+- The coordinator fences PlayerProfiles, Checkpoints, AuraProfiles, MemoryFragments, Regions, and ConsumableInventory on every join. It additionally fences all 17 DonationReceipts v2 keys whenever at least one donation product is enabled; with the current empty donation allowlist, those 17 writes are skipped.
 - Player-scoped writes must retain the exact active generation in their `UpdateAsync` callback. Do not add direct writes that bypass this contract.
 - Checkpoints migrate legacy numeric values to versioned records and persist an `ExpeditionId`.
 - Summit awards use `LastAwardedExpeditionId` to prevent duplicate awards when the same expedition retries after an interrupted checkpoint reset.
@@ -47,11 +53,12 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - Keep DataStore names stable after release.
 
 ## Configuration before testing
+- Set `Config.Badges.FirstSummit` to the enabled First Summit badge ID after creating the experience badge.
 - Set actual Game Pass IDs in `Config.GamePasses`; `Aura` is the Premium Aura bundle.
 - Set `Config.MythicGamePasses.EternalCosmos`, `SeraphimRequiem`, and `GenesisOverlord` to their individual Game Pass IDs.
 - Add Developer Product IDs mapped to the exact Robux values in `Config.DonationProducts`.
 - Do not add a paid Radio pass; Radio monetization was intentionally removed.
-- Never leave placeholder IDs in a public release.
+- Never leave placeholder IDs in a public release. A zero FirstSummit badge ID intentionally disables badge requests.
 
 ## Aura and story setup
 - Add `AuraWardrobe.client.lua` to StarterPlayerScripts.
@@ -63,7 +70,7 @@ Create `Bootstrap.server.lua` as a normal Script directly inside ServerScriptSer
 - `AuraService.GrantAura(player, "beyond_the_summit")` is a server-only reward hook. Never call it from a client remote.
 
 ## Studio validation still required
-This branch is source-integrated but not release-verified. Roblox Studio execution, Luau analysis, live DataStore access, two-server contention, shutdown flush, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
+This branch is source-integrated but not release-verified. Roblox Studio execution, Roblox-aware type analysis, live DataStore access, two-server contention, shutdown flush, timed-run behavior, badge delivery, touch controls, and mobile performance have not yet been tested. Use `docs/profile-session-lease.md` before any public release. The Studio-specific checklist is supplied by the separate world blockout PR.
 
 
 ### Interactive obstacle attributes
@@ -79,6 +86,22 @@ The server controller clamps timing and angle values to safe ranges. The generat
 2. Paste each repository file's complete contents into its matching ModuleScript. Keep Config and all services server-only.
 3. Create a normal Script named `Bootstrap.server.lua` directly under ServerScriptService and paste the repository bootstrap file.
 4. Add `AuraWardrobe.client.lua` to StarterPlayerScripts as a LocalScript.
-5. Run the world generator once from Studio's Command Bar. Confirm the generated tags and attributes in CollectionService.
-6. In a separate test experience, enable Studio API access and test DataStores with test accounts. Do not test against live player progress.
-7. Configure real Game Pass and donation product IDs only after the purchase model is finalized. Placeholder zero IDs intentionally disable those purchase paths.
+5. Add `CheckpointStatus.client.lua` to StarterPlayerScripts as a LocalScript.
+6. Run the world generator once from Studio's Command Bar. Confirm the generated tags and attributes in CollectionService.
+7. In a separate test experience, enable Studio API access and test DataStores with test accounts. Do not test against live player progress.
+8. Configure real Game Pass and donation product IDs only after the purchase model is finalized. Placeholder zero IDs intentionally disable those purchase paths.
+
+
+## Consumable service setup
+- Keep `ConsumableInventoryService`, `ConsumableReceiptService`, `DeveloperProductReceiptLedger`, and `DeveloperProductReceiptRouter` as server-only ModuleScripts in ServerScriptService.
+- Configure product IDs only in `Config.ConsumableProducts` after creating test Developer Products in a separate staging experience.
+- The inventory API's `Consume(player, itemId, useId)` is server-only and returns `(success, newlyConsumed)`. It atomically decrements one balance, records the use ID, and creates a durable pending-effect intent. Reuse the same unique use ID for retries.
+- `GetPendingEffects(player)` returns unacknowledged effects after reconnect. The server must apply each action idempotently, then call `CompleteEffect(player, itemId, useId)`. A replay returns `(true, false)` and must not decrement again; recover the effect only if its pending intent still exists.
+- Revive and Trail Hint gameplay triggers are not yet connected. Their idempotent action handlers and crash/rejoin tests must pass before product IDs are configured.
+
+
+## Checkpoint integrity
+- Checkpoint activation now requires the next sequential ID, a server-observed minimum travel interval based on segment distance, and the character root to be close to the checkpoint part.
+- Respawning resets the traversal timer. Summit completion requires a short interval after checkpoint 18.
+- These checks deter instant checkpoint teleports; they are not a complete anti-cheat system. Add server-validated obstacle completion tokens before relying on competitive progression integrity.
+- Install CheckpointStatus.client.lua in StarterPlayerScripts to display save confirmations and progression/save errors.
