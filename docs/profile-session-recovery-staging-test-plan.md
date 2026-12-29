@@ -219,6 +219,8 @@ Do not mark these cases passed until executed in a separate staging universe.
 | Client refresh spam | Invoke RefreshEntitlements repeatedly faster than its dedicated cooldown | Marketplace ownership checks are throttled; cached catalog is returned without a new Marketplace call |
 | Legitimate purchase completion | Complete a staging Game Pass purchase | Server PromptGamePassPurchaseFinished refreshes entitlements independently of the client throttle |
 | Session lost during client refresh | Replace/expire the profile lease while Marketplace checks yield | Remote response reports session unavailable and does not continue a stale profile operation |
+| Rapid character respawn | Respawn repeatedly while Aura effects are equipped | Only the current character receives Aura effects; stale character binds do not republish effects |
+| Player leaves with Aura equipped | Remove a player while session cleanup is running | Aura effects clear immediately and player/character event connections are disconnected after cleanup |
 
 ### Rewarded Ad Aura — dormant, not a current release feature
 
