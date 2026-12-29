@@ -110,10 +110,12 @@ Some child branches were created before their parent branches received later com
 - [x] Code-only review of session, checkpoint, receipt, leaderboard, Aura, story, and obstacle service paths completed; runtime behavior remains unverified.
 - [x] Staging test plans and server installation notes updated.
 - [x] Verify the stacked PR dependency chain and inventory changed-file lists for PRs #4–#16; re-review full diffs again during the eventual merge sequence.
-- [ ] Add/run automated Luau static analysis where a reliable CI toolchain is available.
+- [x] Add pinned Luau syntax-compilation CI and compile the current source set.
+- [ ] Add Roblox-aware type/static analysis with authoritative engine type definitions; syntax compilation alone does not provide type or runtime assurance.
 - [x] Complete code-only review of every client script and RemoteEvent/RemoteFunction; abuse, network, and UI behavior still require Studio tests.
 - [x] Reconcile default profile join fencing count: 6 player-store fences plus lease acquisition when donation products are disabled; 23 store fences plus lease acquisition when donation products are enabled.
-- [ ] Reconcile all final module placement, tags, attributes, and asset permissions before Studio import.
+- [x] Document the complete server ModuleScript list, client LocalScripts, generator root, CollectionService tags, and required attributes.
+- [ ] Verify final module placement, generated tags/attributes, and asset permissions in Studio.
 
 ## Release gate
 No feature in this roadmap is confirmed Roblox Studio engine-tested. Do not publish until:
