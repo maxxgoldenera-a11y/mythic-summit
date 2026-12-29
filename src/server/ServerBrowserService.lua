@@ -39,6 +39,8 @@ local function isPublicServer(): boolean
 end
 
 local lastRequest: {[number]: number} = {}
+local lastJoin: {[number]: number} = {}
+local publishQueued = false
 
 local function publishPresence()
 	if not isPublicServer() then return end
@@ -53,6 +55,15 @@ local function publishPresence()
 		serverMap:SetAsync(game.JobId, value, ENTRY_TTL_SECONDS, value.PlayerCount)
 	end)
 	if not ok then warn("MYTHIC SUMMIT: server directory heartbeat failed:", err) end
+end
+
+local function schedulePresence()
+	if publishQueued then return end
+	publishQueued = true
+	task.delay(2, function()
+		publishQueued = false
+		publishPresence()
+	end)
 end
 
 local function readServers()
@@ -85,13 +96,17 @@ getServers.OnServerInvoke = function(player: Player)
 end
 
 joinServer.OnServerInvoke = function(player: Player, jobId: any)
+	local now = os.clock()
+	if now - (lastJoin[player.UserId] or 0) < 5 then return false, "Please wait before trying another server." end
+	lastJoin[player.UserId] = now
 	if typeof(jobId) ~= "string" or #jobId < 1 or #jobId > 128 or jobId == game.JobId then
 		return false, "Invalid server selection."
 	end
 	local ok, value = pcall(function() return serverMap:GetAsync(jobId) end)
 	if not ok or typeof(value) ~= "table" then return false, "That server is no longer available." end
 	if value.PlaceId ~= game.PlaceId or value.JobId ~= jobId
-		or typeof(value.PlayerCount) ~= "number" or value.PlayerCount >= MAX_PLAYERS then
+		or typeof(value.PlayerCount) ~= "number" or value.PlayerCount >= MAX_PLAYERS
+		or os.time() - (tonumber(value.UpdatedAt) or 0) > ENTRY_TTL_SECONDS then
 		return false, "That public server cannot be joined."
 	end
 	local teleported, err = pcall(function()
@@ -104,14 +119,17 @@ joinServer.OnServerInvoke = function(player: Player, jobId: any)
 	return true, "Joining server."
 end
 
-Players.PlayerRemoving:Connect(function(player) lastRequest[player.UserId] = nil end)
+Players.PlayerRemoving:Connect(function(player)
+	lastRequest[player.UserId] = nil
+	lastJoin[player.UserId] = nil
+end)
 
 function Service.Init()
 	if not isPublicServer() then return end
 	publishPresence()
-	Players.PlayerAdded:Connect(publishPresence)
+	Players.PlayerAdded:Connect(schedulePresence)
 	Players.PlayerRemoving:Connect(function()
-		task.defer(publishPresence)
+		task.defer(schedulePresence)
 	end)
 	task.spawn(function()
 		while game.JobId ~= "" and game.PrivateServerId == "" do
