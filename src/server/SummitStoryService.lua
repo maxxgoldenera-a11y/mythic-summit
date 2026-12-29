@@ -2,6 +2,7 @@
 -- Server-authoritative summit story selection and opt-in duo invitation.
 -- A recent server-awarded summit is required before any story can start.
 local Players = game:GetService("Players")
+local Session = require(script.Parent.ProfileSessionCoordinator)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 
@@ -15,6 +16,7 @@ local INVITE_COOLDOWN, INVITE_TTL, MAX_DISTANCE = 20, 30, 40
 local SUMMIT_STORY_WINDOW = 600
 
 local function atSummit(player: Player): boolean
+	if not Session.IsReady(player) then return false end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then return false end
@@ -40,7 +42,7 @@ function Service.Init()
 	remote.Parent = ReplicatedStorage
 
 	remote.OnServerEvent:Connect(function(player, action, value)
-		if typeof(action) ~= "string" then return end
+		if not Session.IsReady(player) or typeof(action) ~= "string" then return end
 		local now = os.clock()
 		if now - (lastRemoteRequest[player.UserId] or 0) < 0.25 then return end
 		lastRemoteRequest[player.UserId] = now
@@ -96,6 +98,7 @@ function Service.Init()
 end
 
 function Service.OnSummitReached(player: Player)
+	if not Session.IsReady(player) then return end
 	lastSummit[player.UserId] = os.clock()
 	send(player, "ShowChoice", {solo=true, duo=true})
 end
