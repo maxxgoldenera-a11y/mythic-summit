@@ -17,3 +17,8 @@ Install CheckpointStatus.client.lua as a LocalScript in StarterPlayerScripts. It
 - Install \`WorldAtmosphere.client.lua\` in StarterPlayerScripts for per-zone weather presentation, tagged foliage sway, audio groups, and local quality controls.
 - Native Roblox emotes remain available. Custom emote and paired-interaction playback stays unavailable until valid uploaded animation IDs are configured in the server service.
 - The audio sliders and quality preset are currently session-local presentation settings. Durable preference storage and Studio verification remain open tasks.
+
+
+## Base Camp Social Hub
+- Install \`SocialHub.client.lua\` in StarterPlayerScripts for informational NPC dialogue and activity feedback.
+- NPC dialogue is delivered by the server after a proximity prompt. Keep it informational; no questline or schedule system is included.
