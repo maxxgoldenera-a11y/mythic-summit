@@ -37,11 +37,23 @@ local function validReceipt(receipt: any): boolean
 		and receipt.PlayerId == math.floor(receipt.PlayerId)
 end
 
+local function isFiniteInteger(value: any, minimum: number, maximum: number): boolean
+	return typeof(value) == "number" and value == value
+		and value > -math.huge and value < math.huge
+		and value == math.floor(value) and value >= minimum and value <= maximum
+end
+
 local function sanitize(raw: any, generation: number): InventoryRecord?
 	if typeof(raw) ~= "table" or raw.SchemaVersion ~= 1
 		or raw.SessionGeneration ~= generation
 		or typeof(raw.Balances) ~= "table"
 		or typeof(raw.Receipts) ~= "table" then
+		return nil
+	end
+	-- Bound validation work and reject malformed/oversized records before copying
+	-- their nested maps. Normal writes also enforce this limit before commit.
+	local encodedOk, encoded = pcall(function() return HttpService:JSONEncode(raw) end)
+	if not encodedOk or typeof(encoded) ~= "string" or #encoded > MAX_RECORD_BYTES then
 		return nil
 	end
 	local result: InventoryRecord = {
@@ -55,14 +67,15 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 	}
 	for itemId, count in raw.Balances do
 		if typeof(itemId) ~= "string" or not ALLOWED_ITEMS[itemId]
-			or typeof(count) ~= "number" or count < 0 or count ~= math.floor(count) then
+			or not isFiniteInteger(count, 0, 2_147_483_647) then
 			return nil
 		end
 		result.Balances[itemId] = count
 	end
 	for purchaseId, itemId in raw.Receipts do
-		if typeof(purchaseId) ~= "string" or typeof(itemId) ~= "table"
-			or typeof(itemId.ProductId) ~= "number" or itemId.ProductId <= 0
+		if typeof(purchaseId) ~= "string" or #purchaseId < 1 or #purchaseId > 48
+			or typeof(itemId) ~= "table"
+			or not isFiniteInteger(itemId.ProductId, 1, 2_147_483_647)
 			or typeof(itemId.ItemId) ~= "string" or not ALLOWED_ITEMS[itemId.ItemId] then
 			return nil
 		end
@@ -83,8 +96,7 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 		if typeof(raw.UseReceiptTimes) ~= "table" then return nil end
 		for useId, completedAt in raw.UseReceiptTimes do
 			if typeof(useId) ~= "string" or result.UseReceipts[useId] == nil
-				or typeof(completedAt) ~= "number" or completedAt < 0
-				or completedAt ~= math.floor(completedAt) then return nil end
+				or not isFiniteInteger(completedAt, 0, 4_102_444_800) then return nil end
 			result.UseReceiptTimes[useId] = completedAt
 		end
 	end
@@ -95,12 +107,13 @@ local function sanitize(raw: any, generation: number): InventoryRecord?
 		for useId, effect in raw.PendingEffects do
 			if typeof(useId) ~= "string" or #useId < 1 or #useId > 64
 				or typeof(effect) ~= "table" or not ALLOWED_ITEMS[effect.ItemId]
-				or typeof(effect.CreatedAt) ~= "number" then return nil end
+				or not isFiniteInteger(effect.CreatedAt, 0, 4_102_444_800) then return nil end
 			local mysteryId: string? = nil
 			if effect.MysteryId ~= nil then
 				if typeof(effect.MysteryId) ~= "string" or #effect.MysteryId < 1 or #effect.MysteryId > 64 then return nil end
 				mysteryId = effect.MysteryId
 			end
+			if result.UseReceipts[useId] ~= effect.ItemId then return nil end
 			result.PendingEffects[useId] = {ItemId = effect.ItemId, CreatedAt = effect.CreatedAt, MysteryId = mysteryId}
 		end
 	end
