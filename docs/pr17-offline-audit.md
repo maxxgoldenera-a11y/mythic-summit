@@ -226,3 +226,11 @@ All 67 baseline Luau files compiled in Studio, the three existing offline tests 
 - BLOCKED: Cloud persistence in the unpublished local place. Multiplayer staging remains open.
 
 No gameplay, map, or obstacle changes were made.
+
+## Gameplay regression follow-up
+
+- PASS: 67 Luau files compiled, 3 offline tests passed, and 120 direct sibling-module references resolved.
+- PASS: A local automated-steering run activated all 18 checkpoints in order and recorded one Summit.
+- NoPath: 10/18 segments with default settings in the latest run. See [pathfinding audit](pathfinding-traversal-audit.md).
+- NOT TESTED: Human-only traversal.
+- BLOCKED: Cloud persistence in the unpublished local place. Multiplayer staging remains open.

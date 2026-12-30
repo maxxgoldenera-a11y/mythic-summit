@@ -162,3 +162,11 @@ Keep the release gate open until the outstanding checks are completed. PR #17 re
 - [ ] Perform a human-controlled climb.
 - [ ] Complete the dedicated security assessment.
 - [ ] Validate cloud persistence and multiplayer in an authorized staging experience.
+
+## Gameplay regression follow-up
+
+- [x] Recompile all 67 Luau files and run the 3 offline tests.
+- [x] Resolve 120 direct sibling-module references.
+- [x] Repeat local assisted traversal through all 18 checkpoints and observe one Summit.
+- [x] Repeat the read-only pathfinding audit. Default NoPath occurred on 10/18 segments.
+- [ ] Verify a human-only climb and staging-dependent behavior.

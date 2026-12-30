@@ -81,3 +81,9 @@ The following local Play run used the existing read-only audit script. No world 
 Default returned NoPath on 9/18 segments. The explicit radius-2 configuration returned NoPath on 7/18 and the small agent on 7/18. With jumping disabled, 17/18 returned NoPath. A pathfinding limitation is plausible for jump-dependent gaps, but these measurements do not establish the cause of each result. No physical geometry defect was confirmed.
 
 Three additional automated-steering traversal attempts stopped at segments 7, 5 and 4 respectively. These are controller failures during the present runs. The earlier continuous successful run remains recorded above. No human-only traversal or Summit award was revalidated in this follow-up.
+
+## Gameplay regression follow-up
+
+A fresh local Play run completed all 18 checkpoints in order with automated camera steering, normal W input and Humanoid jumps. The server reported one Summit and reset the expedition to checkpoint 0. This is an assisted traversal test, and human-only completion remains untested.
+
+The read-only pathfinding audit returned default Success on 8/18 segments. NoPath occurred on segments 2, 3, 5, 6, 7, 10, 11, 12, 16 and 17. Explicit radius 2 / height 5 / jump succeeded on 9/18, and radius 1 / height 4 / jump succeeded on 12/18. NoJump succeeded on 0/18. No new physical geometry defect was established; individual NoPath causes remain undetermined. Results can vary with the running scene and navigation data.
