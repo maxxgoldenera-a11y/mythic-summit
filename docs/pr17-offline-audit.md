@@ -160,5 +160,6 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Added finite integer/range checks for balances, product IDs, completion timestamps, and pending-effect timestamps; purchase receipt IDs are length-bounded during reads as well as grants.
 - Pending recovery records must have a matching durable use receipt for the same item. This prevents malformed/orphaned pending records from being treated as valid recovery intents.
 - Consumable receipt validation now explicitly rejects non-finite, fractional, non-positive, and out-of-range product identifiers, plus non-finite player identifiers.
+- Public server directory reads and join requests now reject malformed player counts, invalid/future timestamps, and malformed JobIds before offering or attempting a teleport.
 - Existing schema-v1 records remain compatible when optional recovery maps are absent. No DataStore name, schema version, item balance, receipt flow, or session-fencing behavior was changed.
 - This is defensive source validation; DataStore migration and failure-boundary behavior still require staging tests.
