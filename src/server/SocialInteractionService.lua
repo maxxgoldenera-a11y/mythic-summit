@@ -194,6 +194,12 @@ local function inviteGroup(host: Player, targetUserId: number)
 		notice(host, "That player is already in a Group Emote.")
 		return
 	end
+	local existingInvite = pendingGroup[target.UserId]
+	if existingInvite and existingInvite.ExpiresAt >= os.clock() and existingInvite.Host.Parent == Players then
+		notice(host, "That player already has a pending Group Emote invitation.")
+		return
+	end
+	pendingGroup[target.UserId] = nil
 	local count = 0
 	for _ in members do count += 1 end
 	if count >= MAX_GROUP_SIZE then
@@ -269,6 +275,12 @@ local function requestInteraction(from: Player, targetUserId: number, kind: stri
 		notice(from, "One of the players is already interacting.")
 		return
 	end
+	local existingRequest = pendingInteraction[target.UserId]
+	if existingRequest and existingRequest.ExpiresAt >= os.clock() and existingRequest.From.Parent == Players then
+		notice(from, "That player already has a pending interaction request.")
+		return
+	end
+	pendingInteraction[target.UserId] = nil
 	pendingInteraction[target.UserId] = {From=from, Kind=kind, ExpiresAt=os.clock() + INVITE_TTL}
 	promptRemote:FireClient(target, "Interaction", {FromUserId=from.UserId, FromName=from.DisplayName, Kind=kind, Name=interaction.Name})
 	notice(from, "Interaction request sent. Waiting for approval.")
