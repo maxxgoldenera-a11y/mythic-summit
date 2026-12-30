@@ -154,3 +154,10 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Found a cross-server duplicate-broadcast race in the durable Live Event milestone poller: servers that did not create a milestone could still receive the updated record from UpdateAsync and publish its shared LastMilestoneId.
 - Hardened the claim path so each UpdateAsync callback resets a local claim flag and sets it only when that callback transitions the milestone from unsent to sent. A server publishes only when its own successful callback made the claim.
 - This prevents ordinary concurrent polling servers from all rebroadcasting the same milestone. DataStore callback retry semantics and real MessagingService delivery still require multi-server staging validation.
+
+## Follow-up inventory validation hardening
+- Consumable inventory reads now reject oversized serialized records before iterating nested maps, matching the existing write-size ceiling.
+- Added finite integer/range checks for balances, product IDs, completion timestamps, and pending-effect timestamps; purchase receipt IDs are length-bounded during reads as well as grants.
+- Pending recovery records must have a matching durable use receipt for the same item. This prevents malformed/orphaned pending records from being treated as valid recovery intents.
+- Existing schema-v1 records remain compatible when optional recovery maps are absent. No DataStore name, schema version, item balance, receipt flow, or session-fencing behavior was changed.
+- This is defensive source validation; DataStore migration and failure-boundary behavior still require staging tests.
