@@ -83,7 +83,7 @@ local lastRequest: {[number]: number} = {}
 local activeTracks: {[number]: AnimationTrack} = {}
 local groupByHost: {[number]: {[number]: Player}} = {}
 local hostByMember: {[number]: number} = {}
-local pendingGroup: {[number]: {Host: Player, ExpiresAt: number}} = {}
+local pendingGroup: {[number]: {Host: Player, Group: {[number]: Player}, ExpiresAt: number}} = {}
 local pendingInteraction: {[number]: {From: Player, Kind: string, ExpiresAt: number}} = {}
 local busyInteraction: {[number]: number} = {}
 
@@ -206,7 +206,7 @@ local function inviteGroup(host: Player, targetUserId: number)
 		notice(host, "Group Emote is full (6 players maximum).")
 		return
 	end
-	pendingGroup[target.UserId] = {Host=host, ExpiresAt=os.clock() + INVITE_TTL}
+	pendingGroup[target.UserId] = {Host=host, Group=members, ExpiresAt=os.clock() + INVITE_TTL}
 	promptRemote:FireClient(target, "Group", {HostUserId=host.UserId, HostName=host.DisplayName})
 	notice(host, "Group Emote invitation sent.")
 end
@@ -214,11 +214,16 @@ end
 local function respondGroup(target: Player, accepted: boolean)
 	local invite = pendingGroup[target.UserId]
 	pendingGroup[target.UserId] = nil
-	if not invite or invite.ExpiresAt < os.clock() or invite.Host.Parent ~= Players then
+	if not invite or invite.ExpiresAt < os.clock() or invite.Host.Parent ~= Players
+		or groupByHost[invite.Host.UserId] ~= invite.Group then
 		notice(target, "That Group Emote invitation expired.")
 		return
 	end
 	if not accepted then notice(invite.Host, target.DisplayName .. " declined the invitation."); return end
+	if hostByMember[target.UserId] then
+		notice(target, "Leave your current Group Emote before accepting another invitation.")
+		return
+	end
 	if not areNearby(invite.Host, target, GROUP_INVITE_DISTANCE) then
 		notice(target, "Move closer to join that Group Emote.")
 		return
