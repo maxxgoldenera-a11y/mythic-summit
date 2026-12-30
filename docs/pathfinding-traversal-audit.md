@@ -29,7 +29,7 @@ The final audit run returned 12/18 successes with defaults, 9/18 with explicit r
 | 17 | NoPath | NoPath | NoPath | 6.89 | 3.92 |
 | 18 | Success | Success | Success | 4.88 | 5 |
 
-Distances are in studs. Gap and rise are geometric estimates along the center-to-center lines of the selected sequence of axis-aligned landing surfaces, including connection steps. They do not account for dynamic obstacle motion, character width, or all possible routes. The no-jump configuration returned NoPath for all 18 segments. Successful paths included jump waypoints in aggregate. The engine's navmesh is inferred from path computation, not independently inspected as a visual overlay. A Studio visualization overlay review remains open.
+Distances are in studs. Gap and rise are geometric estimates along the center-to-center lines of the selected sequence of axis-aligned landing surfaces, including connection steps. They do not account for dynamic obstacle motion, character width, or all possible routes. The no-jump configuration returned NoPath for all 18 segments. Successful paths included jump waypoints in aggregate. The Studio navigation mesh overlay was visually inspected at all 18 segments in Edit mode during the follow-up. The overlay showed surfaces over the platforms and separated edges near jumps. The visual review cannot establish a single cause for each NoPath result.
 
 All 85 connection steps and all 90 FairLanding parts had CanCollide and CanQuery enabled. Original obstacles remain in place. Water pools and decorative crystals/ribbons were non-collidable, while waterfall veils, logs, pillars, pendulums and the orbiting bridge were collidable in the inspected snapshot. Moving parts can change the available route. NPC path generation and a player's timed jumps are different tests.
 
@@ -46,3 +46,9 @@ Separate diagnostic attempts failed at segment 4 while steering between landings
 - PASS — Bootstrap's 36 direct module references and CheckpointService's 3 direct references resolved in the repository. Local startup and checkpoint activation were observed.
 - BLOCKED — Cloud persistence and MemoryStore in the unpublished local place. The expected MemoryStore warning and unconfigured Rewarded Ad Aura notice appeared.
 - NOT TESTED — Human-only traversal, multiplayer and staging persistence. Security-focused assessment was not performed.
+
+## Final visual follow-up
+
+- PASS — Enabled Studio's Navigation mesh visualization and inspected a view centered on each of the 18 segments. Restored the visualization toggle afterward. Platform edges and changes in elevation are visible in the overlay. The screenshots are snapshots of the Edit world and do not capture every state of moving obstacles.
+- NoPath remains a pathfinding result. The earlier successful continuously steered run is evidence of physical traversal under that test method. It does not establish human-only completion or prove the cause of each NoPath.
+- NOT TESTED — A human-controlled continuous climb was not performed in this follow-up. No automated input was substituted.

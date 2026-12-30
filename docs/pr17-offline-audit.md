@@ -209,3 +209,9 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 ## Pathfinding and traversal follow-up — 2026-12-30
 
 See [Pathfinding and mountain traversal audit](pathfinding-traversal-audit.md) for per-segment navigation results, geometry observations, and the local continuous traversal evidence. A continuous run with automated camera steering and normal character physics reached all 18 checkpoints. A human-only run and visual navmesh overlay review remain open. No map changes were made.
+
+## Final verification follow-up
+
+The [pathfinding audit](pathfinding-traversal-audit.md) records the visual navigation mesh review across all 18 segments. No map changes were made. The earlier automated-steering traversal remains the available continuous-run evidence. Human-only traversal and staging validation remain open. A dedicated security assessment was not performed.
+
+All 67 baseline Luau files compiled in Studio, the three existing offline tests passed, and 120 direct sibling-module references resolved in the source tree. These checks do not establish full runtime regression coverage.

@@ -138,7 +138,17 @@ The generator contains the 85 connection steps and checkpoint 18 surface correct
 - [x] Local continuous traversal with normal W input and Humanoid jumps, guided by an automated camera controller. All 18 checkpoint attributes were observed in order and one Summit was recorded.
 - [x] Separate local respawn at checkpoint 3 restored the checkpoint position.
 - [x] Run `studio/AuditPathfinding.lua` during local Play. Review [per-segment results](pathfinding-traversal-audit.md).
-- [ ] Verify a fully human-controlled climb and visually inspect the Studio navigation mesh overlay.
+- [ ] Verify a fully human-controlled climb.
+- [x] Visually inspect the Studio navigation mesh overlay at all 18 segments in Edit mode.
 - [ ] Validate multiplayer and cloud persistence in an authorized staging experience.
 
 Pathfinding still returns NoPath for some agent configurations. No original obstacles, difficulty settings, or world geometry were changed.
+
+## Final verification status
+
+- PASS — Navigation mesh overlay inspected at all 18 segments. No obstacle or difficulty changes were made.
+- PASS — 67 Luau files compiled, 3 offline tests passed, and 120 direct sibling-module references resolved.
+- NOT TESTED — Fully human-controlled continuous traversal and dedicated security assessment.
+- BLOCKED — Cloud persistence requires an authorized staging experience. Multiplayer and other staging-dependent checks remain open.
+
+Keep the release gate open until the outstanding checks are completed. PR #17 remains a draft.

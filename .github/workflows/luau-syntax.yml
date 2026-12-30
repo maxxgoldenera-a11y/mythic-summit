@@ -6,6 +6,8 @@ on:
       - "src/**/*.lua"
       - "studio/**/*.lua"
       - "tests/**/*.py"
+      - "docs/pathfinding-traversal-audit.md"
+      - "docs/studio-validation-checklist.md"
       - ".github/workflows/luau-syntax.yml"
   push:
     branches:
@@ -15,6 +17,8 @@ on:
       - "src/**/*.lua"
       - "studio/**/*.lua"
       - "tests/**/*.py"
+      - "docs/pathfinding-traversal-audit.md"
+      - "docs/studio-validation-checklist.md"
       - ".github/workflows/luau-syntax.yml"
   workflow_dispatch:
 
