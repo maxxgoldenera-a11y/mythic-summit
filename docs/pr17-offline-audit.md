@@ -148,3 +148,9 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Reviewed Revive recovery: the pending spend is acknowledged only after a living character and CheckpointDataReady are confirmed. This still needs Studio testing for character reload timing and crash/rejoin boundaries; it is not an exactly-once gameplay guarantee.
 - Reviewed GlobalEventService admin actions: server-side creator/allowlist authorization, TextService broadcast filtering, action cooldown, target validation, bounded schedule horizon, and durable schedule claim are present. Cross-server delivery and lease-expiry behavior remain staging gates.
 - This is a source-level audit and hardening pass, not Roblox runtime validation.
+
+
+## Follow-up multiplayer audit — Live Event milestone claim
+- Found a cross-server duplicate-broadcast race in the durable Live Event milestone poller: servers that did not create a milestone could still receive the updated record from UpdateAsync and publish its shared LastMilestoneId.
+- Hardened the claim path so each UpdateAsync callback resets a local claim flag and sets it only when that callback transitions the milestone from unsent to sent. A server publishes only when its own successful callback made the claim.
+- This prevents ordinary concurrent polling servers from all rebroadcasting the same milestone. DataStore callback retry semantics and real MessagingService delivery still require multi-server staging validation.
