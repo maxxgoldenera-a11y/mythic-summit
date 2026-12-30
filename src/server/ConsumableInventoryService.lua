@@ -30,10 +30,13 @@ local function validReceipt(receipt: any): boolean
 		and #receipt.PurchaseId > 0
 		and #receipt.PurchaseId <= 48
 		and typeof(receipt.ProductId) == "number"
-		and receipt.ProductId > 0
+		and receipt.ProductId == receipt.ProductId
+		and receipt.ProductId > 0 and receipt.ProductId < math.huge
+		and receipt.ProductId <= 2_147_483_647
 		and receipt.ProductId == math.floor(receipt.ProductId)
 		and typeof(receipt.PlayerId) == "number"
-		and receipt.PlayerId > 0
+		and receipt.PlayerId == receipt.PlayerId
+		and receipt.PlayerId > 0 and receipt.PlayerId < math.huge
 		and receipt.PlayerId == math.floor(receipt.PlayerId)
 end
 
