@@ -177,3 +177,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Global and regional leaderboard reads now discard malformed OrderedDataStore rows unless both UserId and Summit score are finite positive integers within the supported UserId range.
 - This prevents corrupted or unexpected stored values (including fractional, non-finite, and out-of-range values) from reaching board rendering or username lookups.
 - Existing valid integer records and ordering remain unchanged; this is defensive read validation, not a migration or ranking-rule change.
+
+## Social invitation concurrency hardening
+- Group invitations and consent-based interaction requests now refuse to overwrite another live pending request for the same target player. Expired or disconnected-sender requests are cleared before a new request is stored.
+- This preserves the target player's current consent prompt and prevents competing senders from silently replacing it. Multiplayer timing, UI prompt behavior, and disconnect races still require Studio validation.
