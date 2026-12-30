@@ -181,3 +181,4 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 ## Social invitation concurrency hardening
 - Group invitations and consent-based interaction requests now refuse to overwrite another live pending request for the same target player. Expired or disconnected-sender requests are cleared before a new request is stored.
 - This preserves the target player's current consent prompt and prevents competing senders from silently replacing it. Multiplayer timing, UI prompt behavior, and disconnect races still require Studio validation.
+- Group Emote invitations are now bound to the exact group instance that issued them; accepting a stale invitation cannot silently join a replacement group, and a player already in another group cannot become a member of two groups.
