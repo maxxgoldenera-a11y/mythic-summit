@@ -5,6 +5,13 @@ local DataStoreService = game:GetService("DataStoreService")
 local Config = require(script.Parent.Config)
 
 local RegionLeaderboardService = {}
+local function normalizePageSize(limit: number?): number
+	if typeof(limit) ~= "number" or limit ~= limit or limit <= -math.huge or limit >= math.huge then
+		return 10
+	end
+	return math.clamp(math.floor(limit), 1, 50)
+end
+
 local stores: {[string]: OrderedDataStore} = {}
 local regionStore = DataStoreService:GetDataStore(Config.DataStores.Regions)
 local regionReadOptions = Instance.new("DataStoreGetOptions")
@@ -45,7 +52,7 @@ function RegionLeaderboardService.GetTop(regionId: string, limit: number?): ({{U
 	if not orderedStore then return nil, "Unknown region" end
 
 	local ok, page = pcall(function()
-		return orderedStore:GetSortedAsync(false, math.clamp(math.floor(limit or 10), 1, 50)):GetCurrentPage()
+		return orderedStore:GetSortedAsync(false, normalizePageSize(limit)):GetCurrentPage()
 	end)
 	if not ok then return nil, "Regional ranking temporarily unavailable" end
 
