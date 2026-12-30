@@ -152,3 +152,13 @@ Pathfinding still returns NoPath for some agent configurations. No original obst
 - BLOCKED — Cloud persistence requires an authorized staging experience. Multiplayer and other staging-dependent checks remain open.
 
 Keep the release gate open until the outstanding checks are completed. PR #17 remains a draft.
+
+## Final regression follow-up
+
+- [x] Compile 67 Luau files and run the 3 existing offline tests.
+- [x] Resolve 120 direct sibling-module references in the source tree.
+- [x] Repeat the read-only pathfinding audit across 18 segments. See [results](pathfinding-traversal-audit.md).
+- [ ] Repeat a successful continuous climb and Summit award. Three automated attempts stopped at segments 7, 5 and 4 in this follow-up.
+- [ ] Perform a human-controlled climb.
+- [ ] Complete the dedicated security assessment.
+- [ ] Validate cloud persistence and multiplayer in an authorized staging experience.

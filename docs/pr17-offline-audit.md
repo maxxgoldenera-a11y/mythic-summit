@@ -215,3 +215,14 @@ See [Pathfinding and mountain traversal audit](pathfinding-traversal-audit.md) f
 The [pathfinding audit](pathfinding-traversal-audit.md) records the visual navigation mesh review across all 18 segments. No map changes were made. The earlier automated-steering traversal remains the available continuous-run evidence. Human-only traversal and staging validation remain open. A dedicated security assessment was not performed.
 
 All 67 baseline Luau files compiled in Studio, the three existing offline tests passed, and 120 direct sibling-module references resolved in the source tree. These checks do not establish full runtime regression coverage.
+
+## Final regression follow-up
+
+- PASS: 67 Luau files compiled, 3 existing offline tests passed, and 120 direct sibling-module references resolved.
+- PASS: Local checkpoint progression was observed through checkpoint 6 in one attempt.
+- FAIL: Three automated-steering attempts stopped at segments 7, 5 and 4. No map defect was confirmed. See [pathfinding audit](pathfinding-traversal-audit.md).
+- NOT TESTED: Human-only traversal and a fresh Summit award in this follow-up. The prior successful automated-steering run remains historical evidence.
+- NOT PERFORMED: Dedicated security assessment. No security findings or fixes are claimed.
+- BLOCKED: Cloud persistence in the unpublished local place. Multiplayer staging remains open.
+
+No gameplay, map, or obstacle changes were made.

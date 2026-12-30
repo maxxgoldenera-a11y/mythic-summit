@@ -52,3 +52,32 @@ Separate diagnostic attempts failed at segment 4 while steering between landings
 - PASS — Enabled Studio's Navigation mesh visualization and inspected a view centered on each of the 18 segments. Restored the visualization toggle afterward. Platform edges and changes in elevation are visible in the overlay. The screenshots are snapshots of the Edit world and do not capture every state of moving obstacles.
 - NoPath remains a pathfinding result. The earlier successful continuously steered run is evidence of physical traversal under that test method. It does not establish human-only completion or prove the cause of each NoPath.
 - NOT TESTED — A human-controlled continuous climb was not performed in this follow-up. No automated input was substituted.
+
+## Final regression follow-up
+
+The following local Play run used the existing read-only audit script. No world or obstacle changes were made. Results vary between runs.
+
+| Segment | Default | Radius 2 / height 5 / jump | Radius 1 / height 4 / jump | NoPath classification |
+| --- | --- | --- | --- | --- |
+| 1 | Success | Success | Success | No NoPath observed |
+| 2 | NoPath | NoPath | NoPath | Undetermined |
+| 3 | NoPath | NoPath | NoPath | Undetermined |
+| 4 | Success | Success | Success | No NoPath observed |
+| 5 | NoPath | NoPath | NoPath | Undetermined |
+| 6 | NoPath | NoPath | NoPath | Undetermined |
+| 7 | NoPath | NoPath | NoPath | Undetermined |
+| 8 | Success | Success | Success | No NoPath observed |
+| 9 | Success | Success | Success | No NoPath observed |
+| 10 | NoPath | Success | NoPath | Undetermined |
+| 11 | NoPath | Success | Success | Undetermined |
+| 12 | NoPath | Success | Success | Undetermined |
+| 13 | Success | Success | Success | No NoPath observed |
+| 14 | Success | Success | Success | No NoPath observed |
+| 15 | Success | Success | Success | No NoPath observed |
+| 16 | Success | NoPath | Success | Undetermined |
+| 17 | NoPath | NoPath | NoPath | Undetermined |
+| 18 | Success | Success | Success | No NoPath observed |
+
+Default returned NoPath on 9/18 segments. The explicit radius-2 configuration returned NoPath on 7/18 and the small agent on 7/18. With jumping disabled, 17/18 returned NoPath. A pathfinding limitation is plausible for jump-dependent gaps, but these measurements do not establish the cause of each result. No physical geometry defect was confirmed.
+
+Three additional automated-steering traversal attempts stopped at segments 7, 5 and 4 respectively. These are controller failures during the present runs. The earlier continuous successful run remains recorded above. No human-only traversal or Summit award was revalidated in this follow-up.
