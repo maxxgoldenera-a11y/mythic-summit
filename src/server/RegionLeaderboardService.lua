@@ -59,7 +59,9 @@ function RegionLeaderboardService.GetTop(regionId: string, limit: number?): ({{U
 	local entries = {}
 	for _, item in page do
 		local userId, score = tonumber(item.key), tonumber(item.value)
-		if userId and score and score > 0 then
+		if userId and userId == userId and userId > 0 and userId <= 2_147_483_647
+			and userId < math.huge and userId % 1 == 0
+			and score and score == score and score > 0 and score < math.huge and score % 1 == 0 then
 			-- Never trust a regional projection as proof of current membership.
 			-- A delayed old-server write may remain in OrderedDataStore; filter it
 			-- against the authoritative region preference before displaying it.
