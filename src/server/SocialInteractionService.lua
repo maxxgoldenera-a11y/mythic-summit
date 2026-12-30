@@ -91,6 +91,11 @@ local function notice(player: Player, message: string)
 	if player.Parent == Players then noticeRemote:FireClient(player, message) end
 end
 
+local function isValidUserId(value: any): boolean
+	return typeof(value) == "number" and value == value and value > 0
+		and value < math.huge and value % 1 == 0 and value <= 2_147_483_647
+end
+
 local function canRequest(player: Player): boolean
 	local now = os.clock()
 	local previous = lastRequest[player.UserId] or 0
@@ -322,8 +327,8 @@ function Service.Init()
 			if emote then playAnimation(player, emote.AnimationId) end
 		elseif action == "CreateGroup" then
 			createGroup(player)
-		elseif action == "InviteGroup" and typeof(first) == "number" then
-			inviteGroup(player, math.floor(first))
+		elseif action == "InviteGroup" and isValidUserId(first) then
+			inviteGroup(player, first)
 		elseif action == "RespondGroup" and typeof(first) == "boolean" then
 			respondGroup(player, first)
 		elseif action == "PlayGroupEmote" and typeof(first) == "string" then
@@ -338,8 +343,8 @@ function Service.Init()
 					hostByMember[player.UserId] = nil
 				end
 			end
-		elseif action == "RequestInteraction" and typeof(first) == "number" and typeof(second) == "string" then
-			requestInteraction(player, math.floor(first), second)
+		elseif action == "RequestInteraction" and isValidUserId(first) and typeof(second) == "string" then
+			requestInteraction(player, first, second)
 		elseif action == "RespondInteraction" and typeof(first) == "boolean" then
 			respondInteraction(player, first)
 		end
