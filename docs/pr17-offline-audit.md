@@ -167,3 +167,8 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 ## Follow-up leaderboard input validation
 - Global and regional leaderboard page-size inputs now reject non-numeric, NaN, and infinite values before calling `math.floor`/`math.clamp`; invalid values use the safe default of 10 and valid values remain clamped to 1–50.
 - This prevents malformed internal/remote caller values from raising an exception during page retrieval. OrderedDataStore availability, throttling, and cross-region projection consistency remain runtime/staging concerns.
+
+## Follow-up social RemoteEvent validation
+- Group invitation and nearby interaction requests now validate target UserIds as finite positive integers within Roblox's supported UserId range before any lookup or table operation.
+- Fractional, NaN, infinite, zero, negative, and out-of-range values are rejected instead of being passed through `math.floor` or player lookup.
+- Existing one-second action throttling, proximity checks, group-size limits, invitation expiry, and explicit recipient consent remain unchanged.
