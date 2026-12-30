@@ -163,3 +163,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Public server directory reads and join requests now reject malformed player counts, invalid/future timestamps, and malformed JobIds before offering or attempting a teleport.
 - Existing schema-v1 records remain compatible when optional recovery maps are absent. No DataStore name, schema version, item balance, receipt flow, or session-fencing behavior was changed.
 - This is defensive source validation; DataStore migration and failure-boundary behavior still require staging tests.
+
+## Follow-up leaderboard input validation
+- Global and regional leaderboard page-size inputs now reject non-numeric, NaN, and infinite values before calling `math.floor`/`math.clamp`; invalid values use the safe default of 10 and valid values remain clamped to 1–50.
+- This prevents malformed internal/remote caller values from raising an exception during page retrieval. OrderedDataStore availability, throttling, and cross-region projection consistency remain runtime/staging concerns.
