@@ -1,5 +1,13 @@
 # Pathfinding and mountain traversal audit
 
+## Current validation policy — platformer traversal
+
+MYTHIC SUMMIT is a platformer. PathfindingService is an optional NPC-navigation diagnostic and is not a player-route acceptance gate. Record every NoPath result and its count as **ACCEPTED / PASS — NOT APPLICABLE** for map acceptance. Preserve the raw Success/NoPath results and configuration in diagnostic records. Do not modify terrain, platforms, obstacles, checkpoints, or production settings solely to eliminate NoPath.
+
+Map validation prioritizes collision and CanCollide, route geometry, reachability using player movement, moving-platform behavior, checkpoints and respawn, a continuous Base Camp-to-Celestial Summit climb, and Summit Award with no duplicate award. Use the live position of moving platforms such as FairLanding_3 for any supplemental steering diagnostic. An automated steering failure alone does not establish a map defect. Change map or gameplay only after a real defect is demonstrated and changes are authorized.
+
+Human-controlled continuous traversal remains **NOT TESTED** until a human completes it. Automated steering is supplemental evidence only. Earlier reports below retain their original observations and labels as historical records; this policy supersedes any earlier interpretation of NoPath as a map failure.
+
 Local Studio validation, 2026-12-30. Baseline `f48d453f91d9ae3f2061ff542b4fd526c30f691b`. The saved `Place1.rbxl` remained the runtime reference. The generator was not run and world geometry was not changed.
 
 ## Pathfinding
@@ -87,3 +95,9 @@ Three additional automated-steering traversal attempts stopped at segments 7, 5 
 A fresh local Play run completed all 18 checkpoints in order with automated camera steering, normal W input and Humanoid jumps. The server reported one Summit and reset the expedition to checkpoint 0. This is an assisted traversal test, and human-only completion remains untested.
 
 The read-only pathfinding audit returned default Success on 8/18 segments. NoPath occurred on segments 2, 3, 5, 6, 7, 10, 11, 12, 16 and 17. Explicit radius 2 / height 5 / jump succeeded on 9/18, and radius 1 / height 4 / jump succeeded on 12/18. NoJump succeeded on 0/18. No new physical geometry defect was established; individual NoPath causes remain undetermined. Results can vary with the running scene and navigation data.
+
+## Latest local diagnostic interpretation
+
+The subsequent local diagnostic returned default Success on 11/18 and NoPath on 7/18 (segments 2, 3, 5, 6, 7, 16, 17). The seven NoPath results are **ACCEPTED / PASS — NOT APPLICABLE** for map acceptance. Segment 16 returned Success with standardJump and offsetLeft. No physical defect was established by these results.
+
+FairLanding_3 in segment 6 was observed moving at runtime. It has the MovingObstacle tag, a 14-stud Z travel offset and a 5-second travel time. The static-target steering diagnostic failed near this platform; its target did not track the platform's actual position. This does not establish that a human cannot reach it. Manual climb remains NOT TESTED. The local controlled Summit Award and duplicate-award checks passed; these do not establish human traversal or cloud persistence.

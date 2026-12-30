@@ -1,5 +1,13 @@
 # PR #17 — Offline Code Audit
 
+## Current validation policy — platformer traversal
+
+MYTHIC SUMMIT is a platformer. PathfindingService is an optional NPC-navigation diagnostic and is not a player-route acceptance gate. Record every NoPath result and its count as **ACCEPTED / PASS — NOT APPLICABLE** for map acceptance. Preserve the raw Success/NoPath results and configuration in diagnostic records. Do not modify terrain, platforms, obstacles, checkpoints, or production settings solely to eliminate NoPath.
+
+Map validation prioritizes collision and CanCollide, route geometry, reachability using player movement, moving-platform behavior, checkpoints and respawn, a continuous Base Camp-to-Celestial Summit climb, and Summit Award with no duplicate award. Use the live position of moving platforms such as FairLanding_3 for any supplemental steering diagnostic. An automated steering failure alone does not establish a map defect. Change map or gameplay only after a real defect is demonstrated and changes are authorized.
+
+Human-controlled continuous traversal remains **NOT TESTED** until a human completes it. Automated steering is supplemental evidence only. Earlier reports below retain their original observations and labels as historical records; this policy supersedes any earlier interpretation of NoPath as a map failure.
+
 Audit scope: social interaction, Base Camp Social Hub, ambient wildlife, world atmosphere/audio, audio preference persistence, Windrunner Boots, global announcements/live events, and public server discovery.
 
 Status: source syntax passes the pinned Luau compiler. No Roblox Studio runtime test has been performed.
@@ -234,3 +242,7 @@ No gameplay, map, or obstacle changes were made.
 - NoPath: 10/18 segments with default settings in the latest run. See [pathfinding audit](pathfinding-traversal-audit.md).
 - NOT TESTED: Human-only traversal.
 - BLOCKED: Cloud persistence in the unpublished local place. Multiplayer staging remains open.
+
+## Map validation policy follow-up
+
+The latest local default pathfinding diagnostic returned 11 Success and 7 NoPath out of 18. NoPath is ACCEPTED / PASS — NOT APPLICABLE for map acceptance. The count remains diagnostic only. FairLanding_3 moves at runtime; static steering failure does not establish a physical defect. Human-only traversal remains NOT TESTED. See [pathfinding audit](pathfinding-traversal-audit.md) and [validation checklist](studio-validation-checklist.md).

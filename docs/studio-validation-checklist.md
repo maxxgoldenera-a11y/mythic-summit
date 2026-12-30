@@ -1,5 +1,13 @@
 # MYTHIC SUMMIT — Roblox Studio / Staging Validation Checklist
 
+## Current validation policy — platformer traversal
+
+MYTHIC SUMMIT is a platformer. PathfindingService is an optional NPC-navigation diagnostic and is not a player-route acceptance gate. Record every NoPath result and its count as **ACCEPTED / PASS — NOT APPLICABLE** for map acceptance. Preserve the raw Success/NoPath results and configuration in diagnostic records. Do not modify terrain, platforms, obstacles, checkpoints, or production settings solely to eliminate NoPath.
+
+Map validation prioritizes collision and CanCollide, route geometry, reachability using player movement, moving-platform behavior, checkpoints and respawn, a continuous Base Camp-to-Celestial Summit climb, and Summit Award with no duplicate award. Use the live position of moving platforms such as FairLanding_3 for any supplemental steering diagnostic. An automated steering failure alone does not establish a map defect. Change map or gameplay only after a real defect is demonstrated and changes are authorized.
+
+Human-controlled continuous traversal remains **NOT TESTED** until a human completes it. Automated steering is supplemental evidence only. Earlier reports below retain their original observations and labels as historical records; this policy supersedes any earlier interpretation of NoPath as a map failure.
+
 This checklist is the runtime gate for PR #17. Source-level review and Luau syntax CI do not replace these tests. Mark a test PASS only after observing the result in a published private staging place with the required Roblox services enabled.
 
 ## 1. Place and hierarchy readiness
@@ -170,3 +178,11 @@ Keep the release gate open until the outstanding checks are completed. PR #17 re
 - [x] Repeat local assisted traversal through all 18 checkpoints and observe one Summit.
 - [x] Repeat the read-only pathfinding audit. Default NoPath occurred on 10/18 segments.
 - [ ] Verify a human-only climb and staging-dependent behavior.
+
+## Current map acceptance checklist
+
+- [x] Record raw pathfinding diagnostics. Latest default result was 11 Success and 7 NoPath out of 18; NoPath is ACCEPTED / PASS — NOT APPLICABLE for map acceptance.
+- [x] Record the moving-platform observation for FairLanding_3; use its live position in supplemental diagnostics.
+- [ ] Verify player reachability, collision, geometry and moving-platform behavior through human play.
+- [ ] Complete a continuous human-controlled Base Camp-to-Summit climb. Status remains NOT TESTED.
+- [ ] Keep staging-dependent cloud persistence and multiplayer checks open until tested in an authorized staging place.
