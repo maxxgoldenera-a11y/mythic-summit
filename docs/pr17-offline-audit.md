@@ -205,3 +205,7 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Default PathfindingService returned NoPath on 9 of 18 segments in the final local run. This does not establish that those segments are physically impassable.
 - Desktop and iPhone landscape HUD layouts were inspected. No cloud persistence, MemoryStore, multiplayer, purchases, or production data were tested. Rewarded Aura remains unconfigured.
 - The local Play session logged the expected unpublished-place MemoryStore warning and unconfigured Rewarded Aura notice. No publishing or generator rerun was performed.
+
+## Pathfinding and traversal follow-up — 2026-12-30
+
+See [Pathfinding and mountain traversal audit](pathfinding-traversal-audit.md) for per-segment navigation results, geometry observations, and the local continuous traversal evidence. A continuous run with automated camera steering and normal character physics reached all 18 checkpoints. A human-only run and visual navmesh overlay review remain open. No map changes were made.

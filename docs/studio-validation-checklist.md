@@ -132,3 +132,13 @@ These observations apply to the saved local Place using the in-memory adapter. T
 - NOT TESTED — Continuous unaided traversal, multiplayer, cross-server persistence, purchases, and economy.
 
 The generator contains the 85 connection steps and checkpoint 18 surface correction. It disables the template spawn if present. Do not rerun it over the saved runtime reference without preserving any additional world work.
+
+## Pathfinding and continuous traversal follow-up — 2026-12-30
+
+- [x] Local continuous traversal with normal W input and Humanoid jumps, guided by an automated camera controller. All 18 checkpoint attributes were observed in order and one Summit was recorded.
+- [x] Separate local respawn at checkpoint 3 restored the checkpoint position.
+- [x] Run `studio/AuditPathfinding.lua` during local Play. Review [per-segment results](pathfinding-traversal-audit.md).
+- [ ] Verify a fully human-controlled climb and visually inspect the Studio navigation mesh overlay.
+- [ ] Validate multiplayer and cloud persistence in an authorized staging experience.
+
+Pathfinding still returns NoPath for some agent configurations. No original obstacles, difficulty settings, or world geometry were changed.

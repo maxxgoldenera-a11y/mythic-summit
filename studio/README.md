@@ -42,3 +42,7 @@ Follow `src/client/README.md` and install the listed LocalScripts into `StarterP
 ## Validation boundary
 
 Luau syntax CI validates source compilation, not Roblox engine behavior. Studio/staging validation is still required for DataStores, Marketplace receipts, TeleportService, MessagingService, MemoryStore, prompts/tags, collision, mobile controls, and multiplayer progression.
+
+## Read-only pathfinding audit
+
+During local Play, run `AuditPathfinding.lua` on the server to print the per-segment path results. It does not move characters or change the world. See `docs/pathfinding-traversal-audit.md` for interpretation and traversal evidence.
