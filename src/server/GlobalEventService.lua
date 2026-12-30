@@ -238,18 +238,24 @@ local function checkEventMilestones()
 	for _, milestone in milestones do
 		if typeof(milestone.At) == "number" and now >= milestone.At
 			and not (event.SentMilestones and event.SentMilestones[milestone.Key]) then
+			local claimedHere = false
 			local updatedOk, updated = pcall(function()
 				return store:UpdateAsync("CurrentEvent", function(raw)
+					claimedHere = false
 					if typeof(raw) ~= "table" then return raw end
 					raw.SentMilestones = if typeof(raw.SentMilestones) == "table" then raw.SentMilestones else {}
 					if not raw.SentMilestones[milestone.Key] then
 						raw.SentMilestones[milestone.Key] = true
 						raw.LastMilestoneId = HttpService:GenerateGUID(false)
+						claimedHere = true
 					end
 					return raw
 				end)
 			end)
-			if updatedOk and typeof(updated) == "table" and updated.LastMilestoneId then
+			-- UpdateAsync returns the current record even when another server already
+			-- claimed this milestone. Only the server whose callback made the claim
+			-- may publish, otherwise every polling server can rebroadcast it.
+			if updatedOk and claimedHere and typeof(updated) == "table" and updated.LastMilestoneId then
 				local message = {
 					Id=updated.LastMilestoneId,
 					Title=milestone.Text,
