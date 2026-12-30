@@ -13,3 +13,30 @@ Create server modules under ServerScriptService/Services and initialize them fro
 4. The donor ranking source is the server-only `DonorTotals` OrderedDataStore. Do not write to it from a LocalScript or client RemoteEvent.
 
 The avatar display requires the experience to be published and API/DataStore access enabled for Studio testing. Configure donation product IDs only after the purchase model and prices are finalized. Empty or unconfigured donation products intentionally produce no donor rankings.
+
+## MYTHIC SUMMIT greybox generator
+
+The one-time Studio Command Bar generator is `BuildMythicSummit.command.lua`.
+
+1. Open a new Baseplate place in Roblox Studio and save it as a new MYTHIC SUMMIT place.
+2. Open **View → Command Bar**.
+3. Open the generator file from this folder in a text editor, copy its entire contents, and paste it into the Command Bar.
+4. Press Enter and wait for the completion messages.
+5. Save the place. The generated world is under `Workspace.MYTHIC_SUMMIT_GENERATED`.
+6. Run the Studio playtest checklist before treating the blockout as playable.
+
+The generator creates Base Camp, six mountain zones, 18 checkpoint pads, six AuraZone volumes, six Memory Fragment prompts, SummitFinish, the Waiting Place epilogue prompt, a Donor Hall of Fame board, and first-pass obstacle/landmark greybox geometry. It is not final art or a release-ready map.
+
+**Regeneration warning:** running it again destroys and recreates only `Workspace.MYTHIC_SUMMIT_GENERATED`. Keep custom work outside that folder or it will be deleted.
+
+## Server installation
+
+Place every ModuleScript from `src/server` directly inside `ServerScriptService`. Place `src/server/Bootstrap.server.lua` there as a normal Script. Do not put the modules in a nested `Services` folder: Bootstrap requires them as direct children of ServerScriptService.
+
+## Client installation
+
+Follow `src/client/README.md` and install the listed LocalScripts into `StarterPlayer/StarterPlayerScripts`. Install all listed scripts, including the HUD companion panels, rather than only the main HUD.
+
+## Validation boundary
+
+Luau syntax CI validates source compilation, not Roblox engine behavior. Studio/staging validation is still required for DataStores, Marketplace receipts, TeleportService, MessagingService, MemoryStore, prompts/tags, collision, mobile controls, and multiplayer progression.
