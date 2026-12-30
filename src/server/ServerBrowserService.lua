@@ -77,10 +77,18 @@ local function readServers()
 	local results = {}
 	for _, entry in entries do
 		local value = entry.value
+		local updatedAt = if typeof(value) == "table" then value.UpdatedAt else nil
+		local playerCount = if typeof(value) == "table" then value.PlayerCount else nil
+		local age = if typeof(updatedAt) == "number" and updatedAt == updatedAt
+			and updatedAt > 0 and updatedAt < math.huge and updatedAt % 1 == 0
+			then os.time() - updatedAt else math.huge
 		if typeof(value) == "table" and value.PlaceId == game.PlaceId
-			and typeof(value.JobId) == "string" and value.JobId ~= game.JobId
-			and typeof(value.PlayerCount) == "number" and value.PlayerCount < MAX_PLAYERS
-			and os.time() - (tonumber(value.UpdatedAt) or 0) <= ENTRY_TTL_SECONDS then
+			and typeof(value.JobId) == "string" and #value.JobId > 0 and #value.JobId <= 128
+			and value.JobId ~= game.JobId
+			and typeof(playerCount) == "number" and playerCount == playerCount
+			and playerCount >= 0 and playerCount < MAX_PLAYERS
+			and playerCount < math.huge and playerCount % 1 == 0
+			and age >= 0 and age <= ENTRY_TTL_SECONDS then
 			table.insert(results, {
 				JobId=value.JobId,
 				PlayerCount=math.clamp(math.floor(value.PlayerCount), 0, MAX_PLAYERS),
@@ -108,9 +116,15 @@ joinServer.OnServerInvoke = function(player: Player, jobId: any)
 	end
 	local ok, value = pcall(function() return serverMap:GetAsync(jobId) end)
 	if not ok or typeof(value) ~= "table" then return false, "That server is no longer available." end
+	local updatedAt = value.UpdatedAt
+	local playerCount = value.PlayerCount
+	local age = if typeof(updatedAt) == "number" and updatedAt == updatedAt
+		and updatedAt > 0 and updatedAt < math.huge and updatedAt % 1 == 0
+		then os.time() - updatedAt else math.huge
 	if value.PlaceId ~= game.PlaceId or value.JobId ~= jobId
-		or typeof(value.PlayerCount) ~= "number" or value.PlayerCount >= MAX_PLAYERS
-		or os.time() - (tonumber(value.UpdatedAt) or 0) > ENTRY_TTL_SECONDS then
+		or typeof(playerCount) ~= "number" or playerCount ~= playerCount
+		or playerCount < 0 or playerCount >= MAX_PLAYERS or playerCount >= math.huge or playerCount % 1 ~= 0
+		or age < 0 or age > ENTRY_TTL_SECONDS then
 		return false, "That public server cannot be joined."
 	end
 	local teleported, err = pcall(function()
