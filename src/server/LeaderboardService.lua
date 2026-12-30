@@ -2,11 +2,18 @@
 -- Global Top Summits OrderedDataStore writer.
 -- Writes are coalesced so rapid summit awards do not permanently lose the latest value.
 
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 
 local orderedStore = DataStoreService:GetOrderedDataStore(Config.DataStores.TopSummits)
 local LeaderboardService = {}
+
+local function normalizePageSize(limit: number?): number
+	if typeof(limit) ~= "number" or limit ~= limit or limit <= -math.huge or limit >= math.huge then
+		return 10
+	end
+	return math.clamp(math.floor(limit), 1, 50)
+end
 
 local lastWrite: {[number]: number} = {}
 local pending: {[number]: number} = {}
@@ -68,7 +75,7 @@ function LeaderboardService.SetSummits(userId: number, summits: number): boolean
 end
 
 function LeaderboardService.GetTopSummits(limit: number?): ({{UserId: number, Summits: number}}?, string?)
-	local pageSize = math.clamp(math.floor(limit or 10), 1, 50)
+	local pageSize = normalizePageSize(limit)
 	local success, result = pcall(function()
 		local pages = orderedStore:GetSortedAsync(false, pageSize)
 		return pages:GetCurrentPage()
@@ -83,7 +90,9 @@ function LeaderboardService.GetTopSummits(limit: number?): ({{UserId: number, Su
 	for _, entry in result do
 		local userId = tonumber(entry.key)
 		local score = tonumber(entry.value)
-		if userId and score and score > 0 then
+		if userId and userId == userId and userId > 0 and userId <= 2_147_483_647
+			and userId < math.huge and userId % 1 == 0
+			and score and score == score and score > 0 and score < math.huge and score % 1 == 0 then
 			table.insert(entries, {
 				UserId = userId,
 				Summits = score,

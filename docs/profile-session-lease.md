@@ -2,7 +2,7 @@
 
 ## Implemented in source
 
-The server bootstrap starts `ProfileSessionCoordinator` before any player-scoped service. The coordinator acquires a per-user lease, then fences six single-key player-scoped stores before marking the player profile ready. It adds all 17 v2 donation receipt key fences only when at least one donation product is enabled.
+The server bootstrap starts `ProfileSessionCoordinator` before any player-scoped service. The coordinator acquires a per-user lease, then fences seven single-key player-scoped stores before marking the player profile ready. It adds all 17 v2 donation receipt key fences only when at least one donation product is enabled.
 
 | Store | Record key |
 | --- | --- |
@@ -18,7 +18,7 @@ The coordinator must fence the exact key used by the corresponding service. The 
 
 Each player-scoped record stores `SessionGeneration`. Player-scoped mutations use `UpdateAsync` and reject records whose generation does not match the active session. The consumable inventory record initializes its schema/balance/receipt maps during fencing so a first-ever grant can be sanitized safely. The checkpoint service migrates legacy numeric checkpoint values into a versioned record and persists an `ExpeditionId`.
 
-Join fencing is conditional. With donation products disabled, a clean join performs six player-store UpdateAsync fences plus lease acquisition. When any donation product is enabled, 17 donation receipt shard/index keys are added (23 store fences plus lease acquisition). This is an explicit request-budget and join-latency release risk; test both configurations with 1, 5, 10, and 20 concurrent joins in staging.
+Join fencing is conditional. With donation products disabled, a clean join performs seven player-store UpdateAsync fences plus lease acquisition. When any donation product is enabled, 17 donation receipt shard/index keys are added (24 store fences plus lease acquisition). This is an explicit request-budget and join-latency release risk; test both configurations with 1, 5, 10, and 20 concurrent joins in staging.
 
 Global Summit, regional, and donor leaderboard indexes are derived data, not authoritative player profiles. Global Summit and donor totals use monotonic projections. Regional membership is verified against the authoritative Regions store when reading regional rankings. These are derived projections and must be tested for lag, stale rows, and read failures.
 
@@ -38,7 +38,7 @@ Region preferences, donation receipt mutations, and consumable inventory mutatio
 
 ## Known storage risks
 
-- The six default store fences (or 23 when donation products are enabled) add DataStore request-budget and latency pressure. Full retry/join-burst behavior has not been tested.
+- The seven default store fences (or 24 when donation products are enabled) add DataStore request-budget and latency pressure. Full retry/join-burst behavior has not been tested.
 - Donation receipt v2 uses 16 deterministic shards and one fixed-size aggregate index. Each shard has a 3.5 MB safety cap and fails closed rather than dropping old PurchaseIds. The old v1 namespace is intentionally not read or migrated because no production donation products are configured.
 - Consumable inventory retains receipt and use IDs for idempotency and fails closed at its configured record-size safety cap. Do not prune IDs without a proven tombstone/retention design.
 - The separate Developer Product receipt-completion ledger is keyed by PurchaseId. A receipt is acknowledged only after its product-family durable grant is complete.

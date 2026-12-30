@@ -4,14 +4,23 @@
 -- Summit awards use an idempotent receipt keyed to the active expedition.
 
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 
 local Config = require(script.Parent.Config)
 local Session = require(script.Parent.ProfileSessionCoordinator)
 local profileStore = DataStoreService:GetDataStore(Config.DataStores.PlayerProfiles)
 local LeaderboardService = require(script.Parent.LeaderboardService)
+local SpeedrunLeaderboardService = require(script.Parent.SpeedrunLeaderboardService)
 
 local PlayerDataService = {}
+
+export type AudioSettings = {
+	BackgroundMusic: number,
+	AmbientSound: number,
+	SoundEffects: number,
+	CharacterVoice: number,
+	Quality: string,
+}
 
 export type Profile = {
 	Summits: number,
@@ -20,7 +29,16 @@ export type Profile = {
 	UpdatedAt: number,
 	LastAwardedExpeditionId: string?,
 	SessionGeneration: number,
+	AudioSettings: AudioSettings,
+	Achievements: {[string]: boolean},
+	OwnedTitles: {[string]: boolean},
+	EquippedTitle: string,
+	MysteryDiscoveries: {[string]: boolean},
 }
+
+local function defaultAudioSettings(): AudioSettings
+	return {BackgroundMusic=1, AmbientSound=1, SoundEffects=1, CharacterVoice=1, Quality="High"}
+end
 
 local profiles: {[number]: Profile} = {}
 local loaded: {[number]: boolean} = {}
@@ -40,7 +58,12 @@ local function newProfile(): Profile
 		UpdatedAt = now,
 		LastAwardedExpeditionId = nil,
 		SessionGeneration = 0,
-}
+		AudioSettings = defaultAudioSettings(),
+		Achievements = {},
+		OwnedTitles = {},
+		EquippedTitle = "",
+		MysteryDiscoveries = {},
+	}
 end
 
 local function sanitize(raw: any): Profile
@@ -61,6 +84,35 @@ local function sanitize(raw: any): Profile
 	end
 	if typeof(raw.LastAwardedExpeditionId) == "string" then profile.LastAwardedExpeditionId = raw.LastAwardedExpeditionId end
 	if isFiniteNumber(raw.SessionGeneration) then profile.SessionGeneration = raw.SessionGeneration end
+	if typeof(raw.Achievements) == "table" then
+		for id, value in raw.Achievements do
+			if typeof(id) == "string" and #id <= 48 and value == true then profile.Achievements[id] = true end
+		end
+	end
+	if typeof(raw.MysteryDiscoveries) == "table" then
+		for id, value in raw.MysteryDiscoveries do
+			if typeof(id) == "string" and #id <= 64 and value == true then profile.MysteryDiscoveries[id] = true end
+		end
+	end
+	if typeof(raw.OwnedTitles) == "table" then
+		for title, value in raw.OwnedTitles do
+			if typeof(title) == "string" and #title <= 32 and value == true then profile.OwnedTitles[title] = true end
+		end
+	end
+	if typeof(raw.EquippedTitle) == "string" and #raw.EquippedTitle <= 32
+		and (raw.EquippedTitle == "" or profile.OwnedTitles[raw.EquippedTitle] == true) then
+		profile.EquippedTitle = raw.EquippedTitle
+	end
+	if typeof(raw.AudioSettings) == "table" then
+		for _, key in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
+			if isFiniteNumber(raw.AudioSettings[key]) then
+				profile.AudioSettings[key] = math.clamp(raw.AudioSettings[key], 0, 1)
+			end
+		end
+		if raw.AudioSettings.Quality == "Low" or raw.AudioSettings.Quality == "Medium" or raw.AudioSettings.Quality == "High" then
+			profile.AudioSettings.Quality = raw.AudioSettings.Quality
+		end
+	end
 	return profile
 end
 
@@ -127,6 +179,9 @@ function PlayerDataService.LoadPlayer(player: Player): boolean
 	-- Reconcile the derived global ranking from the durable profile on every join.
 	-- This repairs a leaderboard projection missed during a previous server outage.
 	LeaderboardService.SetSummits(player.UserId, profiles[player.UserId].Summits)
+	if profiles[player.UserId].BestTimeMs > 0 then
+		SpeedrunLeaderboardService.SetBestTimeMs(player.UserId, profiles[player.UserId].BestTimeMs)
+	end
 	return true
 end
 
@@ -208,6 +263,9 @@ function PlayerDataService.AwardSummitForExpedition(player: Player, expeditionId
 	profiles[player.UserId] = profile
 	player:SetAttribute("Summits", profile.Summits)
 	player:SetAttribute("BestTimeMs", profile.BestTimeMs)
+	if profile.BestTimeMs > 0 then
+		SpeedrunLeaderboardService.SetBestTimeMs(player.UserId, profile.BestTimeMs)
+	end
 	return true, profile.Summits, awardedNow, newBest
 end
 
@@ -245,6 +303,13 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 			if not stored.LastAwardedExpeditionId and snapshot.LastAwardedExpeditionId then
 				stored.LastAwardedExpeditionId = snapshot.LastAwardedExpeditionId
 			end
+			stored.AudioSettings = table.clone(snapshot.AudioSettings)
+			for id in snapshot.Achievements do stored.Achievements[id] = true end
+			for title in snapshot.OwnedTitles do stored.OwnedTitles[title] = true end
+			for id in snapshot.MysteryDiscoveries do stored.MysteryDiscoveries[id] = true end
+			if snapshot.EquippedTitle == "" or stored.OwnedTitles[snapshot.EquippedTitle] then
+				stored.EquippedTitle = snapshot.EquippedTitle
+			end
 			stored.SessionGeneration = generation
 			stored.UpdatedAt = os.time()
 			return stored
@@ -254,6 +319,164 @@ function PlayerDataService.SavePlayer(player: Player): boolean
 	if not saved then warn("MYTHIC SUMMIT: profile save failed or session fence rejected write for", userId, result) end
 	saving[userId] = nil
 	return saved
+end
+
+
+
+function PlayerDataService.UnlockAchievement(player: Player, achievementId: string, title: string): boolean
+	if typeof(achievementId) ~= "string" or #achievementId < 1 or #achievementId > 48
+		or typeof(title) ~= "string" or #title > 32
+		or not PlayerDataService.IsLoaded(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	saving[userId] = true
+	local newlyUnlocked = false
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			newlyUnlocked = data.Achievements[achievementId] ~= true
+			data.Achievements[achievementId] = true
+			if title ~= "" then data.OwnedTitles[title] = true end
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+	saving[userId] = nil
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		warn("MYTHIC SUMMIT: achievement save failed", player.UserId, achievementId, result)
+		return false
+	end
+	profiles[player.UserId] = sanitize(result)
+	return newlyUnlocked
+end
+
+function PlayerDataService.EquipTitle(player: Player, title: string): boolean
+	if typeof(title) ~= "string" or #title > 32 or not PlayerDataService.IsLoaded(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	saving[userId] = true
+	local profile = profiles[userId]
+	if title ~= "" and (not profile or profile.OwnedTitles[title] ~= true) then
+		saving[userId] = nil
+		return false
+	end
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(player.UserId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			if title ~= "" and data.OwnedTitles[title] ~= true then return nil end
+			data.EquippedTitle = title
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+	saving[userId] = nil
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		warn("MYTHIC SUMMIT: title equip save failed", player.UserId, result)
+		return false
+	end
+	profiles[player.UserId] = sanitize(result)
+	return true
+end
+
+function PlayerDataService.DiscoverMystery(player: Player, mysteryId: string): boolean
+	if typeof(mysteryId) ~= "string" or #mysteryId < 1 or #mysteryId > 64
+		or not string.match(mysteryId, "^[%w_%-]+$") or not PlayerDataService.IsLoaded(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	saving[userId] = true
+	local newlyDiscovered = false
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(userId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			newlyDiscovered = data.MysteryDiscoveries[mysteryId] ~= true
+			data.MysteryDiscoveries[mysteryId] = true
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+	saving[userId] = nil
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		warn("MYTHIC SUMMIT: mystery discovery save failed", userId, mysteryId, result)
+		return false
+	end
+	profiles[userId] = sanitize(result)
+	return newlyDiscovered
+end
+
+function PlayerDataService.GrantSpecialTitle(player: Player, title: string): boolean
+	if title ~= "Master of Mysteries" or not PlayerDataService.IsLoaded(player) then return false end
+	local generation = Session.GetGeneration(player)
+	if not generation then return false end
+	local userId = player.UserId
+	while saving[userId] do task.wait(0.05) end
+	saving[userId] = true
+	local newlyGranted = false
+	local ok, result = pcall(function()
+		return profileStore:UpdateAsync(tostring(userId), function(raw)
+			if not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then return nil end
+			if typeof(raw) ~= "table" or raw.SessionGeneration ~= generation then return nil end
+			local data = sanitize(raw)
+			newlyGranted = data.OwnedTitles[title] ~= true
+			data.OwnedTitles[title] = true
+			data.SessionGeneration = generation
+			data.UpdatedAt = os.time()
+			return data
+		end)
+	end)
+	saving[userId] = nil
+	if not ok or typeof(result) ~= "table" or result.SessionGeneration ~= generation
+		or not Session.IsReady(player) or Session.GetGeneration(player) ~= generation then
+		warn("MYTHIC SUMMIT: special title grant failed", userId, result)
+		return false
+	end
+	profiles[userId] = sanitize(result)
+	if newlyGranted then player:SetAttribute("TitleCollectionUpdatedAt", os.time()) end
+	return newlyGranted
+end
+
+function PlayerDataService.GetAudioSettings(player: Player): AudioSettings?
+	if not PlayerDataService.IsLoaded(player) then return nil end
+	return table.clone(profiles[player.UserId].AudioSettings)
+end
+
+function PlayerDataService.SetAudioSettings(player: Player, raw: any): boolean
+	if typeof(raw) ~= "table" or not PlayerDataService.IsLoaded(player) then return false end
+	local profile = profiles[player.UserId]
+	local generation = Session.GetGeneration(player)
+	if not generation or profile.SessionGeneration ~= generation then return false end
+	local nextSettings = table.clone(profile.AudioSettings)
+	for _, key in {"BackgroundMusic", "AmbientSound", "SoundEffects", "CharacterVoice"} do
+		local value = raw[key]
+		if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then return false end
+		nextSettings[key] = math.clamp(value, 0, 1)
+	end
+	if raw.Quality ~= "Low" and raw.Quality ~= "Medium" and raw.Quality ~= "High" then return false end
+	nextSettings.Quality = raw.Quality
+	local previous = profile.AudioSettings
+	profile.AudioSettings = nextSettings
+	if not PlayerDataService.SavePlayer(player) then
+		if PlayerDataService.IsLoaded(player) then profile.AudioSettings = previous end
+		return false
+	end
+	return PlayerDataService.IsLoaded(player)
 end
 
 function PlayerDataService.Flush(player: Player): boolean

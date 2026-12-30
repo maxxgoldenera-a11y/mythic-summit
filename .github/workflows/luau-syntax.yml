@@ -5,6 +5,9 @@ on:
     paths:
       - "src/**/*.lua"
       - "studio/**/*.lua"
+      - "tests/**/*.py"
+      - "docs/pathfinding-traversal-audit.md"
+      - "docs/studio-validation-checklist.md"
       - ".github/workflows/luau-syntax.yml"
   push:
     branches:
@@ -13,6 +16,9 @@ on:
     paths:
       - "src/**/*.lua"
       - "studio/**/*.lua"
+      - "tests/**/*.py"
+      - "docs/pathfinding-traversal-audit.md"
+      - "docs/studio-validation-checklist.md"
       - ".github/workflows/luau-syntax.yml"
   workflow_dispatch:
 
@@ -62,3 +68,6 @@ jobs:
             "$compiler" "$file" >/dev/null
           done
           echo "Successfully compiled ${#files[@]} Luau files."
+
+      - name: Check Studio validation manifest
+        run: python3 -m unittest discover -s tests -p 'test_*.py'

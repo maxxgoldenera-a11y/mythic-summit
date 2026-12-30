@@ -8,7 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local HttpService = game:GetService("HttpService")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 
 local Config = require(script.Parent.Config)
 local Session = require(script.Parent.ProfileSessionCoordinator)
@@ -103,6 +103,9 @@ local function armRunTimer(player: Player, character: Model)
 			and runEligible[userId] and not runStartedAt[userId] do
 			if humanoid.MoveDirection.Magnitude > 0.1 and (root.Position - origin).Magnitude >= RUN_START_DISTANCE then
 				runStartedAt[userId] = os.clock()
+				player:SetAttribute("RunStartedAtUnix", os.time())
+				player:SetAttribute("RunStarted", true)
+				if player:GetAttribute("WindrunnerBootsEquipped") ~= true then player:SetAttribute("WindrunnerRunBaselineValid", false) end
 				runStartCharacter[userId] = nil
 				return
 			end
@@ -201,6 +204,9 @@ local function loadPlayer(player: Player)
 	playerReady[userId] = true
 	player:SetAttribute("CheckpointId", loadedId)
 	player:SetAttribute("CheckpointName", if loadedId > 0 then DEFINITIONS[loadedId] else "Base Camp")
+	player:SetAttribute("RunStarted", false)
+	player:SetAttribute("RunStartedAtUnix", nil)
+	player:SetAttribute("WindrunnerRunBaselineValid", loadedId == 0 and player:GetAttribute("WindrunnerBootsEquipped") == true)
 	player:SetAttribute("CheckpointDataReady", true)
 	player:SetAttribute("CheckpointStatus", "Ready")
 	if player.Character then task.defer(armRunTimer, player, player.Character) end
@@ -345,6 +351,9 @@ local function registerCheckpoint(instance: Instance)
 			player:SetAttribute("CheckpointName", DEFINITIONS[persistedId] or "Base Camp")
 			player:SetAttribute("CheckpointNotice", DEFINITIONS[persistedId] or "Checkpoint saved")
 			player:SetAttribute("CheckpointStatus", "Saved")
+			if persistedId >= 17 and player:GetAttribute("MythicAudioCue") == nil then
+				player:SetAttribute("MythicAudioCue", "SummitApproach")
+			end
 		end)
 	end)
 end
@@ -367,7 +376,9 @@ end
 function CheckpointService.GetRunTimeMs(player: Player): number?
 	local userId = player.UserId
 	if not isPlayerReady(player) or not runEligible[userId]
-		or (playerCheckpoint[userId] or 0) < TOTAL_CHECKPOINTS or not runStartedAt[userId] then
+		or (playerCheckpoint[userId] or 0) < TOTAL_CHECKPOINTS or not runStartedAt[userId]
+		or player:GetAttribute("WindrunnerRunBaselineValid") ~= true
+		or player:GetAttribute("WindrunnerBootsEquipped") ~= true then
 		return nil
 	end
 	local elapsed = os.clock() - runStartedAt[userId]
@@ -426,6 +437,10 @@ function CheckpointService.ResetAfterSummit(player: Player, expeditionId: string
 	player:SetAttribute("CheckpointName", "Base Camp")
 	player:SetAttribute("CheckpointNotice", "New expedition ready")
 	player:SetAttribute("CheckpointStatus", "Ready")
+	player:SetAttribute("RunStarted", false)
+	player:SetAttribute("RunStartedAtUnix", nil)
+	player:SetAttribute("WindrunnerRunBaselineValid", player:GetAttribute("WindrunnerBootsEquipped") == true)
+	player:SetAttribute("MythicAudioCue", nil)
 	return true
 end
 

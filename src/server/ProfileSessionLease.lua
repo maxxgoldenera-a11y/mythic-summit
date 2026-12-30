@@ -1,7 +1,7 @@
 --!strict
 -- Cross-server profile lease primitive used by ProfileSessionCoordinator.
 -- Player services must validate their SessionGeneration in every UpdateAsync mutation.
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local HttpService = game:GetService("HttpService")
 
 local Config = require(script.Parent.Config)

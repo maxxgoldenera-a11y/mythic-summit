@@ -46,9 +46,12 @@ function Service.Init()
 		local now = os.clock()
 		if now - (lastRemoteRequest[player.UserId] or 0) < 0.25 then return end
 		lastRemoteRequest[player.UserId] = now
-		if action == "StartSolo" then
+		if action == "StoryComplete" then
+			player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
+		elseif action == "StartSolo" then
 			if not atSummit(player) or not hasRecentSummit(player) then return end
 			lastSummit[player.UserId] = nil
+			player:SetAttribute("MythicAudioCue", "LonelySoul")
 			send(player, "PlayStory", {mode = "Solo"})
 		elseif action == "Invite" then
 			if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge
@@ -82,7 +85,9 @@ function Service.Init()
 			lastSummit[player.UserId] = nil
 			lastSummit[inviter.UserId] = nil
 			local id = tostring(os.time()) .. "-" .. tostring(math.min(player.UserId, inviter.UserId))
+			player:SetAttribute("MythicAudioCue", "LonelySoul")
 			send(player, "PlayStory", {mode="Duo", partnerName=inviter.DisplayName, storyId=id})
+			inviter:SetAttribute("MythicAudioCue", "LonelySoul")
 			send(inviter, "PlayStory", {mode="Duo", partnerName=player.DisplayName, storyId=id})
 		end
 	end)

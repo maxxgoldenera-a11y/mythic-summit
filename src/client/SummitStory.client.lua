@@ -268,7 +268,10 @@ remote.OnClientEvent:Connect(function(action: string, data)
 		choicePanel.Visible = true
 	elseif action == "PlayStory" and typeof(data) == "table" then
 		choicePanel.Visible = false
-		task.spawn(playStory, data.mode == "Duo" and "Duo" or "Solo", data.partnerName)
+		task.spawn(function()
+			playStory(data.mode == "Duo" and "Duo" or "Solo", data.partnerName)
+			remote:FireServer("StoryComplete")
+		end)
 	elseif action == "InviteReceived" and typeof(data) == "table" then
 		inviteFromUserId = data.fromUserId
 		inviteText.Text = tostring(data.fromName or "A climber") .. " invited you to the Duo Summit Story."

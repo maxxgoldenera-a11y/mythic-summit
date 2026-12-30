@@ -144,6 +144,7 @@ function AuraEffects.Apply(character: Model, definition, adaptiveState: string?)
 	folder:SetAttribute("AuraId", definition.Id)
 	folder:SetAttribute("Tier", definition.Tier)
 	folder:SetAttribute("AdaptiveState", adaptiveState or "Idle")
+	folder:SetAttribute("ParticleRateMultiplier", 1)
 	folder:SetAttribute("Style", definition.Style)
 	folder:SetAttribute("EnvironmentZone", "Base Camp")
 	folder.Parent = character
@@ -220,6 +221,7 @@ function AuraEffects.SetAdaptiveState(character: Model, state: string, definitio
 			["Base Camp"] = 1,
 		}
 	local multiplier = stateMultiplier * (zoneMultipliers[zone] or 1)
+	folder:SetAttribute("ParticleRateMultiplier", multiplier)
 	local rootAttachment, torsoAttachment = getAttachments(character)
 	for _, attachment in {rootAttachment, torsoAttachment} do
 		if attachment then

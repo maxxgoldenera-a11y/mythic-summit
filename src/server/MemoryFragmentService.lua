@@ -2,7 +2,7 @@
 -- Server-authoritative collection of the six optional Memory Fragments.
 -- Place tagged fragment Parts with a ProximityPrompt in the world.
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(script.Parent.Config)
@@ -72,6 +72,9 @@ local function publish(player: Player)
 	local count = countCollected(profile)
 	player:SetAttribute("MemoryFragmentsCollected", count)
 	player:SetAttribute("MemoryFragmentsTotal", FRAGMENT_COUNT)
+	for fragmentId in FRAGMENTS do
+		player:SetAttribute("MemoryFragment_" .. fragmentId, profile.Collected[fragmentId] == true)
+	end
 	player:SetAttribute("LonelySoulEpilogueUnlocked", count == FRAGMENT_COUNT)
 	player:SetAttribute("LonelySoulEpilogueCompleted", profile.EpilogueCompleted)
 end
@@ -195,6 +198,12 @@ local function collectFragment(player: Player, fragmentId: string, part: BasePar
 		if saved and updated and player.Parent == Players then
 			profiles[userId] = updated
 			publish(player)
+			player:SetAttribute("MythicAudioCue", "Discovery")
+			task.delay(14, function()
+				if player.Parent == Players and player:GetAttribute("MythicAudioCue") == "Discovery" then
+					player:SetAttribute("MythicAudioCue", if (tonumber(player:GetAttribute("CheckpointId")) or 0) >= 17 then "SummitApproach" else nil)
+				end
+			end)
 		end
 	end)
 	-- Always release the per-player operation lock, even if an unexpected error occurs.

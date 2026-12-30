@@ -5,7 +5,7 @@
 
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 
 local Config = require(script.Parent.Config)
 local donorStore = DataStoreService:GetOrderedDataStore(Config.DataStores.DonorTotals)

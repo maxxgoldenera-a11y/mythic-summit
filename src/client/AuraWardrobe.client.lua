@@ -11,6 +11,7 @@ local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("AuraRemotes")
 local request = remotes:WaitForChild("AuraRequest") :: RemoteFunction
 local changed = remotes:WaitForChild("AuraChanged") :: RemoteEvent
+local sanctuaryOpen = remotes:WaitForChild("OpenSanctuary") :: RemoteEvent
 
 local function requestAura(action: string, value: any?)
 	local ok, result = pcall(function()
@@ -305,6 +306,19 @@ end
 openButton.Activated:Connect(function()
 	panel.Visible = not panel.Visible
 	if panel.Visible then refresh() end
+end)
+
+sanctuaryOpen.OnClientEvent:Connect(function()
+	panel.Visible = true
+	refresh()
+end)
+
+player:GetAttributeChangedSignal("AuraSanctuaryNotice"):Connect(function()
+	local notice = player:GetAttribute("AuraSanctuaryNotice")
+	if typeof(notice) == "string" and notice ~= "" then
+		status.Text = notice
+		player:SetAttribute("AuraSanctuaryNotice", nil)
+	end
 end)
 close.Activated:Connect(function() panel.Visible = false end)
 qualityButton.Activated:Connect(function()

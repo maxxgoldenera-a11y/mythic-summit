@@ -1,6 +1,6 @@
 --!strict
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 local Lease = require(script.Parent.ProfileSessionLease)
 local Coordinator = {}
@@ -36,6 +36,7 @@ local stores: {FenceTarget} = {
 	{store = DataStoreService:GetDataStore(Config.DataStores.Checkpoints), isCheckpoint = true},
 	{store = DataStoreService:GetDataStore(Config.DataStores.AuraProfiles)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.MemoryFragments)},
+	{store = DataStoreService:GetDataStore(Config.DataStores.SummitMemories)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.Regions)},
 	{store = DataStoreService:GetDataStore(Config.DataStores.ConsumableInventory), isConsumableInventory = true},
 }

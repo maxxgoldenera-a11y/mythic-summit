@@ -1,7 +1,7 @@
 --!strict
 -- Persistent Aura inventory, server-side unlock/equip validation, and adaptive visuals.
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(script.Parent.Config)
