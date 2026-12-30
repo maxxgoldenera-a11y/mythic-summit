@@ -2,7 +2,7 @@
 -- Global Top Summits OrderedDataStore writer.
 -- Writes are coalesced so rapid summit awards do not permanently lose the latest value.
 
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 
 local orderedStore = DataStoreService:GetOrderedDataStore(Config.DataStores.TopSummits)

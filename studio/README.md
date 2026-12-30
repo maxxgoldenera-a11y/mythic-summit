@@ -1,8 +1,8 @@
 # Roblox Studio assembly notes
 
-Build the first playable slice in Workspace/Map. Keep checkpoints in Workspace/Checkpoints and tag each checkpoint BasePart with CollectionService tag `Checkpoint`; set its numeric `CheckpointId` attribute.
+The generator places the route under Workspace/MYTHIC_SUMMIT_GENERATED. Checkpoint BaseParts use the CollectionService tag `Checkpoint` and a numeric `CheckpointId` attribute.
 
-Create server modules under ServerScriptService/Services and initialize them from a server Script. Test with Start Server + multiple clients. Test touch controls on an actual phone before expanding the route.
+Install server modules directly under ServerScriptService and initialize them from Bootstrap.server.lua. Test with Start Server + multiple clients. Test touch controls on an actual phone before expanding the route.
 
 
 ## Donor Hall of Fame (Top 3)
@@ -27,7 +27,9 @@ The one-time Studio Command Bar generator is `BuildMythicSummit.command.lua`.
 
 The generator creates Base Camp, six mountain zones, 18 checkpoint pads, six AuraZone volumes, six Memory Fragment prompts, SummitFinish, the Waiting Place epilogue prompt, a Donor Hall of Fame board, and first-pass obstacle/landmark greybox geometry. It is not final art or a release-ready map.
 
-**Regeneration warning:** running it again destroys and recreates only `Workspace.MYTHIC_SUMMIT_GENERATED`. Keep custom work outside that folder or it will be deleted.
+**Regeneration warning:** running it again destroys and recreates `Workspace.MYTHIC_SUMMIT_GENERATED`. It also disables the template `Workspace.SpawnLocation` if present. Keep custom work outside that folder or it will be deleted.
+
+The generator includes the 85 validated Studio connection steps in `RouteConnectionSteps` and places checkpoint 18 on the summit surface. The saved local Place remains the runtime reference. Full unaided traversal and automatic pathfinding remain unverified or incomplete. See `docs/studio-validation-checklist.md`.
 
 ## Server installation
 

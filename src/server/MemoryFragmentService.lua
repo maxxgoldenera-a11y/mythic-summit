@@ -2,7 +2,7 @@
 -- Server-authoritative collection of the six optional Memory Fragments.
 -- Place tagged fragment Parts with a ProximityPrompt in the world.
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local CollectionService = game:GetService("CollectionService")
 
 local Config = require(script.Parent.Config)

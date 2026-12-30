@@ -4,7 +4,7 @@
 -- Summit awards use an idempotent receipt keyed to the active expedition.
 
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 
 local Config = require(script.Parent.Config)
 local Session = require(script.Parent.ProfileSessionCoordinator)

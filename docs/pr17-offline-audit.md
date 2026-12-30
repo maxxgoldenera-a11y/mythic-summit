@@ -193,3 +193,15 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - PR #3 (persistent-checkpoints-v2) and PR #10 (Studio world blockout generator) are separate open draft PRs, not ancestors in PR #17's dependency chain. PR #17 contains a later, expanded CheckpointService implementation, so PR #3 must not be merged blindly over it. PR #10 remains a separate Studio asset/blockout setup candidate and needs its own integration review before the generated world can be used for runtime validation.
 - Final source-level state: dependency ancestry verified; PR #17 mergeability clean; final Luau compile passed; no unresolved syntax failure found in the current combined source tree.
 - Release state remains blocked: no Roblox Studio runtime, physics, animation, multiplayer, DataStore/session contention, MessagingService, MemoryStore, TeleportService, CaptureService, Marketplace receipt, or device-performance validation has been completed. Keep PR #17 and its dependency stack unmerged until the relevant Studio/staging checks pass; do not describe this as release-ready.
+
+
+## Local Studio validation sync — 2026-12-30
+
+- Synced the unpublished-Studio-only in-memory DataStore adapter and its 16 service references. The adapter returns the real DataStoreService unless Studio is running with both PlaceId and GameId equal to zero. This is local session storage only.
+- Synced the WorldAtmosphere audio group initialization fix and HUD Show/Hide placement.
+- The world generator now disables the template spawn when present, includes the 85 authored connection steps, and places Checkpoint_18 on the summit surface. Existing obstacle definitions are unchanged.
+- Local Play evidence included all 18 sequential checkpoint activations, rejection of out-of-order touches, local saved status and respawn restoration. After the summit correction, checkpoint 18 was reached physically and restored on respawn.
+- Each of the six zones was traversed in controlled, per-segment tests. These tests used assisted starting positions and scripted movement and jumping. A continuous unaided climb has not been verified.
+- Default PathfindingService returned NoPath on 9 of 18 segments in the final local run. This does not establish that those segments are physically impassable.
+- Desktop and iPhone landscape HUD layouts were inspected. No cloud persistence, MemoryStore, multiplayer, purchases, or production data were tested. Rewarded Aura remains unconfigured.
+- The local Play session logged the expected unpublished-place MemoryStore warning and unconfigured Rewarded Aura notice. No publishing or generator rerun was performed.

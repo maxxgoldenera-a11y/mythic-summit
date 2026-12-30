@@ -1,6 +1,6 @@
 --!strict
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 local Lease = require(script.Parent.ProfileSessionLease)
 local Coordinator = {}

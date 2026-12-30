@@ -1,7 +1,7 @@
 --!strict
 -- Durable, idempotent completion ledger for non-donation Developer Products.
 -- Call MarkCompleted only AFTER the product family's grant is durably committed.
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 
 local Ledger = {}

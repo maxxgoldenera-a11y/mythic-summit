@@ -2,7 +2,7 @@
 -- TextService-filtered, one-note-per-player Summit Memory Billboard.
 -- Player note records are session-fenced; the OrderedDataStore is only a discovery index.
 local Players = game:GetService("Players")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local TextService = game:GetService("TextService")

@@ -2,7 +2,7 @@
 -- Session-fenced, idempotent inventory grants for repeatable consumable products.
 -- A receipt ID and its balance increment are committed in the same UpdateAsync key.
 local HttpService = game:GetService("HttpService")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 local Session = require(script.Parent.ProfileSessionCoordinator)
 

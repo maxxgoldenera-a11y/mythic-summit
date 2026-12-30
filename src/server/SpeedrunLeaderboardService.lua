@@ -2,7 +2,7 @@
 -- Global Top 100 speedrun projection. PlayerProfiles remains authoritative.
 -- Lower positive milliseconds are better; zero is never a leaderboard entry.
 -- Writes are coalesced, rate-limited, monotonic, and retried after transient failures.
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 
 local store = DataStoreService:GetOrderedDataStore(Config.DataStores.TopSpeedruns)

@@ -327,6 +327,7 @@ local function createAudioPanel()
 		minus.Position = UDim2.fromOffset(8, y + 17)
 		minus.Text = "−"
 		minus.Parent = panel
+		local group = soundGroups[row.Key]
 		local value = Instance.new("TextLabel")
 		value.Size = UDim2.fromOffset(50, 22)
 		value.Position = UDim2.fromOffset(40, y + 17)
@@ -340,7 +341,6 @@ local function createAudioPanel()
 		plus.Text = "+"
 		plus.Parent = panel
 
-		local group = soundGroups[row.Key]
 		local function setVolume(nextValue: number)
 			group.Volume = math.clamp(nextValue, 0, 1)
 			value.Text = tostring(math.floor(group.Volume * 100 + 0.5)) .. "%"

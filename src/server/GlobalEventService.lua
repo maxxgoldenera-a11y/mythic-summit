@@ -6,7 +6,7 @@
 
 local Players = game:GetService("Players")
 local MessagingService = game:GetService("MessagingService")
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local TextService = game:GetService("TextService")

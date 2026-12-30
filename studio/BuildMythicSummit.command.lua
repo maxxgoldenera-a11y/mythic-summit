@@ -4,7 +4,7 @@
 -- 1) Open the place in Roblox Studio.
 -- 2) Open View > Command Bar.
 -- 3) Paste this entire file into the Command Bar and press Enter.
--- 4) The script replaces ONLY Workspace.MYTHIC_SUMMIT_GENERATED.
+-- 4) The script replaces Workspace.MYTHIC_SUMMIT_GENERATED and disables the template SpawnLocation, if present.
 -- This creates a playable greybox, not the final art pass. Review and playtest it.
 local Workspace = game:GetService("Workspace")
 local CollectionService = game:GetService("CollectionService")
@@ -181,6 +181,11 @@ spawn.Duration = 0
 spawn.Color = palette.Gold
 spawn.Material = Enum.Material.Neon
 spawn.Parent = world
+-- Avoid spawning on the default baseplate instead of Base Camp.
+local templateSpawn = Workspace:FindFirstChild("SpawnLocation")
+if templateSpawn and templateSpawn:IsA("SpawnLocation") then
+ templateSpawn.Enabled = false
+end
 makeSign("BaseCampSign", "MYTHIC SUMMIT\nBEYOND THE SUMMIT", CFrame.new(base + Vector3.new(0, 12, -36)), signs)
 local donorBoard = makeSign("DonorHallOfFameBoard", "DONOR HALL OF FAME\nTOP 3 SUPPORTERS", CFrame.new(base + Vector3.new(0, 12, 44)), signs)
 CollectionService:AddTag(donorBoard, "DonorHallOfFame")
@@ -227,7 +232,7 @@ for checkpointId = 1, 18 do
  local landing = makePart("CheckpointLanding_" .. checkpointId, Vector3.new(34, 4, 34), CFrame.new(point), platformColor, platformMaterial, zoneFolder)
  landing:SetAttribute("ZoneName", zoneNames[zoneIndex])
 
- local pad = makePart(string.format("Checkpoint_%02d", checkpointId), Vector3.new(12, 1, 12), CFrame.new(point + Vector3.new(0, 2.6, 0)), palette.Gold, Enum.Material.Neon, routeFolder)
+ local pad = makePart(string.format("Checkpoint_%02d", checkpointId), Vector3.new(12, 1, 12), CFrame.new(point + Vector3.new(0, if checkpointId == 18 then 7.5 else 2.6, 0)), palette.Gold, Enum.Material.Neon, routeFolder)
  pad:SetAttribute("CheckpointId", checkpointId)
  pad:SetAttribute("CheckpointName", checkpointNames[checkpointId])
  CollectionService:AddTag(pad, "Checkpoint")
@@ -460,6 +465,109 @@ makePart("LanternHandle", Vector3.new(1, 7, 1), CFrame.new(echoPosition + Vector
 
 -- A simple readable route marker at the first camp.
 makeSign("TrailGuide", "18 CHECKPOINTS\n6 MOUNTAIN ZONES\nTAKE YOUR TIME.", CFrame.new(base + Vector3.new(0, 10, 38)) * CFrame.Angles(0, math.rad(180), 0), signs)
+
+-- Route connection steps from the local Studio validation place.
+-- Coordinates are fixed to the current route. Recheck traversal if routePoint
+-- or the landing geometry changes. Original obstacle parts remain in place.
+local routeConnectionSpecs = {
+ {"Connection_01_02_01", -61.25, 22.5, 0},
+ {"Connection_02_00_01", 11.4401999, 22.4666996, -1.0288},
+ {"Connection_02_01_01", 25, 24.25, 13.7995996},
+ {"Connection_02_02_01", 41.6666985, 29.5832996, 22.9993},
+ {"Connection_02_03_01", 58.3333015, 32.4166985, 32.1990013},
+ {"Connection_02_04_01", 75, 32.75, 41.3987999},
+ {"Connection_02_05_01", 94.7735977, 36.6333008, 44.969799},
+ {"Connection_03_01_01", 125, 41.25, 63.8610992},
+ {"Connection_03_02_01", 141.6667023, 46.5833015, 69.6362991},
+ {"Connection_03_03_01", 158.3332977, 49.4166985, 75.411499},
+ {"Connection_03_04_01", 175, 49.75, 81.1866989},
+ {"Connection_04_01_01", 225, 58.25, 90.1508026},
+ {"Connection_04_02_01", 241.6667023, 63.5833015, 90.3516998},
+ {"Connection_04_03_01", 258.3334045, 66.4167023, 90.552597},
+ {"Connection_04_04_01", 275, 66.75, 90.7534027},
+ {"Connection_05_01_01", 325, 75.25, 82.8824997},
+ {"Connection_05_02_01", 341.666687, 80.5832977, 77.4343033},
+ {"Connection_05_03_01", 358.333313, 83.4167023, 71.9860992},
+ {"Connection_05_04_01", 375, 83.75, 66.5379028},
+ {"Connection_05_05_01", 389.6729126, 87.6333008, 54.9905014},
+ {"Connection_06_01_01", 425, 92.25, 44.7616997},
+ {"Connection_06_02_01", 441.666687, 97.5832977, 35.6925011},
+ {"Connection_06_03_01", 458.333313, 100.4167023, 26.6231995},
+ {"Connection_06_04_01", 475, 100.75, 17.5540009},
+ {"Connection_06_05_01", 488.5939026, 104.6333008, 2.8378999},
+ {"Connection_07_01_01", 525, 109.25, -10.0213003},
+ {"Connection_07_02_01", 541.666687, 114.5832977, -19.3355999},
+ {"Connection_07_03_01", 558.333313, 117.4167023, -28.6499004},
+ {"Connection_07_04_01", 575, 117.75, -37.9641991},
+ {"Connection_07_05_01", 588.5300293, 121.6333008, -52.8911018},
+ {"Connection_08_01_01", 625, 126.25, -61.0738983},
+ {"Connection_08_02_01", 641.666687, 131.5832977, -67.1660995},
+ {"Connection_08_03_01", 658.333313, 134.4167023, -73.2583008},
+ {"Connection_08_04_01", 675, 134.75, -79.350502},
+ {"Connection_08_05_01", 689.4630127, 138.6333008, -91.4712982},
+ {"Connection_09_01_01", 725, 143.25, -89.3921967},
+ {"Connection_09_02_01", 741.666687, 148.5832977, -89.9944992},
+ {"Connection_09_03_01", 758.333313, 151.4167023, -90.5968018},
+ {"Connection_09_04_01", 775, 151.75, -91.1990967},
+ {"Connection_10_01_01", 825, 160.25, -84.4348984},
+ {"Connection_10_02_01", 841.666687, 165.5832977, -79.3230972},
+ {"Connection_10_03_01", 858.333313, 168.4167023, -74.2113037},
+ {"Connection_10_04_01", 875, 168.75, -69.0995026},
+ {"Connection_11_00_01", 911.3673706, 175.4667053, -62.6374016},
+ {"Connection_11_01_01", 925, 177.25, -48.0471992},
+ {"Connection_11_02_01", 941.666687, 182.5832977, -39.1241989},
+ {"Connection_11_03_01", 958.333313, 185.4167023, -30.2010994},
+ {"Connection_11_04_01", 975, 185.75, -21.2780991},
+ {"Connection_11_05_01", 994.7006836, 189.6333008, -18.0221004},
+ {"Connection_12_00_01", 1011.4953003, 192.4667053, -8.7859001},
+ {"Connection_12_01_01", 1025, 194.25, 6.2256999},
+ {"Connection_12_02_01", 1041.666748, 199.5832977, 15.6384001},
+ {"Connection_12_03_01", 1058.333252, 202.4167023, 25.0512009},
+ {"Connection_12_04_01", 1075, 202.75, 34.4640007},
+ {"Connection_12_05_01", 1094.8287354, 206.6333008, 38.2779999},
+ {"Connection_13_00_01", 1110.6341553, 209.4667053, 45.789299},
+ {"Connection_13_01_01", 1125, 211.25, 58.1810989},
+ {"Connection_13_02_01", 1141.666748, 216.5832977, 64.5796967},
+ {"Connection_13_03_01", 1158.333252, 219.4167023, 70.9784012},
+ {"Connection_13_04_01", 1175, 219.75, 77.3769989},
+ {"Connection_14_01_01", 1225, 228.25, 88.4789963},
+ {"Connection_14_02_01", 1241.666748, 233.5832977, 89.4816971},
+ {"Connection_14_03_01", 1258.333252, 236.4167023, 90.4843979},
+ {"Connection_14_04_01", 1275, 236.75, 91.4869995},
+ {"Connection_15_01_01", 1325, 245.25, 85.8412018},
+ {"Connection_15_02_01", 1341.666748, 250.5832977, 81.0746994},
+ {"Connection_15_03_01", 1358.333252, 253.4167023, 76.308197},
+ {"Connection_15_04_01", 1375, 253.75, 71.5416031},
+ {"Connection_15_05_01", 1389.902832, 257.6333008, 60.6074982},
+ {"Connection_16_01_01", 1425, 262.25, 51.2496986},
+ {"Connection_16_02_01", 1441.666748, 267.583313, 42.4882011},
+ {"Connection_16_03_01", 1458.333252, 270.416687, 33.726799},
+ {"Connection_16_04_01", 1475, 270.75, 24.9652996},
+ {"Connection_16_05_01", 1488.6757813, 274.6333008, 10.5144997},
+ {"Connection_17_01_01", 1525, 279.25, -2.4193001},
+ {"Connection_17_02_01", 1541.666748, 284.583313, -11.9141998},
+ {"Connection_17_03_01", 1558.333252, 287.416687, -21.4092007},
+ {"Connection_17_04_01", 1575, 287.75, -30.9041004},
+ {"Connection_17_05_01", 1588.4836426, 291.6333008, -45.9863014},
+ {"Connection_18_01_01", 1625, 296.25, -55.1875992},
+ {"Connection_18_02_01", 1641.666748, 301.583313, -61.8816986},
+ {"Connection_18_03_01", 1658.333252, 304.416687, -68.5756989},
+ {"Connection_18_04_01", 1675, 304.75, -75.2696991},
+ {"Connection_18_05_01", 1689.2736816, 308.6333008, -87.9217987},
+ {"Connection_18_SummitApproach", 1651.5, 310, -85.3108063},
+}
+local connectionSteps = folder("RouteConnectionSteps", root)
+for _, spec in ipairs(routeConnectionSpecs) do
+ local name = spec[1] :: string
+ local segmentText, linkText = string.match(name, "^Connection_(%d+)_(%d+)_")
+ local segment = if segmentText then tonumber(segmentText) else 18
+ local link = if linkText then tonumber(linkText) else 3
+ assert(segment and link, "Invalid route connection name")
+ local segmentFolder = routeFolder:FindFirstChild(string.format("Segment_%02d", segment))
+ local reference = segmentFolder and segmentFolder:FindFirstChild("FairLanding_" .. tostring(math.clamp(link, 1, 5)))
+ assert(reference and reference:IsA("BasePart"), "Missing route connection reference")
+ makePart(name, Vector3.new(6, 2, 6), CFrame.new(spec[2], spec[3], spec[4]), reference.Color, reference.Material, connectionSteps)
+end
 
 print("MYTHIC SUMMIT blockout generated. Check Workspace." .. ROOT_NAME .. " and run a full playtest.")
 print("This is a greybox foundation: refine terrain, lighting, animation, audio, NPC avatars, and mobile collision in Studio.")

@@ -88,8 +88,8 @@ timerText.Parent = timerPanel
 
 local hideButton = Instance.new("TextButton")
 hideButton.Name = "HideUI"
-hideButton.AnchorPoint = Vector2.new(1, 0)
-hideButton.Position = UDim2.new(1, -12, 0, 76)
+hideButton.AnchorPoint = Vector2.new(0, 0)
+hideButton.Position = UDim2.fromOffset(12, 204)
 hideButton.Size = UDim2.fromOffset(66, 28)
 hideButton.BackgroundColor3 = Color3.fromRGB(35, 45, 54)
 hideButton.TextColor3 = Color3.fromRGB(235, 242, 246)
@@ -101,8 +101,8 @@ Instance.new("UICorner", hideButton).CornerRadius = UDim.new(0, 8)
 
 local showButton = Instance.new("TextButton")
 showButton.Name = "ShowUI"
-showButton.AnchorPoint = Vector2.new(1, 0)
-showButton.Position = UDim2.new(1, -12, 0, 12)
+showButton.AnchorPoint = Vector2.new(0, 0)
+showButton.Position = UDim2.fromOffset(12, 12)
 showButton.Size = UDim2.fromOffset(76, 34)
 showButton.BackgroundColor3 = Color3.fromRGB(31, 48, 58)
 showButton.TextColor3 = Color3.fromRGB(235, 244, 248)

@@ -117,4 +117,18 @@ This checklist is the runtime gate for PR #17. Source-level review and Luau synt
 - [ ] Parent dependency PRs are deliberately integrated and reviewed.
 - [ ] Final release candidate is tested from a clean published build.
 
-**Current status:** Not yet runtime-validated. This document records required tests; it does not mark any Roblox Studio test as passed.
+**Current status:** Local observations are recorded below. The staging and release gates remain open.
+
+
+## Local unpublished Studio run — 2026-12-30
+
+These observations apply to the saved local Place using the in-memory adapter. The staging gates above remain open.
+
+- PASS — Bootstrap and remotes initialized locally. HUD Show/Hide and inventory responded. Desktop and iPhone landscape HUD layouts were inspected.
+- PASS — All 18 checkpoints activated sequentially, rejected an out-of-order touch, reported Saved, and restored the respawn position with controlled positioning. Checkpoint 18 was retested after moving it to the summit surface.
+- PASS — Each zone had successful controlled physical segment traversal. Starting positions and movement/jumps were assisted; this was not one continuous unaided climb.
+- FAIL — Default PathfindingService returned NoPath for 9 of 18 segments in the final local run.
+- BLOCKED — Cloud DataStore persistence and MemoryStore require a published staging experience. The local adapter does not exercise cloud persistence.
+- NOT TESTED — Continuous unaided traversal, multiplayer, cross-server persistence, purchases, and economy.
+
+The generator contains the 85 connection steps and checkpoint 18 surface correction. It disables the template spawn if present. Do not rerun it over the saved runtime reference without preserving any additional world work.

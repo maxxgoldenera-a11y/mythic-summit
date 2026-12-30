@@ -1,7 +1,7 @@
 --!strict
 -- Regional OrderedDataStores are derived indexes only.
 -- The Regions DataStore is authoritative for a player's current region.
-local DataStoreService = game:GetService("DataStoreService")
+local DataStoreService = require(script.Parent.LocalTestDataStores)
 local Config = require(script.Parent.Config)
 
 local RegionLeaderboardService = {}
