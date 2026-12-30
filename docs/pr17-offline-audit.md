@@ -172,3 +172,8 @@ Keep PR #17 Draft and unmerged. Syntax CI is necessary but insufficient. Do not 
 - Group invitation and nearby interaction requests now validate target UserIds as finite positive integers within Roblox's supported UserId range before any lookup or table operation.
 - Fractional, NaN, infinite, zero, negative, and out-of-range values are rejected instead of being passed through `math.floor` or player lookup.
 - Existing one-second action throttling, proximity checks, group-size limits, invitation expiry, and explicit recipient consent remain unchanged.
+
+## Follow-up leaderboard record validation
+- Global and regional leaderboard reads now discard malformed OrderedDataStore rows unless both UserId and Summit score are finite positive integers within the supported UserId range.
+- This prevents corrupted or unexpected stored values (including fractional, non-finite, and out-of-range values) from reaching board rendering or username lookups.
+- Existing valid integer records and ordering remain unchanged; this is defensive read validation, not a migration or ranking-rule change.
