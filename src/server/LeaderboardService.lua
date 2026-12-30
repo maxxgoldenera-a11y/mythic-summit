@@ -8,6 +8,13 @@ local Config = require(script.Parent.Config)
 local orderedStore = DataStoreService:GetOrderedDataStore(Config.DataStores.TopSummits)
 local LeaderboardService = {}
 
+local function normalizePageSize(limit: number?): number
+	if typeof(limit) ~= "number" or limit ~= limit or limit <= -math.huge or limit >= math.huge then
+		return 10
+	end
+	return math.clamp(math.floor(limit), 1, 50)
+end
+
 local lastWrite: {[number]: number} = {}
 local pending: {[number]: number} = {}
 local scheduled: {[number]: boolean} = {}
@@ -68,7 +75,7 @@ function LeaderboardService.SetSummits(userId: number, summits: number): boolean
 end
 
 function LeaderboardService.GetTopSummits(limit: number?): ({{UserId: number, Summits: number}}?, string?)
-	local pageSize = math.clamp(math.floor(limit or 10), 1, 50)
+	local pageSize = normalizePageSize(limit)
 	local success, result = pcall(function()
 		local pages = orderedStore:GetSortedAsync(false, pageSize)
 		return pages:GetCurrentPage()
